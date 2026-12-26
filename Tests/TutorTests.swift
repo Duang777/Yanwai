@@ -18,6 +18,28 @@ struct TutorTests {
     }
   }
 
+  @Test func schemaIsOptInAndNeverChangesTranslation() throws {
+    let old = #"{"endpoint":"https://example.org/v1/chat/completions","key":"","model":"general"}"#
+    let plain = try JSONDecoder().decode(ModelService.self, from: Data(old.utf8))
+    let structured = try ModelService(
+      address: plain.endpoint.absoluteString, model: plain.model, key: "", structuredTutor: true)
+    let standard = try ChatTranslator.teacherRequest(request, service: plain)
+    let translated = try ChatTranslator.request(request.input, service: structured)
+    for post in [standard, translated] {
+      let data = try #require(post.httpBody)
+      #expect(!String(decoding: data, as: UTF8.self).contains("response_format"))
+    }
+    let post = try ChatTranslator.teacherRequest(request, service: structured)
+    let data = try #require(post.httpBody)
+    let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    let format = try #require(body["response_format"] as? [String: Any])
+    #expect(format["type"] as? String == "json_schema")
+    let definition = try #require(format["json_schema"] as? [String: Any])
+    let schema = try #require(definition["schema"] as? [String: Any])
+    #expect(
+      schema["required"] as? [String] == ["casual", "polite", "tip", "focus", "example", "cue"])
+  }
+
   @Test func oneIntentTwoVoicesAndTransfer() async throws {
     let reply = try TutorReply.decode("```json\n" + json + "\n```", for: request)
     let lesson = try await LearningEngine(url: nil).teach(request, reply: reply, local: false)

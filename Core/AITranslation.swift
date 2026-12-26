@@ -4,8 +4,9 @@ struct ModelService: Codable, Equatable, Sendable {
   let endpoint: URL
   let model: String
   let key: String
+  let structuredTutor: Bool?
 
-  init(address: String, model: String, key: String) throws {
+  init(address: String, model: String, key: String, structuredTutor: Bool = false) throws {
     guard let url = URL(string: address.trimmingCharacters(in: .whitespacesAndNewlines)),
       let host = url.host, !host.isEmpty, url.user == nil, url.password == nil,
       url.query == nil, url.fragment == nil, url.path.hasSuffix("/chat/completions")
@@ -21,6 +22,7 @@ struct ModelService: Codable, Equatable, Sendable {
       throw AIError.configuration
     }
     self.endpoint = url
+    self.structuredTutor = structuredTutor ? true : nil
     self.model = name
     self.key = key.trimmingCharacters(in: .whitespacesAndNewlines)
   }
@@ -121,10 +123,12 @@ enum ChatTranslator {
       [
         ["role": "system", "content": tutor.instructions],
         ["role": "user", "content": tutor.content],
-      ], service: service)
+      ], service: service, structured: service.structuredTutor == true)
   }
 
-  private static func build(_ messages: [[String: String]], service: ModelService) throws
+  private static func build(
+    _ messages: [[String: String]], service: ModelService, structured: Bool = false
+  ) throws
     -> URLRequest
   {
     var request = URLRequest(url: service.endpoint, timeoutInterval: 24)
@@ -133,11 +137,25 @@ enum ChatTranslator {
     if !service.key.isEmpty {
       request.setValue("Bearer " + service.key, forHTTPHeaderField: "Authorization")
     }
-    request.httpBody = try JSONSerialization.data(withJSONObject: [
+    var body: [String: Any] = [
       "model": service.model,
       "messages": messages,
       "stream": false, "temperature": 0.1,
-    ])
+    ]
+    if structured {
+      let fields = ["casual", "polite", "tip", "focus", "example", "cue"]
+      let schema: [String: Any] = [
+        "type": "object",
+        "properties": Dictionary(uniqueKeysWithValues: fields.map { ($0, ["type": "string"]) }),
+        "required": fields, "additionalProperties": false,
+      ]
+      body["response_format"] =
+        [
+          "type": "json_schema",
+          "json_schema": ["name": "language_lesson", "strict": true, "schema": schema],
+        ] as [String: Any]
+    }
+    request.httpBody = try JSONSerialization.data(withJSONObject: body)
     return request
   }
 

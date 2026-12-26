@@ -59,7 +59,9 @@ enum ModelVault {
   static func read() throws -> ModelService? {
     guard let data = try SharedVault.model.data() else { return nil }
     let info = try JSONDecoder().decode(ModelService.self, from: data)
-    return try ModelService(address: info.endpoint.absoluteString, model: info.model, key: info.key)
+    return try ModelService(
+      address: info.endpoint.absoluteString, model: info.model, key: info.key,
+      structuredTutor: info.structuredTutor == true)
   }
   static func save(_ info: ModelService?) throws {
     try SharedVault.model.store(info.map { try JSONEncoder().encode($0) })

@@ -5,6 +5,7 @@ struct ModelSettings: View {
   @State private var address = ""
   @State private var model = ""
   @State private var key = ""
+  @State private var structured = false
   @State private var error = ""
   @State private var saved: ModelService?
 
@@ -18,6 +19,7 @@ struct ModelSettings: View {
               do {
                 try ModelVault.save(nil)
                 saved = nil
+                structured = false
                 address = ""
                 model = ""
                 key = ""
@@ -40,17 +42,24 @@ struct ModelSettings: View {
             Button("填入 Mac 本机私教测试配置") {
               address = "http://127.0.0.1:18736/v1/chat/completions"
               model = "qwen-local"
+              structured = true
               key = ""
             }
             Button("填入 Mac 本机 HY-MT 测试配置") {
               address = "http://127.0.0.1:18735/v1/chat/completions"
               model = "hy-mt-local"
+              structured = false
               key = ""
             }
           #endif
+          Toggle("私教结构化输出", isOn: $structured)
           Button("保存连接") {
             do {
-              let info = try ModelService(address: address, model: model, key: key)
+              let keepKey =
+                address == saved?.endpoint.absoluteString && model == saved?.model && key.isEmpty
+              let info = try ModelService(
+                address: address, model: model, key: keepKey ? saved?.key ?? "" : key,
+                structuredTutor: structured)
               try ModelVault.save(info)
               guard try ModelVault.read() == info else { throw AIError.storage }
               key = ""
@@ -60,7 +69,7 @@ struct ModelSettings: View {
         } header: {
           Text("兼容 Chat Completions 的服务")
         } footer: {
-          Text("保存会覆盖旧连接。配置仅保存在此设备的共享钥匙串。更换服务后请重新输入密钥。")
+          Text("仅当服务支持 JSON Schema 时开启。地址和模型不变时，密钥留空将沿用原密钥。移除连接可清除密钥。")
         }.textInputAutocapitalization(.never).autocorrectionDisabled()
         if !error.isEmpty { Text(error).foregroundStyle(Color.red) }
         Section("数据与权限") {
@@ -72,6 +81,7 @@ struct ModelSettings: View {
         .onAppear {
           do {
             saved = try ModelVault.read()
+            structured = saved?.structuredTutor == true
             address = saved?.endpoint.absoluteString ?? ""
             model = saved?.model ?? ""
           } catch { self.error = error.localizedDescription }
