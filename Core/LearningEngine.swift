@@ -122,7 +122,8 @@ actor LearningEngine {
     preferred: String? = nil
   ) -> [Lesson] {
     let phrase = translation.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard request.source != request.target, !request.text.isEmpty, !phrase.isEmpty,
+    guard request.source != request.target, (1...300).contains(request.text.count),
+      (1...1200).contains(phrase.count),
       phrase != request.text
     else { return [] }
     let tokenizer = NLTokenizer(unit: .word)
@@ -139,23 +140,74 @@ actor LearningEngine {
     }
     var focuses = preferred.map { [$0] } ?? []
     focuses += (useful.isEmpty ? words : useful).sorted { $0.count > $1.count }
-    guard !focuses.isEmpty else { return [] }
+    let sentence = FocusText(phrase, language: request.target)
     var seen = Set<String>()
-    return focuses.filter { seen.insert($0.lowercased()).inserted }.prefix(5).compactMap { word in
-      let entry = (request.target == .en || request.target == .zh) ? lexicon?.lookup(word) : nil
-      let reading: String?
-      switch request.target {
-      case .zh: reading = pinyin(phrase)
-      case .en: reading = ipa(entry?.sound)
-      case .ko: reading = phrase.applyingTransform(.toLatin, reverse: false)
-      case .ja: reading = nil
-      }
-      let pair = PersonalLesson(
-        original: request.text, translated: phrase, focus: word, meaning: entry?.gloss,
-        reading: reading, kind: kind)
-      guard pair.valid else { return nil }
-      return Lesson(personal: pair, from: request.source, to: request.target)
+    var spans = [FocusSpan]()
+    for word in focuses where seen.insert(word.lowercased()).inserted {
+      if let span = sentence.firstSpan(for: word) { spans.append(span) }
+      if spans.count == 5 { break }
     }
+    // The system tokenizer may split a contraction or hyphenated word into non-selectable parts.
+    if spans.isEmpty,
+      let fallback = sentence.tokens.first(where: { $0.text.contains(where: \.isLetter) })
+    {
+      spans.append(fallback.span)
+    }
+    return spans.compactMap { build(request, translation: phrase, kind: kind, focus: $0) }
+  }
+
+  func refocus(
+    _ item: Lesson, from source: Language, to target: Language,
+    selection: FocusSpan
+  ) -> Lesson? {
+    let translation = item.text(target)
+    guard item.personal?.kind != .word, source != target,
+      FocusText(translation, language: target).contains(selection)
+    else { return nil }
+    if item.span(in: target) == selection { return item }
+    if item.personal?.kind == .selection,
+      let original = Lesson.find(item.text(source), from: source).first(where: {
+        $0.text(target) == translation && $0.span(in: target) == selection
+      })
+    {
+      return original
+    }
+    let request = LearningRequest(item.text(source), from: source, to: target)
+    return build(
+      request, translation: translation, kind: item.personal?.kind ?? .selection,
+      focus: selection)
+  }
+
+  private func build(
+    _ request: LearningRequest, translation: String, kind: PersonalLesson.Kind,
+    focus: FocusSpan
+  ) -> Lesson? {
+    let entry = (request.target == .en || request.target == .zh) ? lexicon?.lookup(focus.text) : nil
+    let reading: String?
+    switch request.target {
+    case .zh: reading = pinyin(translation)
+    case .en: reading = englishReading(focus.text)
+    case .ko: reading = translation.applyingTransform(.toLatin, reverse: false)
+    case .ja: reading = nil
+    }
+    let pair = PersonalLesson(
+      original: request.text, translated: translation, focus: focus.text,
+      meaning: entry?.gloss, reading: reading, kind: kind, focusOffset: focus.start)
+    guard pair.valid else { return nil }
+    return Lesson(personal: pair, from: request.source, to: request.target)
+  }
+
+  private func englishReading(_ text: String) -> String? {
+    let tokens = FocusText(text, language: .en).tokens
+    guard (1...12).contains(tokens.count) else { return nil }
+    var sounds = [String]()
+    for token in tokens {
+      let word = token.text.lowercased()
+      let pronunciation = ["i": "aɪ", "a": "ə"][word] ?? lexicon?.lookup(word)?.sound
+      guard let pronunciation, !pronunciation.isEmpty else { return nil }
+      sounds.append(pronunciation)
+    }
+    return ipa(sounds.joined(separator: " "))
   }
 
   private func valid(_ entry: Entry, from source: Language) -> Bool {

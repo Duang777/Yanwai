@@ -1,6 +1,6 @@
 import SwiftUI
 
-private enum Panel { case keys, languages, cards, note, style, ai }
+private enum Panel { case keys, languages, cards, note, style, ai, focus }
 private struct Request: Equatable {
   let revision: Int
   let source, target: Language
@@ -40,9 +40,9 @@ struct KeyboardView: View {
   private var source: Language { store.source }
   private var target: Language { store.target }
   private var lessons: [Lesson] {
-    if resolved == token && generated.first?.personal?.kind == .ai { return generated }
+    if resolved == token && !generated.isEmpty { return generated }
     let known = typing.suggestions(from: source)
-    return known.isEmpty && resolved == token ? generated : known
+    return typing.pinyin.isEmpty ? store.includingSavedFocuses(known) : known
   }
   private var learningLanguage: Language { reviewing?.to ?? target }
   private var lesson: Lesson? {
@@ -65,7 +65,16 @@ struct KeyboardView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      if panel == .style {
+      if panel == .focus, let item = lesson {
+        FocusPicker(item, from: source, to: target, keyboard: colors, cancel: { panel = .note }) {
+          updated in
+          generated = store.prioritizing(updated, among: lessons)
+          resolved = token
+          selected = 0
+          revealed = true
+          panel = .note
+        }
+      } else if panel == .style {
         KeyboardStudio(wardrobe: wardrobe, close: { panel = .keys })
       } else if panel == .ai {
         TranslationPreview(job: ai) {
@@ -293,6 +302,15 @@ struct KeyboardView: View {
           .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
           .contentShape(Rectangle())
       }.padding(.leading, 10)
+      if panel == .note, reviewing == nil, !confirmSave, quiz == nil, typing.pinyin.isEmpty,
+        let lesson, lesson.allowsSelection(in: target)
+      {
+        Button {
+          panel = .focus
+        } label: {
+          Image(systemName: "highlighter").frame(width: 40, height: 44)
+        }.accessibilityLabel("选重点")
+      }
       if !wideTranslation { studyActions }
       Button {
         panel = panel == .style ? .keys : .style
@@ -365,7 +383,7 @@ struct KeyboardView: View {
         } label: {
           Label("回忆一下 · 点此揭晓", systemImage: "eye").frame(maxWidth: .infinity, minHeight: 41)
         }
-      } else if lesson?.personal != nil {
+      } else if lessons.contains(where: { $0.personal != nil }) {
         Text(lesson?.personal?.kind == .word ? "学词" : "重点")
           .font(.caption.weight(.semibold)).padding(.horizontal, 8)
         ScrollView(.horizontal, showsIndicators: false) {
@@ -379,14 +397,14 @@ struct KeyboardView: View {
                     + (wideTranslation && selected == i
                       ? entry.personal?.meaning.map { " · " + $0 } ?? "" : "")
                 )
-                .font(.subheadline.weight(.semibold)).lineLimit(1)
+                .font(.subheadline.weight(.semibold)).lineLimit(1).frame(maxWidth: 205)
                 .padding(.horizontal, 12).frame(height: 30)
                 .foregroundStyle(i == selected ? colors.inverse : colors.ink)
                 .background(i == selected ? colors.accent : colors.cap, in: Capsule())
               }
             }
           }.frame(height: 41)
-        }.id(token.revision)
+        }.id(lessons.first?.id)
         if wideTranslation { studyActions }
       } else if lessons.count > 1 {
         ForEach(Array(lessons.enumerated()), id: \.element.id) { i, entry in
@@ -615,7 +633,7 @@ struct KeyboardView: View {
     let request = LearningRequest(input, from: source, to: target)
     let items = await LiveStudy.resolve(request)
     guard !Task.isCancelled, token == id, !disabled else { return }
-    guard resolved != id || generated.first?.personal?.kind != .ai else { return }
+    guard resolved != id || generated.isEmpty else { return }
     generated = store.personalized(items, for: request)
     resolved = id
     unavailable = generated.isEmpty

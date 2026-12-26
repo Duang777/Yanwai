@@ -82,11 +82,13 @@ struct Practice: View {
 private struct Exercise: View {
   let card: Card
   let mode: PracticeMode
+  let spellingFallback: Bool
   let last: Bool
   let record: (AnswerOutcome) -> Void
   let next: () -> Void
   @Environment(\.appLook) private var look
   @State private var quiz: RecallQuiz
+  @State private var puzzle: SentencePuzzle?
   @State private var answer = ""
   @State private var wrong = false
   @State private var firstTry: String?
@@ -105,11 +107,15 @@ private struct Exercise: View {
     record: @escaping (AnswerOutcome) -> Void, next: @escaping () -> Void
   ) {
     self.card = card
-    self.mode = mode
+    let question = RecallQuiz(lesson, from: card.from, to: card.to)
+    let assembly = mode == .assembly ? SentencePuzzle(question.lesson, target: card.to) : nil
+    spellingFallback = mode == .assembly && assembly == nil
+    self.mode = spellingFallback ? .spelling : mode
+    _puzzle = State(initialValue: assembly)
     self.last = last
     self.record = record
     self.next = next
-    _quiz = State(initialValue: RecallQuiz(lesson, from: card.from, to: card.to))
+    _quiz = State(initialValue: question)
   }
 
   var body: some View {
@@ -119,7 +125,12 @@ private struct Exercise: View {
           ? (quiz.revealed ? "参考答案" : quiz.hadMistake ? "这次答对了" : "答对了") : mode.instruction
       )
       .font(.title2.bold())
-      if mode == .listening && !quiz.solved {
+      if spellingFallback && !quiz.solved {
+        Text("这张卡没有可重排的词块，改练重点拼写。").font(.subheadline).foregroundStyle(Color.muted)
+      }
+      if mode == .assembly && !quiz.solved {
+        Text(quiz.lesson.text(card.from)).font(.title3.weight(.semibold))
+      } else if mode == .listening && !quiz.solved {
         VStack(alignment: .leading, spacing: 12) {
           Label("听\(card.to.name)原句", systemImage: "headphones").font(.headline)
           ListeningControls(player: voice, text: quiz.lesson.text(card.to), language: card.to)
@@ -142,7 +153,13 @@ private struct Exercise: View {
       if quiz.solved {
         Button(action: next) { Text(last ? "查看结果" : "下一句").pill(true) }
       } else {
-        if mode == .choice {
+        if let tiles = Binding($puzzle) {
+          Assembly(puzzle: tiles) {
+            var current = tiles.wrappedValue
+            quiz.submit(&current)
+            tiles.wrappedValue = current
+          }
+        } else if mode == .choice {
           choices
         } else {
           TextField(mode == .spelling ? "填入缺少的部分" : "写下听到的句子", text: $answer, axis: .vertical)

@@ -49,7 +49,7 @@ final class StudyStore {
       if card.lessonID == lesson.id { return true }
       guard let pair = lesson.personal, let stored = card.personal else { return false }
       return pair.original == stored.original && pair.translated == stored.translated
-        && pair.focus == stored.focus
+        && pair.span == stored.span
     }
   }
 
@@ -65,15 +65,37 @@ final class StudyStore {
     }.sorted { $0.due < $1.due }.compactMap(\.lesson)
     if let entry = saved.first, let pair = entry.personal, pair.kind != .word {
       let siblings = saved.filter { $0.personal?.translated == pair.translated }
-      let focuses = Set(siblings.compactMap { $0.personal?.focus })
+      let focuses = Set(siblings.compactMap { $0.personal?.span })
       return siblings
         + fresh.filter {
-          guard let other = $0.personal else { return false }
-          return other.translated == pair.translated && !focuses.contains(other.focus)
+          guard let other = $0.personal, let span = other.span else { return false }
+          return other.translated == pair.translated && !focuses.contains(span)
         }
     }
     if fresh.isEmpty { return saved }
     return fresh.map { existing($0)?.lesson ?? $0 }
+  }
+
+  /// Keep all curated senses available when adding personal highlights to a known sentence.
+  func includingSavedFocuses(_ curated: [Lesson]) -> [Lesson] {
+    guard let first = curated.first else { return [] }
+    let sourceText = first.text(source)
+    let translations = Set(curated.map { $0.text(target) })
+    let additions = cards.filter { card in
+      guard card.from == source, card.to == target, let pair = card.personal else { return false }
+      return pair.original == sourceText && translations.contains(pair.translated)
+    }.compactMap(\.lesson)
+    return curated + additions
+  }
+
+  /// Bring the selected span into view without dropping the other senses or suggestions.
+  func prioritizing(_ focus: Lesson, among items: [Lesson]) -> [Lesson] {
+    let selected = existing(focus)?.lesson ?? focus
+    let others = items.filter {
+      $0.text(source) != selected.text(source) || $0.text(target) != selected.text(target)
+        || $0.span(in: target) != selected.span(in: target)
+    }
+    return [selected] + others
   }
 
   func saved(_ lesson: Lesson) -> Bool { existing(lesson) != nil }

@@ -38,30 +38,36 @@ struct StudyPanel: View {
   }
 
   private func question(_ question: RecallQuiz) -> some View {
-    VStack(alignment: .leading, spacing: 9) {
-      Text(
-        question.lesson.text(source)
-          + (question.lesson.personal == nil ? " · " + question.lesson.intent : "")
-      ).font(.headline).lineLimit(2)
-      Phrase(lesson: question.lesson, lang: target, hidden: true, marker: colors.marker)
-        .font(.title2).lineLimit(2).minimumScaleFactor(0.75)
-      Text(question.mistake.map { "再试试。这个选项来自「\($0.meaning)」。" } ?? "先自己说一遍，再选出缺少的部分。")
-        .font(.footnote).foregroundStyle(colors.ink.opacity(0.8))
-      HStack(spacing: 6) {
-        ForEach(question.options) { option in
-          Button {
-            quiz?.choose(option)
-          } label: {
-            Text(option.text).font(.system(size: 15, weight: .medium)).lineLimit(3)
-              .minimumScaleFactor(0.72)
-              .frame(maxWidth: .infinity, minHeight: 48)
-              .background(
-                question.mistake?.id == option.id ? colors.marker : colors.cap,
-                in: RoundedRectangle(cornerRadius: 12))
+    ScrollView {
+      VStack(alignment: .leading, spacing: 9) {
+        Text(
+          question.lesson.text(source)
+            + (question.lesson.personal == nil ? " · " + question.lesson.intent : "")
+        ).font(.headline)
+        Phrase(lesson: question.lesson, lang: target, hidden: true, marker: colors.marker)
+          .font(.title2)
+        Text(question.mistake.map { "再试试。这个选项来自「\($0.meaning)」。" } ?? "先自己说一遍，再选出缺少的部分。")
+          .font(.footnote).foregroundStyle(colors.ink.opacity(0.8))
+        let layout =
+          question.options.contains { $0.text.count > 24 }
+          ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
+        layout {
+          ForEach(question.options) { option in
+            Button {
+              quiz?.choose(option)
+            } label: {
+              Text(option.text).font(.system(size: 15, weight: .medium))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(4)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(
+                  question.mistake?.id == option.id ? colors.marker : colors.cap,
+                  in: RoundedRectangle(cornerRadius: 12))
+            }
           }
         }
-      }
-    }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+      }.frame(maxWidth: .infinity, alignment: .leading)
+    }.defaultScrollAnchor(.center, for: .alignment)
   }
 
   private func explanation(_ item: Lesson?) -> some View {

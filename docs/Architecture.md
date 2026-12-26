@@ -1,6 +1,6 @@
 # 言外 iOS 技术架构与决策记录
 
-本文描述 0.6.0 的实现和取舍。对照 [工程验收](Engineering.md)、[可复现实验](Performance.md) 与 [产品假设](Product.md)。文中的设备预算是后续验收目标，测量值单独标出。
+本文描述 0.7.0 的实现和取舍。对照 [工程验收](Engineering.md)、[可复现实验](Performance.md) 与 [产品假设](Product.md)。文中的设备预算是后续验收目标，测量值单独标出。
 
 ## 1. 谁负责输入，谁负责教学
 
@@ -123,6 +123,10 @@ Xcode 将 Core 和 Shared 源文件分别编译进两个 target。SwiftPM 使用
 - 语音内容有待母语者试听校对。参考 [Cambridge 美式发音示例](https://dictionary.cambridge.org/pronunciation/english/care)和[韩国国立国语院对语尾紧音化的说明](https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=&pageIndex=1&qna_seq=317027)。Apple 的系统语音可能与所示读音存在差异。
 
 ### 从输入到复习
+
+- [FocusText](../Core/FocusText.swift) 把译文映射到 Swift Character 偏移。首尾可反向点击，选中区间保留原标点和空白。新卡存起点和原文片段，读取时校验内容和边界。旧卡没有偏移时沿用首次匹配。同一个词的不同位置能够单独收藏。回到内置句的原始重点时复用原义项。
+- [FocusPicker](../Shared/FocusPicker.swift) 复用主界面主题、键盘配色与朗读控制器。原有的横向候选只可选固定选项，因此新增 WordFlow 布局让可点击词块自动换行，供选段和拼句共用。选段任务只接收课程和语言，离开时取消，不接触宿主文本代理。应用重点仅切换展示，收藏和另存操作才写入本地。
+- [SentencePuzzle](../Core/SentencePuzzle.swift) 对长句合并相邻词块，尽量保留整段重点。整句均为重点时拆开。独立编号防止重复使用同一个块，按文本归一化结果判定允许相同块互换。只在完整提交时记首次成绩。首错位置和已放入的词块只存活于当前题。拼句只核对原译文的顺序，其他可行语序也可能被判错。
 
 - [NotebookInbox](../Shared/NotebookInbox.swift) 实现单向复制。新收藏的选项默认关闭，已有收藏可点书本图标确认。扩展只为所选词对或句对创建一张新卡，不复制历史答题记录。每次请求写入单独的、仅本机解锁可读的钥匙串条目。若写入失败，用户可重试或只在键盘保存。
 - 主 App 激活或进入表达本时，按语言方向、义项或原文与译文及重点去重。已有卡片保留原进度。读取并处理后删除对应的待导入项。该机制没有双向同步，移除键盘收藏不会撤销已确认的复制。两个 target 必须具有相同的钥匙串访问组。

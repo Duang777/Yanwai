@@ -30,6 +30,8 @@ struct Notebook: View {
   @State private var filter = Filter.all
   @AppStorage("practiceMode") private var mode = PracticeMode.choice
   @State private var removal: Card?
+  @State private var choosing: Card?
+  @State private var message: String?
 
   private var subtitle: String {
     if store.cards.isEmpty { return "留住想再说一遍的话。" }
@@ -79,10 +81,31 @@ struct Notebook: View {
     }.background(Mist()).scrollDismissesKeyboard(.interactively)
       .onAppear { NotebookInbox.receive(into: store) }
       .sheet(item: $round) { Practice(store: store, round: $0) }
+      .sheet(item: $choosing) { card in
+        if let item = card.lesson {
+          FocusPicker(
+            item, from: card.from, to: card.to, actionTitle: "另存为新卡", cancel: { choosing = nil }
+          ) { updated in
+            let added = store.addCopy(Card(updated, from: card.from, to: card.to))
+            choosing = nil
+            message = added ? "已保存新重点，原卡进度保持不变。" : "这个重点已在表达本里。"
+          }.presentationDetents([.medium, .large])
+        }
+      }
+      .alert(
+        "表达本", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })
+      ) {
+        Button("好") { message = nil }
+      } message: {
+        Text(message ?? "")
+      }
       .confirmationDialog(
         "管理收藏", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
         presenting: removal
       ) { card in
+        if card.lesson?.allowsSelection(in: card.to) == true {
+          Button("另选重点") { choosing = card }
+        }
         Button("移除收藏", role: .destructive) { store.remove(card) }
       }
   }
@@ -136,7 +159,13 @@ struct Notebook: View {
                 VStack(alignment: .leading, spacing: 8) {
                   Text(lesson.text(card.from)).font(.subheadline.weight(.medium)).foregroundStyle(
                     Color.muted)
-                  if mode == .listening {
+                  if mode == .assembly {
+                    Label(
+                      lesson.allowsSelection(in: card.to) ? "拼句练习" : "重点拼写",
+                      systemImage: "rectangle.split.3x1"
+                    ).font(
+                      .subheadline.weight(.semibold))
+                  } else if mode == .listening {
                     Label("听写整句", systemImage: "headphones").font(.subheadline.weight(.semibold))
                   } else {
                     Phrase(

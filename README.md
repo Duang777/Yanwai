@@ -2,11 +2,13 @@
 
 输入自己想说的话，挑出一个词，听它怎么读，再试着把它放回句子。可直接在 iPhone 的第三方键盘中使用，学习和答题不会替换正在编辑的原文。
 
-**0.6.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
+**0.7.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
 
-<img src="docs/screens/v6/send6.png" width="30%" alt="键盘中勾选复制到表达本"> <img src="docs/screens/v6/v6-book.png" width="30%" alt="按到期和待巩固筛选表达"> <img src="docs/screens/v6/v6-hint.png" width="30%" alt="拼写错误位置提示">
+<img src="docs/screens/v7/selectkey.png" width="30%" alt="在信息搜索框的言外键盘选中 want to go"> <img src="docs/screens/v7/selected.png" width="30%" alt="自填译文的重点与逐词读音"> <img src="docs/screens/v7/mismatch.png" width="30%" alt="拼句时保留正确的前五块">
 
-iPhone 17 Pro 模拟器（iOS 26.5）实测。左侧是 Apple 信息搜索框，未发送消息。复制收藏无需完全访问。
+iPhone 17 Pro 模拟器（iOS 26.5）实测。左图在「信息」搜索框使用离线句型，未开启完全访问，未发送消息。中图和右图展示同一张自填译文卡。
+
+[拼音上屏](docs/screens/v7/typing.png) · [听读重点](docs/screens/v7/finishkey.png) · [遮词选择](docs/screens/v7/quiz.png) · [答错提示](docs/screens/v7/wrongkey.png) · [订正跟读](docs/screens/v7/passkey.png)
 
 [听写模式](docs/screens/v6/v6-ear.png) · [订正对照](docs/screens/v6/v6-corrected.png) · [本轮结果](docs/screens/v6/v6-summary.png) · [导入已有收藏](docs/screens/v6/repeatcopy.png) · [四套主题](docs/screens/v5/hubfinal.png)
 
@@ -20,17 +22,21 @@ iPhone 17 Pro 模拟器（iOS 26.5）实测。左侧是 Apple 信息搜索框，
 2. 打开 **设置 → 通用 → 键盘 → 键盘 → 添加新键盘 → 言外**。基本输入无需完全访问。回到任意支持第三方键盘的 App，点输入框，长按地球键选择「言外」。主 App 的验证框也使用系统键盘。密码框、电话键盘及部分 App 会限制第三方键盘。
 3. 输入 `wolaiba`，上方会预览首选词「我来吧」的英语说法。点候选词才会把中文写入当前 App。点「接任务」换一种说法，点左侧「中 → 英」切换学习语言。键盘底部点「英」切换输入方向，试试 `hello`。
 4. 点「主题」选择主界面或键盘。主界面有[声纹留白](docs/screens/v5/voice.png)、[夜读书房](docs/screens/v5/library.png)、[旅行邮局](docs/screens/v5/post.png)、[柠檬海报](docs/screens/v5/lemon.png)。键盘可选 12 套预设和 3 个自定义保存位。点「自己设计」设置底色、键帽、强调色、RGB、字形、字号、圆角和阴影。键盘右上角调色板也可打开编辑器。
-5. 点书签收藏。想在主 App 练习，可勾选「同时加入表达本」。已有的键盘收藏也能点书本图标，核对内容后选择「确认复制」。从键盘学习设置开启「到期时，先遮住收藏的重点」，到期前照常显示译文。
+5. 输入 `woxiangqubowuguan` 并选「我想去博物馆」。点译文 → 荧光笔 → want → go → 应用重点。现在可以单独听 want to go，或做遮词练习。选重点只改变当前学习卡，宿主里的中文保持原样。
+6. 点书签收藏。想在主 App 练习，可勾选「同时加入表达本」。已有的键盘收藏也能点书本图标，核对内容后选择「确认复制」。从键盘学习设置开启「到期时，先遮住收藏的重点」，到期前照常显示译文。
 
 ## 把自己的表达练熟
 
 在「表达本」按全部、到期或待巩固筛选，搜索原文和译文，再选择练习方式。点任意一条可单独练习。
+
+译文卡上点「选重点」，点一次选词，依次点首尾选短语。在已收藏的句子旁点「…」→「另选重点」→[另存为新卡](docs/screens/v7/newcard.png)。同句的 [zoo 和 want to go](docs/screens/v7/both.png) 各有复习进度。选择和重练都在本机完成，无需再次翻译。
 
 | 模式 | 做什么 |
 | --- | --- |
 | 选词 | 先回忆，再从三个选项中补全原句 |
 | 拼写 | 写出缺少的重点，出错时提示从哪个词或字符开始检查 |
 | 听写 | 正常或慢速播放目标语言，自行写出整句。练习页不会预先展示文本 |
+| 拼句 | 将[词块](docs/screens/v7/puzzle.png)排回原句。错了可以保留正确开头，[订正后跟读](docs/screens/v7/solved.png)。词典卡及无法重排的句子改练拼写 |
 
 核对采用原句匹配，忽略大小写、常见标点和多余空白，同义改写可能被判为不同。首次答错或直接看答案会进入「待巩固」，10 分钟后再次到期。答题结束可只重练未答对的条目。提前重练不会跳过后续复习间隔。只有已收藏条目保存进度。
 

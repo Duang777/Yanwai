@@ -20,10 +20,16 @@ struct RecallQuiz {
   private(set) var hint: String?
 
   mutating func submit(_ text: String, mode: PracticeMode) {
-    guard !solved, mode != .choice, !WrittenAnswer.comparable(text).isEmpty else { return }
+    guard !solved, mode == .spelling || mode == .listening, !WrittenAnswer.comparable(text).isEmpty
+    else { return }
     let expected = mode == .listening ? lesson.text(target) : answer
     hint = WrittenAnswer.hint(for: text, expected: expected, language: target)
     evaluate(hint == nil)
+  }
+
+  mutating func submit(_ puzzle: inout SentencePuzzle) {
+    guard !solved, let correct = puzzle.check() else { return }
+    evaluate(correct)
   }
 
   private mutating func evaluate(_ correct: Bool) {

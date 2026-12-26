@@ -34,6 +34,7 @@ struct LearnView: View {
   let showSetup: () -> Void
   @State private var draft = ""
   @State private var selectedID: String?
+  @State private var choosing: Lesson?
   @State private var sample = 0
   @State private var showCoach = false
   @State private var editing = false
@@ -47,7 +48,9 @@ struct LearnView: View {
     LearningRequest(draft, from: store.source, to: store.target)
   }
   private var known: [Lesson] { Lesson.find(draft, from: store.source) }
-  private var matches: [Lesson] { generated.isEmpty ? known : generated }
+  private var matches: [Lesson] {
+    generated.isEmpty ? store.includingSavedFocuses(known) : generated
+  }
   private var active: Lesson? { matches.first { $0.id == selectedID } ?? matches.first }
   @State private var ai = TranslationJob()
   @State private var aiSettings = false
@@ -115,6 +118,7 @@ struct LearnView: View {
       ai.cancel()
       aiPreview = false
       notice = ""
+      choosing = nil
       generated = []
       pending = false
       generation += 1
@@ -138,6 +142,16 @@ struct LearnView: View {
     .sheet(isPresented: $showCoach) {
       Coach(input: draft, target: store.target, lesson: active?.personal == nil ? active : nil)
         .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+    }
+    .sheet(item: $choosing) { item in
+      FocusPicker(item, from: store.source, to: store.target, cancel: { choosing = nil }) {
+        updated in
+        let items = store.prioritizing(updated, among: matches)
+        generated = items
+        selectedID = items.first?.id
+        choosing = nil
+      }
+      .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
     }
     .sheet(isPresented: $editing) { editTranslation }
     .sheet(isPresented: $aiSettings) { ModelSettings() }
@@ -321,14 +335,21 @@ struct LearnView: View {
         Text(lesson.personal?.kind == .word ? "从原句学词" : lesson.personal?.kind.rawValue ?? "情景表达")
           .font(.subheadline.bold()).foregroundStyle(look.tint)
         Spacer()
+        if lesson.allowsSelection(in: store.target) {
+          Button {
+            focused = false
+            choosing = lesson
+          } label: {
+            Label("选重点", systemImage: "highlighter").font(.subheadline.weight(.semibold)).frame(
+              minHeight: 44)
+          }
+        }
         Button {
           store.toggle(lesson)
         } label: {
           let saved = store.saved(lesson)
-          Label(
-            saved ? "已收藏" : (lesson.personal?.kind == .word ? "收藏词对" : "收藏句对"),
-            systemImage: saved ? "bookmark.fill" : "bookmark"
-          ).font(.subheadline.bold()).frame(minHeight: 40)
+          Image(systemName: saved ? "bookmark.fill" : "bookmark").frame(width: 44, height: 44)
+            .accessibilityLabel(saved ? "取消收藏" : (lesson.personal?.kind == .word ? "收藏词对" : "收藏句对"))
         }
       }
       if look == .post {
@@ -355,14 +376,15 @@ struct LearnView: View {
                 selectedID = item.id
                 focused = false
               } label: {
-                Text(item.intent).font(.subheadline.bold()).lineLimit(1).padding(.horizontal, 14)
+                Text(item.intent).font(.subheadline.bold()).lineLimit(1).frame(maxWidth: 210)
+                  .padding(.horizontal, 14)
                   .frame(height: 36)
                   .background(item.id == lesson.id ? look.tint : .fog, in: Capsule())
                   .foregroundStyle(item.id == lesson.id ? look.foreground : look.tint)
               }
             }
           }
-        }
+        }.id(matches.first?.id)
       }
       PronunciationGuide(lesson: lesson, language: store.target)
       PracticeButton(store: store, lesson: lesson)

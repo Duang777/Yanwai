@@ -9,6 +9,7 @@ struct PersonalLesson: Codable, Equatable {
     case pattern = "离线句型"
     case word = "词义"
     case edited = "自填译文"
+    case selection = "自选重点"
   }
 
   let original: String
@@ -17,18 +18,32 @@ struct PersonalLesson: Codable, Equatable {
   let meaning: String?
   let reading: String?
   let kind: Kind
+  // Legacy cards used the first substring match. Keep that interpretation if the offset is absent.
+  var focusOffset: Int? = nil
+
+  var span: FocusSpan? {
+    let start: Int
+    if let focusOffset {
+      guard focusOffset >= 0, focusOffset <= translated.count,
+        focus.count <= translated.count - focusOffset,
+        translated.dropFirst(focusOffset).prefix(focus.count) == focus[...]
+      else { return nil }
+      start = focusOffset
+    } else {
+      guard let range = translated.range(of: focus) else { return nil }
+      start = translated.distance(from: translated.startIndex, to: range.lowerBound)
+    }
+    return FocusSpan(start: start, text: focus)
+  }
 
   var valid: Bool {
-    !original.isEmpty && !translated.isEmpty && !focus.isEmpty && translated.contains(focus)
+    !original.isEmpty && !translated.isEmpty && !focus.isEmpty && span != nil
       && original.count <= 300 && translated.count <= 1200
   }
 
   func parts() -> (String, String, String) {
-    guard let range = translated.range(of: focus) else { return ("", translated, "") }
-    return (
-      String(translated[..<range.lowerBound]), focus,
-      String(translated[range.upperBound...])
-    )
+    guard let span else { return ("", translated, "") }
+    return (String(translated.prefix(span.start)), focus, String(translated.dropFirst(span.end)))
   }
 }
 
@@ -65,7 +80,10 @@ extension Lesson {
   }
 
   var readingTitle: String {
-    if let personal, personalTarget == .en { return personal.kind == .word ? "美音参考" : "重点词读音" }
+    if let personal, personalTarget == .en {
+      if personal.focus.contains(where: \.isWhitespace) { return "逐词读音" }
+      return personal.kind == .word ? "美音参考" : "重点词读音"
+    }
     return personalTarget?.readingLabel ?? ""
   }
 }

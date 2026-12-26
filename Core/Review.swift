@@ -4,6 +4,7 @@ enum PracticeMode: String, CaseIterable, Identifiable {
   case choice = "选词"
   case spelling = "拼写"
   case listening = "听写"
+  case assembly = "拼句"
 
   var id: Self { self }
   var instruction: String {
@@ -11,6 +12,7 @@ enum PracticeMode: String, CaseIterable, Identifiable {
     case .choice: "选出缺少的部分"
     case .spelling: "补全重点表达"
     case .listening: "听一句，写出整句"
+    case .assembly: "把词块排回原句"
     }
   }
 }
