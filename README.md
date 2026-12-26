@@ -10,9 +10,11 @@
 
 [拼音候选](docs/screens/candidate.png) · [接任务的答案](docs/screens/keyboard.png) · [英文输入看中文](docs/screens/reverse.png) · [换句练习](docs/screens/practice.png) · [产品调研与后续方案](docs/Product.md) · [工程说明与验收](docs/Engineering.md)
 
+[技术架构与决策记录](docs/Architecture.md) · [拼音性能与正确性实验](docs/Performance.md) · [持续集成](https://github.com/Duang777/Yanwai/actions)
+
 ## 跑起来
 
-1. 用 Xcode 26 或更高版本打开 `Yanwai.xcodeproj`，选择 **Yanwai** scheme 和 iPhone 模拟器，按 ⌘R。项目已生成，无须安装第三方库。真机调试需要为主 App 与键盘两个 target 选择自己的签名团队与可用标识，扩展标识要以主 App 标识加点开头。
+1. 推荐用 Xcode 26.5打开 `Yanwai.xcodeproj`，选择 **Yanwai** scheme 和 iPhone 模拟器，按 ⌘R。项目已生成，无须安装第三方库。真机调试需要为主 App 与键盘两个 target 选择自己的签名团队与可用标识，扩展标识要以主 App 标识加点开头。
 2. 打开首页的「试用键盘」，直接输入 `wolaiba`，点「我来吧」，切换「买单」「接任务」「先上场」。按译文左侧的语言按钮，可以改看日语或韩语。
 3. 系统使用时，前往 **设置 → 通用 → 键盘 → 键盘 → 添加新键盘 → 言外**。在支持第三方键盘的输入框中长按地球键选择言外。无需完全访问。系统密码框及部分 App 会限制第三方键盘。
 4. 按键盘底部的「英」切到英文，输入 `hello` 或 `it's on me`，中文释义出现在键盘上方。点书签收藏，再从设置中打开「再遇到收藏时，先遮住重点」。点空白就能揭晓。
@@ -37,7 +39,8 @@
 ## 维护
 
 ```sh
-swift test
+xcrun swift-format lint --strict --recursive App Core Keyboard Shared Tests Tools
+swift test -Xswiftc -warnings-as-errors
 xcodebuild -project Yanwai.xcodeproj -scheme Yanwai -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
