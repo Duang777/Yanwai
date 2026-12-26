@@ -93,16 +93,14 @@ struct Practice: View {
       ScrollView {
         if items.indices.contains(index), let original = items[index].lesson {
           let card = items[index]
-          let lesson =
-            original.id == "bill" && card.from == .zh
-            ? Lesson.all.first { $0.id == "coffee" } ?? original : original
+          let lesson = original.practiceExample(from: card.from)
           VStack(alignment: .leading, spacing: 22) {
             Text("\(index + 1) / \(items.count)   ·   \(lesson.intent)").foregroundStyle(
               Color.muted)
             Text(lesson.text(card.from)).font(.title2.weight(.medium))
             Phrase(lesson: lesson, lang: card.to, hidden: !shown).font(.largeTitle)
             if shown {
-              Text(lesson.note).foregroundStyle(Color.muted)
+              PronunciationGuide(lesson: lesson, language: card.to)
               HStack {
                 Button {
                   next(card, recalled: false)

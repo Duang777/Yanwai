@@ -30,7 +30,7 @@ struct Coach: View {
             .foregroundStyle(Color.muted)
           if let lesson {
             Text("离线用法 · " + lesson.intent).font(.headline)
-            Text(lesson.note)
+            Text(lesson.teachingNote(target))
           }
         }
       }.padding(24)

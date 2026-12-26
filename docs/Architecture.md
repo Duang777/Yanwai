@@ -1,6 +1,6 @@
 # 言外 iOS 技术架构与决策记录
 
-本文描述 0.2.0 的实现和取舍。对照 [工程验收](Engineering.md)、[可复现实验](Performance.md) 与 [产品假设](Product.md)。文中的设备预算是后续验收目标，测量值单独标出。
+本文描述 0.3.0 的实现和取舍。对照 [工程验收](Engineering.md)、[可复现实验](Performance.md) 与 [产品假设](Product.md)。文中的设备预算是后续验收目标，测量值单独标出。
 
 ## 1. 谁负责输入，谁负责教学
 
@@ -49,7 +49,7 @@ flowchart TB
 | 位置 | 拥有的状态与职责 | 禁止依赖或行为 |
 | --- | --- | --- |
 | [Core](../Core) | 输入会话、拼音、例句索引、方向偏好、复习记录。只依赖 Foundation 与 Observation | 不引用 UIKit、SwiftUI、网络或生成模型 |
-| [Shared](../Shared) | 通用色彩、短语高亮与基础排版 | 不直接调用宿主代理。翻译结果只能刷新提示 |
+| [Shared](../Shared) | 通用色彩、短语高亮、朗读控件与语音生命周期 | 不直接调用宿主代理。翻译结果只能刷新提示 |
 | [Keyboard](../Keyboard) | UIKit 控制器、焦点及输入框限制、宿主回调、键盘布局、样式与翻译任务 | 不引用主 App 模型、账号或后台服务 |
 | [App](../App) | 学习卡、收藏本、系统键盘验证、系统语言准备、朗读与模型讲解 | 不反向读取扩展草稿 |
 | [Tools](../Tools) | 离线词库生成、图标绘制、微基准 | 不进入 App 或扩展编译目标 |
@@ -106,6 +106,13 @@ Xcode 将 Core 和 Shared 源文件分别编译进两个 target。SwiftPM 使用
 | 键盘被系统回收 | 下次重新初始化，不恢复打字原文 | 冷加载和重复切换的内存峰值 |
 | App 禁止外接键盘、密码框 | 遵从系统切换决定，不尝试绕过 | 不同宿主对键盘类型的标记 |
 | 本地记录损坏 | 丢弃非法记录或回到空集合，无法解析时不阻塞打字 | 真机升级、备份恢复和持久化迁移 |
+
+### 跟读与练习
+
+- [读音资料](../Core/Pronunciation.swift)由内置义项 ID 索引。美式宽式音标给出一种读法，存在口音、重音和连读差异。拼音标注基本声调，假名呈现日语读法，韩语用便于跟读的拉丁字母提示，未采用严格的学术转写。读音资料与朗读文本分离，系统合成只接收目标语正文或重点片段。
+- [朗读控制器](../Shared/Pronouncer.swift)按需建立 [AVSpeechSynthesizer](https://developer.apple.com/documentation/avfaudio/avspeechsynthesizer/)，将 [usesApplicationAudioSession](https://developer.apple.com/documentation/avfaudio/avspeechsynthesizer/usesapplicationaudiosession) 设为 false，交由系统管理独立的语音会话。按目标地区选择声音，比较默认和已安装的普通语音质量。通过 utterance 身份过滤过期回调。切换文本、语种或离开学习面板停止旧朗读。语音缺失或启动超时显示提示。
+- [练习逻辑](../Core/RecallQuiz.swift)使用预设对比组，重排三项并区分选错、答对和揭晓。只有中文「买单」使用咖啡场景迁移，其余先练当前句。题目只存在于键盘本地会话，不持有宿主插入或删除回调。选择练习的判定仅比较预设选项，不判断自由表达是否自然。
+- 语音内容有待母语者试听校对。参考 [Cambridge 美式发音示例](https://dictionary.cambridge.org/pronunciation/english/care)和[韩国国立国语院对语尾紧音化的说明](https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=&pageIndex=1&qna_seq=317027)。Apple 的系统语音可能与所示读音存在差异。
 
 ## 5. 数据与权限决策
 

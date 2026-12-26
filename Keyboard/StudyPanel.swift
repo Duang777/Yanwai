@@ -1,0 +1,93 @@
+import SwiftUI
+
+struct StudyPanel: View {
+  let lesson: Lesson?
+  let source, target: Language
+  let translation: String
+  let player: Pronouncer
+  let colors: KeyColors
+  @Binding var quiz: RecallQuiz?
+  let close: () -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      if let quiz, !quiz.solved {
+        question(quiz)
+      } else {
+        explanation(quiz?.lesson ?? lesson)
+      }
+      HStack(spacing: 10) {
+        Button(action: close) { Label("返回键盘", systemImage: "keyboard").pill(height: 44) }
+        if let lesson {
+          Button {
+            player.stop()
+            if var question = quiz, !question.solved {
+              question.reveal()
+              quiz = question
+            } else {
+              quiz = quiz == nil ? RecallQuiz(lesson, from: source, to: target) : nil
+            }
+          } label: {
+            Text(quiz == nil ? "遮词练习" : quiz?.solved == true ? "回到原句" : "看答案").pill(
+              true, height: 44)
+          }
+        }
+      }
+    }
+    .padding(.horizontal, 12).padding(.vertical, 8)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+  }
+
+  private func question(_ question: RecallQuiz) -> some View {
+    VStack(alignment: .leading, spacing: 9) {
+      Text(question.lesson.text(source) + " · " + question.lesson.intent).font(.headline)
+      Phrase(lesson: question.lesson, lang: target, hidden: true, marker: colors.marker)
+        .font(.title2).lineLimit(2).minimumScaleFactor(0.75)
+      Text(question.mistake.map { "再试试。这个选项来自「\($0.meaning)」。" } ?? "先自己说一遍，再选出缺少的部分。")
+        .font(.footnote).foregroundStyle(colors.ink.opacity(0.8))
+      HStack(spacing: 6) {
+        ForEach(question.options) { option in
+          Button {
+            quiz?.choose(option)
+          } label: {
+            Text(option.text).font(.system(size: 15, weight: .medium)).lineLimit(3)
+              .minimumScaleFactor(0.72)
+              .frame(maxWidth: .infinity, minHeight: 48)
+              .background(
+                question.mistake?.id == option.id ? colors.marker : colors.cap,
+                in: RoundedRectangle(cornerRadius: 12))
+          }
+        }
+      }
+    }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+  }
+
+  private func explanation(_ item: Lesson?) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 5) {
+          if let item {
+            HStack {
+              if let quiz {
+                Text(quiz.revealed ? "参考答案" : "答对了").font(.subheadline.bold())
+              }
+              Phrase(lesson: item, lang: target, marker: colors.marker).font(
+                .title3.weight(.medium))
+            }
+            if let reading = item.reading(target) {
+              Text(target.readingLabel + "  " + reading).font(.subheadline)
+            }
+            Text(item.teachingNote(target)).font(.subheadline).foregroundStyle(
+              colors.ink.opacity(0.82))
+          } else {
+            Text(translation)
+          }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+      }
+      if let feedback = player.feedback { Text(feedback).font(.caption).lineLimit(2) }
+      ListeningControls(
+        player: player, text: item?.text(target) ?? translation,
+        language: target, focus: item?.segments(target).1, surface: colors.cap, ink: colors.ink)
+    }
+  }
+}

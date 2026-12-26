@@ -14,6 +14,8 @@ struct KeyboardView: View {
   @Environment(\.colorScheme) private var scheme
   @AppStorage("keyboardSkin") private var skin = KeyboardSkin.porcelain
   @State private var unavailable = false
+  @State private var speaker = Pronouncer()
+  @State private var quiz: RecallQuiz?
   private var colors: KeyColors { skin.colors }
   @State private var shift = false
   @State private var symbols = false
@@ -25,6 +27,7 @@ struct KeyboardView: View {
   @State private var revealed = false
   @GestureState private var deleting = false
   private var shouldRecall: Bool {
+    if let quiz { return !quiz.solved }
     guard practiceSaved, !revealed, let lesson else { return false }
     return store.saved(lesson)
   }
@@ -51,45 +54,63 @@ struct KeyboardView: View {
       if panel == .keys {
         toolbar
         letters
+      } else if panel == .note {
+        StudyPanel(
+          lesson: lesson, source: source, target: target, translation: translated, player: speaker,
+          colors: colors, quiz: $quiz
+        ) {
+          panel = .keys
+        }
       } else if panel == .style {
         KeyboardStylePicker(selection: $skin) { panel = .keys }
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
         details.frame(maxWidth: .infinity, maxHeight: .infinity)
       }
-      HStack(spacing: 0) {
-        if let advance = typing.advance {
-          key("", system: "globe", label: "下一个键盘", action: advance).frame(width: 42)
-        }
-        key(symbols ? "ABC" : "123") {
-          symbols.toggle()
-          shift = false
-        }.frame(width: 49)
-        key(source == .zh ? "英" : "中") {
-          if !typing.pinyin.isEmpty {
-            typing.confirmLiteral()
+      if panel != .note {
+        HStack(spacing: 0) {
+          if let advance = typing.advance {
+            key("", system: "globe", label: "下一个键盘", action: advance).frame(width: 42)
           }
-          store.source = source.other
-          typing.clear()
-          shift = false
-          symbols = false
-          panel = .keys
-        }.frame(width: 46)
-        key(source == .zh ? "空格" : "space", role: .space) {
-          typing.space()
-          panel = .keys
-        }
-        key(typing.pinyin.isEmpty ? field.returnTitle : "拼音", role: .action) {
-          typing.confirmLiteral()
-          panel = .keys
-        }.frame(width: 72)
-      }.frame(height: 51)
+          key(symbols ? "ABC" : "123") {
+            symbols.toggle()
+            shift = false
+          }.frame(width: 49)
+          key(source == .zh ? "英" : "中") {
+            if !typing.pinyin.isEmpty {
+              typing.confirmLiteral()
+            }
+            store.source = source.other
+            typing.clear()
+            shift = false
+            symbols = false
+            panel = .keys
+          }.frame(width: 46)
+          key(source == .zh ? "空格" : "space", role: .space) {
+            typing.space()
+            panel = .keys
+          }
+          key(typing.pinyin.isEmpty ? field.returnTitle : "拼音", role: .action) {
+            typing.confirmLiteral()
+            panel = .keys
+          }.frame(width: 72)
+        }.frame(height: 51)
+      }
     }
     .padding(.horizontal, 3).padding(.bottom, 4)
     .background(colors.base).foregroundStyle(colors.ink).buttonStyle(.plain)
     .dynamicTypeSize(.medium ... .large)
     .environment(\.colorScheme, skin == .midnight ? .dark : field.appearance ?? scheme)
+    .onDisappear { speaker.stop() }
+    .onChange(of: panel) { _, newPanel in
+      if newPanel != .note {
+        quiz = nil
+        speaker.stop()
+      }
+    }
     .onChange(of: token) { _, _ in
+      speaker.stop()
+      quiz = nil
       translated = ""
       unavailable = false
       panel = .keys
@@ -97,7 +118,10 @@ struct KeyboardView: View {
     }
     .onChange(of: typing.recent) { _, _ in selected = 0 }
     .onChange(of: typing.pinyin) { _, _ in selected = 0 }
-    .onChange(of: selected) { _, _ in revealed = false }
+    .onChange(of: selected) { _, _ in
+      revealed = false
+      speaker.stop()
+    }
     .task(id: token) { await refresh() }
     .task(id: deleting) {
       guard deleting else { return }
@@ -124,18 +148,33 @@ struct KeyboardView: View {
           .background(colors.accent, in: Capsule()).frame(height: 48)
       }.accessibilityLabel("学习语言，\(source.name)到\(target.name)")
       Button {
-        if shouldRecall {
+        if panel == .note {
+          panel = .keys
+        } else if shouldRecall {
           revealed = true
         } else if !disabled && (lesson != nil || !translated.isEmpty) {
-          panel = panel == .note ? .keys : .note
+          panel = .note
         } else {
           panel = .languages
         }
       } label: {
         Group {
-          if let lesson, !disabled {
-            Phrase(lesson: lesson, lang: target, hidden: shouldRecall, marker: colors.marker)
-              .font(.system(size: target == .en ? 19 : 17, weight: .medium))
+          if panel == .note {
+            HStack(spacing: 8) {
+              Image(systemName: quiz != nil ? "text.badge.checkmark" : "waveform")
+                .symbolEffect(.variableColor, isActive: speaker.speaking)
+              Text(quiz != nil ? "遮词练习" : "听读" + (lesson.map { " · " + $0.intent } ?? ""))
+                .font(.subheadline.weight(.medium))
+            }
+          } else if let lesson, !disabled {
+            VStack(alignment: .leading, spacing: 1) {
+              Phrase(lesson: lesson, lang: target, hidden: shouldRecall, marker: colors.marker)
+                .font(.system(size: target == .en ? 18 : 16, weight: .medium)).lineLimit(1)
+              if !shouldRecall, let reading = lesson.reading(target) {
+                Text(reading).font(.system(size: 13)).lineLimit(1).foregroundStyle(
+                  colors.ink.opacity(0.78))
+              }
+            }
           } else {
             Text(guide).font(.system(size: 14)).foregroundStyle(colors.ink.opacity(0.8))
           }
@@ -143,7 +182,16 @@ struct KeyboardView: View {
           .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
           .contentShape(Rectangle())
       }.padding(.leading, 10)
-      if let lesson, !disabled, typing.pinyin.isEmpty {
+      if quiz == nil && !disabled && !shouldRecall && (lesson != nil || !translated.isEmpty) {
+        Button {
+          panel = .note
+          speaker.play(.sentence, text: lesson?.text(target) ?? translated, language: target)
+        } label: {
+          Image(systemName: speaker.mode == .sentence ? "stop.fill" : "speaker.wave.2")
+            .frame(width: 40, height: 48)
+        }.accessibilityLabel(speaker.mode == .sentence ? "停止朗读" : "听整句")
+      }
+      if let lesson, !disabled, typing.pinyin.isEmpty, quiz == nil {
         Button {
           revealed = true
           store.toggle(lesson)
@@ -348,11 +396,6 @@ struct KeyboardView: View {
               }
             }
             if !store.cards.isEmpty { Button(masked ? "揭晓答案" : "遮住重点") { masked.toggle() }.pill() }
-          } else if let lesson {
-            Text(lesson.text(target)).font(.headline)
-            Text(lesson.note)
-          } else {
-            Text(translated)
           }
         }.frame(maxWidth: .infinity, alignment: .leading)
       }

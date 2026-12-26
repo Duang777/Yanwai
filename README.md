@@ -2,15 +2,15 @@
 
 在 iPhone 上用中文或英文打字，顺便学另一种语言。打出「我来吧」，买单时是 *It’s on me.*，接任务时是 *I’ll take care of it.*。轻点语境切换说法，输入框里始终保留原文。
 
-**0.2.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 无账号，无自建翻译服务器
+**0.3.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 无账号，无自建翻译服务器
 
-<img src="docs/screens/cal-preview.png" width="30%" alt="暖瓷，日历中尚未确认拼音时预览首选译文"> <img src="docs/screens/sms-mint.png" width="30%" alt="薄荷，信息搜索框输入中文，键盘提示英语"> <img src="docs/screens/cal-jp.png" width="30%" alt="墨夜，在日历中切换日语学习和接任务语境">
+<img src="docs/screens/sms-ipa-preview.png" width="30%" alt="信息中的拼音候选及美式音标"> <img src="docs/screens/listening.png" width="30%" alt="日历中听整句、慢速或重点短语"> <img src="docs/screens/recall-test.png" width="30%" alt="迁移到请朋友喝咖啡的场景">
 
-以上为 iPhone 17 Pro 模拟器（iOS 26.5）的系统键盘扩展截图。左、右为 Apple 日历未保存的日程标题，中间为 Apple 信息搜索框。信息里的「无结果」是搜索结果，译文只显示在键盘上。测试没有发消息、保存日程或使用真实联系人。
+截图来自 iPhone 17 Pro 模拟器（iOS 26.5）的实际键盘扩展。左侧为 Apple 信息搜索框，中间与右侧为 Apple 日历未保存的日程标题。选词前可看译文，跟读和答题不修改宿主文本。测试没有发消息或保存日程。
 
-[启用步骤](docs/screens/setup.png) · [换肤面板](docs/screens/cal-skins.png) · [英文输入看中文](docs/screens/cal-en.png) · [换句练习](docs/screens/practice.png) · [产品调研](docs/Product.md) · [跨 App 验收](docs/Engineering.md)
+[键盘启用](docs/screens/setup.png) · [换肤](docs/screens/cal-skins.png) · [日语假名](docs/screens/kana.png) · [韩语辅助读音](docs/screens/korean.png) · [答错重试](docs/screens/recall-retry.png) · [答对后跟读](docs/screens/recall-success.png) · [主 App 学习卡](docs/screens/pro-app.png)
 
-[技术架构与决策记录](docs/Architecture.md) · [拼音性能与正确性实验](docs/Performance.md) · [持续集成](https://github.com/Duang777/Yanwai/actions)
+[产品调研](docs/Product.md) · [跨 App 验收](docs/Engineering.md) · [技术架构与决策记录](docs/Architecture.md) · [拼音性能与正确性实验](docs/Performance.md) · [持续集成](https://github.com/Duang777/Yanwai/actions)
 
 ## 跑起来
 
@@ -19,6 +19,14 @@
 3. 输入 `wolaiba`，上方会预览首选词「我来吧」的英语说法。点候选词才会把中文写入当前 App。点「接任务」换一种说法，点左侧「中 → 英」切换学习语言。键盘底部点「英」切换输入方向，试试 `hello`。
 4. 点右上角调色板，选择**暖瓷、薄荷或墨夜**并点「完成」。切换 App 后保留皮肤。暖瓷与薄荷适配浅色、深色，墨夜固定深色。地球键和听写键所在的底栏由系统管理。
 5. 点书签收藏，从学习设置打开「再遇到收藏时，先遮住重点」。下次遇到已收藏的表达，点空白揭晓。可随时暂停学习。
+
+## 从一句话学到下一句
+
+1. **看和听**。轻点译文展开讲解，或点喇叭直接听。28 条内置情景均有美式英语音标、普通话拼音、日语假名与韩语辅助读音。可听整句、慢速跟读、单独听重点。系统自定义译文可听整句及慢速，不显示未经核对的自动音标。
+2. **先回忆再作答**。点「遮词练习」，先口头补全，再从三个选项里选一个。买单时学到 *It’s on me.*，换成「咖啡我请」就练 *Coffee’s ____.*。选错会提示该选项来自哪句话，可重试；主动看答案和独立答对分开展示。其他义项主要复习原句。
+3. **回到聊天**。点「返回键盘」继续输入。小测不自动发送、替换草稿或写入主 App 的复习进度。主 App 的表达本可另外练习并安排复习。
+
+发音使用 iOS 自带语音合成，优先选择可用的高质量语音。设备、语言资源及音频路由会影响听感。仅在主动点击时朗读，不使用麦克风，不对口语打分。
 
 ## 功能边界
 

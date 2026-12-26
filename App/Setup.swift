@@ -20,7 +20,7 @@ struct Setup: View {
           VStack(alignment: .leading, spacing: 16) {
             step("1", "添加键盘", "系统「设置」→ 通用 → 键盘 → 键盘 → 添加新键盘 → 言外。无需完全访问。")
             step("2", "切换到言外", "在聊天、搜索或写作输入框里，长按地球键，选择「言外」。")
-            step("3", "换肤与学习语言", "点键盘右上角的调色板换肤，点左侧语言按钮切换译文。")
+            step("3", "换肤与学习语言", "点调色板换肤，点左侧切换语言。轻点译文可听慢速、练重点。")
             if let settings = URL(string: UIApplication.openSettingsURLString) {
               Link(destination: settings) { Text("打开 App 设置").pill(true) }
             }
@@ -79,7 +79,7 @@ struct Setup: View {
             Button("完成") { focused = false }
           }
         }
-        .translationTask(config, action: TranslationWork.action { status = $0 })
+        .translationTask(config, action: TranslationWork.action { message, _ in status = message })
     }
   }
 

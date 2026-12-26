@@ -1,4 +1,3 @@
-import AVFoundation
 import SwiftUI
 import Translation
 
@@ -28,7 +27,8 @@ struct LearnView: View {
   @State private var sample = 0
   let showSetup: () -> Void
   @State private var showCoach = false
-  @State private var speech = AVSpeechSynthesizer()
+  @State private var speech = Pronouncer()
+  @State private var translationReady = false
   @State private var config: TranslationSession.Configuration?
   @State private var result = ""
   @State private var working = false
@@ -139,7 +139,8 @@ struct LearnView: View {
       config = nil
       working = false
       result = ""
-      speech.stopSpeaking(at: .immediate)
+      speech.stop()
+      translationReady = false
     }
     .onChange(of: store.source) { previous, next in
       let old = Lesson.find(draft, from: previous)
@@ -151,15 +152,16 @@ struct LearnView: View {
     .onChange(of: draft) { _, _ in
       if !matches.contains(where: { $0.id == selectedID }) { selectedID = nil }
     }
-    .onChange(of: selectedID) { _, _ in speech.stopSpeaking(at: .immediate) }
+    .onDisappear { speech.stop() }
     .sheet(isPresented: $showCoach) {
       Coach(input: draft, target: store.target, lesson: active)
         .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
     }
     .translationTask(
       config,
-      action: TranslationWork.action(text: draft) { [id = requestID] message in
+      action: TranslationWork.action(text: draft) { [id = requestID] message, success in
         guard !Task.isCancelled, id == requestID else { return }
+        translationReady = success
         result = message
         working = false
       })
@@ -187,21 +189,10 @@ struct LearnView: View {
         Text(lesson.intent + " · " + store.target.name).font(.subheadline).foregroundStyle(
           Color.muted)
         Spacer()
-        Button {
-          speech.stopSpeaking(at: .immediate)
-          let voice = AVSpeechUtterance(string: lesson.text(store.target))
-          voice.voice = AVSpeechSynthesisVoice(
-            language: store.target == .zh ? "zh-CN" : store.target.id)
-          voice.rate = 0.43
-          speech.speak(voice)
-        } label: {
-          Image(systemName: "speaker.wave.2").frame(width: 44, height: 44)
-        }
-        .accessibilityLabel("朗读")
       }
       Phrase(lesson: lesson, lang: store.target).font(.system(size: 32, weight: .medium))
         .fixedSize(horizontal: false, vertical: true)
-      Text(lesson.note).font(.body).foregroundStyle(Color.muted).lineSpacing(5)
+      PronunciationGuide(lesson: lesson, language: store.target)
       HStack(spacing: 12) {
         Button {
           store.toggle(lesson)
@@ -219,7 +210,13 @@ struct LearnView: View {
       Text("系统翻译").font(.headline)
       Text(result.isEmpty ? "翻译自定义句子时，系统可能需要先下载语言包。" : result)
         .foregroundStyle(result.isEmpty ? Color.muted : .ink)
+      if translationReady {
+        ListeningControls(player: speech, text: result, language: store.target)
+        if let feedback = speech.feedback { Text(feedback).font(.footnote) }
+      }
       Button {
+        speech.stop()
+        translationReady = false
         focused = false
         working = true
         if config == nil {
