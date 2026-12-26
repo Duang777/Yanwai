@@ -2,11 +2,13 @@
 
 输入自己想说的话，挑出一个词，听它怎么读，再试着把它放回句子。可直接在 iPhone 的第三方键盘中使用，学习和答题不会替换正在编辑的原文。
 
-**0.11.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
+**0.12.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
 
-<img src="docs/screens/v11/after.png" width="30%" alt="九宫格整句首选"> <img src="docs/screens/v11/changed.png" width="30%" alt="整句上屏前把九点改为十点"> <img src="docs/screens/v11/newflow3.png" width="30%" alt="输入博物馆后联想看展">
+<img src="docs/screens/v12/smart.png" width="30%" alt="九宫格切换七点半或四点半"> <img src="docs/screens/v12/morning.png" width="30%" alt="预览联想接龙"> <img src="docs/screens/v12/translated.png" width="30%" alt="整句上屏后学习英文时间表达">
 
 iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启完全访问，没有发送消息。
+
+[同码词切换](docs/screens/v12/four.png) · [同时修改时段和时间](docs/screens/v12/change2.png) · [追加前预览](docs/screens/v12/meeting.png) · [英语听读](docs/screens/v12/learn.png) · [日语](docs/screens/v12/japanese.png) · [韩语](docs/screens/v12/korean.png)
 
 [旧版首选](docs/screens/v11/old9.png) · [全键盘长句](docs/screens/v11/dinner.png) · [改词确认](docs/screens/v11/sent.png) · [联想试打](docs/screens/v11/trial.png)
 
@@ -36,6 +38,11 @@ iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启�
 6. 点书签收藏。想在主 App 练习，可勾选「同时加入表达本」。已有的键盘收藏也能点书本图标，核对内容后选择「确认复制」。从键盘学习设置开启「到期时，先遮住收藏的重点」，到期前照常显示译文。
 
 ## 长句与智能联想
+
+- 九宫格打「我们明天七点半起床」时，七点半和四点半对应同一串数字。直接点键盘顶栏中的备选时间即可切换。继续打下去会保留手选的读法。删除或修改对应按键时会重新计算。
+- 选中「明天」后点「接龙」，在键盘内预览「上午九点 → 在会议室开会」。可以撤回上一步，点「确认追加」才把后半句写入输入框。日常短联想仍可直接点按输入。
+- 选中一些常用的日程表达后，键盘会离线显示英语、日语或韩语。支持今天、明天、后天的部分整点和半点表达，覆盖开会、见面和起床等有限句型。时间和地点仍需自行核对。
+
 
 - 两种布局支持连续输入最多 160 个拼音按键。试试 `mingtianshangwujiudianzaigongsikaihui`。整句候选出现后点「改词」，选「九点」可以换成「十点」或「九点半」，也能改同音词。点「整句上屏」才写入当前输入框。返回会舍弃这次改词并保留原拼音。
 - 在「键盘 → 试打 → 联想」或其他 App 里输入[我想](docs/screens/v11/newflow1.png)，再点[去](docs/screens/v11/newflow2.png)、[博物馆](docs/screens/v11/newflow3.png)、[看展](docs/screens/v11/newflow4.png)。英语也有常见后续表达，例如 Thank → you → so much。

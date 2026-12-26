@@ -194,4 +194,160 @@ struct ConversationTests {
       #expect(Self.context.next("candy", personal: []).isEmpty)
     }
   }
+
+  @Test func editsSharingTheSameEndingRemainReachable() throws {
+    try session { typing, _ in
+      let roman = "womenmingtianqidianbanqichuang"
+      let digits = KeypadIndex.code(roman)
+      typing.type(digits, composing: true)
+      #expect(typing.sentence?.text == "我们明天七点半起床")
+      let item = try #require(typing.wordSwitches.first)
+      let other = try #require(item.choices.first { $0.text == "四点半" })
+      let ticket = typing.revision
+      typing.switchWord(item, to: other, at: ticket - 1)
+      #expect(typing.revision == ticket)
+      typing.switchWord(item, to: other, at: ticket)
+      #expect(typing.choices.first?.text == "我们明天四点半起床")
+      #expect(!typing.choices.contains { $0.text.contains("七点半") })
+      #expect(typing.pinyin == digits && typing.recent.isEmpty)
+      typing.type(KeypadIndex.code("ba"), composing: true)
+      #expect(typing.choices.first?.text == "我们明天四点半起床吧")
+      typing.clear()
+      typing.type(digits, composing: true)
+      #expect(typing.choices.first?.text == "我们明天七点半起床")
+    }
+  }
+
+  @Test func twoSwitchesPersistUntilTheirOwnInputChanges() throws {
+    try session { typing, _ in
+      typing.type(KeypadIndex.code("mingtianzaoshangjiudianban"), composing: true)
+      #expect(typing.wordSwitches.count == 2)
+      for target in ["晚上", "九点半"] {
+        guard
+          let item = typing.wordSwitches.first(where: {
+            $0.choices.contains(where: { $0.text == target })
+          }),
+          let word = item.choices.first(where: { $0.text == target })
+        else { continue }
+        typing.switchWord(item, to: word, at: typing.revision)
+      }
+      #expect(typing.sentence?.text == "明天晚上九点半")
+      for _ in 0..<"jiudianban".count { typing.backspace() }
+      typing.type(KeypadIndex.code("sandian"), composing: true)
+      #expect(typing.sentence?.text == "明天晚上三点")
+      typing.clear()
+      typing.type("mingtianzaoshangjiudianban", composing: true)
+      #expect(typing.wordSwitches.isEmpty)
+      typing.clear()
+      typing.type("mingtianzaoshang" + KeypadIndex.code("jiudianban"), composing: true)
+      #expect(!typing.wordSwitches.contains { $0.part.text == "早上" })
+    }
+  }
+
+  @Test func timeWordsRemainLocalAndSensitiveNumbersNeverOfferSuggestions() throws {
+    try session { typing, _ in
+      typing.type("明天上午九点", composing: false)
+      #expect(typing.predictions.contains("在公司"))
+      #expect(typing.translationInput(at: typing.revision) == nil)
+      for text in [
+        "明天9点", "明天９点", "验证码九点", "密码九点", "一二三四点", "账号下午", "电话号十点", "a@b.com九点", "https://test/上午",
+      ] {
+        typing.clear()
+        typing.type(text, composing: false)
+        #expect(typing.predictions.isEmpty)
+      }
+    }
+  }
+
+  @Test func draftDoesNotTouchTheHostUntilConfirmed() throws {
+    try session { typing, _ in
+      var writes = [String]()
+      typing.insert = { writes.append($0) }
+      typing.matchesHost = { writes.joined().hasSuffix($0) }
+      typing.type("明天", composing: false)
+      var draft = try #require(typing.predictionDraft())
+      draft.append(try #require(draft.options.first { $0.text == "上午九点" }))
+      draft.append(try #require(draft.options.first { $0.text == "在公司开会" }))
+      #expect(draft.suffix == "上午九点在公司开会")
+      draft.undo()
+      draft.append(try #require(draft.options.first { $0.text == "在会议室开会" }))
+      #expect(writes == ["明天"])
+      let committed = typing.commitPrediction(draft)
+      let replayed = typing.commitPrediction(draft)
+      #expect(committed && !replayed)
+      #expect(writes == ["明天", "上午九点在会议室开会"])
+    }
+  }
+
+  @Test func draftRejectsForgedSuggestionsAndContextChanges() throws {
+    try session { typing, _ in
+      typing.type("我想", composing: false)
+      var draft = try #require(typing.predictionDraft())
+      draft.append(.init(words: ["去"], text: "删除"))
+      #expect(draft.steps.isEmpty)
+      draft.append(try #require(draft.options.first { $0.text == "去" }))
+      typing.matchesHost = { _ in false }
+      let moved = typing.commitPrediction(draft)
+      typing.matchesHost = { _ in true }
+      typing.clear(restricted: true)
+      let switched = typing.commitPrediction(draft)
+      #expect(!moved && !switched && typing.predictionDraft() == nil)
+    }
+  }
+
+  @Test func englishDraftAddsOnlyNecessarySpaces() throws {
+    try session { typing, _ in
+      typing.type("Thank ", composing: false)
+      var draft = try #require(typing.predictionDraft())
+      draft.append(try #require(draft.options.first { $0.text == "you so much" }))
+      #expect(draft.suffix == "you so much")
+      draft.undo()
+      draft.undo()
+      #expect(draft.suffix.isEmpty)
+      typing.clear()
+      typing.type("Can you", composing: false)
+      let second = try #require(typing.predictionDraft())
+      #expect(second.options.contains { $0.text == " help me" })
+    }
+  }
+
+  @Test func weatherAndScheduleUseContext() throws {
+    try session { typing, _ in
+      for (roman, expected) in [
+        ("ruguomingtianxiayuwomenjiubuqule", "如果明天下雨我们就不去了"),
+        ("qingbawendangfadaowodeyouxiang", "请把文档发到我的邮箱"),
+        ("womenxiawuliangdianbanzaihuiyishijian", "我们下午两点半在会议室见"),
+        ("wohaizailushangkenenghuiwandao", "我还在路上可能会晚到"),
+      ] {
+        for spelling in [roman, KeypadIndex.code(roman)] {
+          typing.clear()
+          typing.type(spelling, composing: true)
+          #expect(typing.choices.first?.text == expected)
+        }
+      }
+    }
+  }
+  @Test func scheduleLessonsAreLocalAndRequireACompleteMatch() async throws {
+    let engine = LearningEngine(url: nil)
+    for target in [Language.en, .ja, .ko] {
+      let phrases = await engine.local(.init("明天上午九点在会议室开会", from: .zh, to: target))
+      let first = try #require(phrases.first)
+      #expect(first.personal?.kind == .pattern)
+      #expect(first.text(target).contains([Language.en: "at nine", .ja: "9時", .ko: "9시"][target]!))
+    }
+    for sentence in ["明天上午九点不开会", "明天上午九点开会吗？", "明天上午九点半开会？", "明天晚上十二点", "验证码九点", "明天九点打款"] {
+      #expect(Schedule.match(.init(sentence, from: .zh, to: .en)) == nil)
+    }
+    try session { typing, _ in
+      typing.type("我们明天七点半起床", composing: false)
+      let ticket = typing.revision
+      #expect(typing.translationInput(at: ticket) == nil)
+      let request = try #require(typing.localRequest(at: ticket, from: .zh, to: .en))
+      #expect(Schedule.match(request)?.sentence == "We’re getting up at seven thirty tomorrow.")
+      typing.type("。", composing: false)
+      #expect(typing.localRequest(at: ticket, from: .zh, to: .en) == nil)
+      typing.paused = true
+      #expect(typing.localRequest(at: typing.revision, from: .zh, to: .en) == nil)
+    }
+  }
 }

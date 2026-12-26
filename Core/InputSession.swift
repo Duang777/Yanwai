@@ -51,6 +51,18 @@ final class InputSession {
   private let conversation: Conversation
   @ObservationIgnored private var decoder = SentenceDecoder()
   private(set) var sentence: SentencePath?
+  private(set) var wordSwitches: [WordSwitch] = []
+  private var lockedWords = [Int: Conversation.Word]()
+
+  func switchWord(_ item: WordSwitch, to word: Conversation.Word, at version: Int) {
+    guard revision == version, wordSwitches.contains(item), item.choices.contains(word) else {
+      return
+    }
+    lockedWords[item.id] = word
+    refreshChoices()
+    revision += 1
+  }
+
   var predictionsEnabled: Bool {
     didSet {
       defaults.set(predictionsEnabled, forKey: "predictionsEnabled")
@@ -69,6 +81,23 @@ final class InputSession {
     return conversation.next(recent, personal: personalSuggestions ? shortcuts : [])
   }
 
+  func predictionDraft() -> PredictionDraft? {
+    guard !predictions.isEmpty else { return nil }
+    return PredictionDraft(
+      revision: revision, original: recent, model: conversation,
+      personal: personalSuggestions ? shortcuts : [], separate: mixedInput && mixedSpacing)
+  }
+
+  func commitPrediction(_ draft: PredictionDraft) -> Bool {
+    guard revision == draft.revision, recent == draft.original, !draft.steps.isEmpty,
+      var current = predictionDraft()
+    else { return false }
+    for step in draft.steps { current.append(step) }
+    guard current.steps == draft.steps, matchesHost(recent) else { return false }
+    commit(current.suffix)
+    return true
+  }
+
   func predict(_ value: String, at version: Int) {
     guard version == revision, predictions.contains(value), matchesHost(recent) else { return }
     let space =
@@ -78,8 +107,9 @@ final class InputSession {
 
   func alternatives(for part: SentencePart) -> [String] {
     guard sentence?.parts.contains(part) == true else { return [] }
-    var words =
-      [part.text] + dictionary().direct(part.spelling, limit: 2) + conversation.related(part.text)
+    let matching = wordSwitches.first(where: { $0.part == part })?.choices.map(\.text) ?? []
+    var words = [part.text] + matching
+    words += dictionary().direct(part.spelling, limit: 2) + conversation.related(part.text)
     let key = part.spelling
     let mask = String(pinyin.lowercased().dropFirst(part.id).prefix(key.count))
     var readings = [key]
@@ -294,6 +324,7 @@ final class InputSession {
         memory.record(choice, input: key, dictionary: dictionary())
       }
     }
+    lockedWords.removeAll()
     compose(String(pinyin.dropFirst(choice.consumed)))
     commit(choice.text, separating: true)
     if !pinyin.isEmpty { refreshChoices() }
@@ -342,6 +373,16 @@ final class InputSession {
     revision += 1
   }
 
+  /// Time words can be processed on device without changing remote request eligibility.
+  func localRequest(at version: Int, from source: Language, to target: Language) -> LearningRequest?
+  {
+    guard version == revision, !disabled, pinyin.isEmpty else { return nil }
+    let request = LearningRequest(recent, from: source, to: target)
+    guard translationInput(at: version) != nil || (!truncated && Schedule.match(request) != nil)
+    else { return nil }
+    return request
+  }
+
   /// Invalidate a delayed result even when the user deletes and retypes identical text.
   func translationInput(at version: Int) -> String? {
     guard version == revision, !disabled, pinyin.isEmpty else { return nil }
@@ -356,6 +397,10 @@ final class InputSession {
     guard pinyin != newValue else { return }
     chosenReading = nil
     englishOnly = false
+    if !lockedWords.isEmpty {
+      let common = zip(pinyin, newValue).prefix { $0 == $1 }.count
+      lockedWords = lockedWords.filter { $0.key + $0.value.spelling.count <= common }
+    }
     pinyin = newValue
     self.caret = caret ?? newValue.count
     refreshChoices()
@@ -364,6 +409,7 @@ final class InputSession {
 
   private func refreshChoices() {
     sentence = nil
+    wordSwitches = []
     readings = []
     bestReading = ""
     spellings = [:]
@@ -381,7 +427,7 @@ final class InputSession {
     let context = !disabled && predictionsEnabled ? recent : ""
     let paths = decoder.paths(
       input: lower, context: context, model: conversation, dictionary: lexicon,
-      index: keypadIndex ?? .shared)
+      index: keypadIndex ?? .shared, pinned: lockedWords)
     let long = pinyin.count > 48
     let lookup = long ? String(lower.prefix(24)) : lower
     var keypad: NineKey?
@@ -433,7 +479,7 @@ final class InputSession {
       containsDigits
       ? !(keypadIndex ?? .shared).words("p" + KeypadIndex.code(lower)).isEmpty
       : lexicon.rowID(lower) != nil
-    if !long
+    if !long && lockedWords.isEmpty
       && (explicitMatch || (wholeKey && context.isEmpty)
         || (hint == .mixed && (containsDigits || path.parts.count < 4)))
     {
@@ -449,10 +495,16 @@ final class InputSession {
     }
     if path.parts.count > 1 && lower.count < 7 { return }
     let choice = Candidate(text: path.text, consumed: path.consumed)
-    suggestions.choices.removeAll { $0.text == choice.text }
+    if let firstLock = lockedWords.keys.min() {
+      // Old whole-sentence and prefix candidates must not contradict a confirmed reading.
+      suggestions.choices.removeAll { $0.consumed > firstLock }
+    } else {
+      suggestions.choices.removeAll { $0.text == choice.text }
+    }
     suggestions.choices.insert(choice, at: 0)
     if path.parts.count > 1 {
       sentence = path
+      wordSwitches = conversation.switches(for: path, mask: lower)
       suggestions.hints[choice] = .sentence
       bestReading = path.parts.map(\.spelling).joined(separator: " ")
       for other in paths.dropFirst().reversed() where other.parts.count > 1 {

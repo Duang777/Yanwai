@@ -171,3 +171,74 @@ the_meeting is starts will_be
 明天开会 前 记得带电脑 见
 下班了 吗 再联系 回家
 今天下班 一起吃饭 后 了吗
+明天上午九点 在公司 开会 在会议室 见
+明天下午三点 在会议室 见面 开会 可以吗
+今天下午三点 开会 在公司 方便吗
+今天晚上一起 吃饭 去看电影 去散步
+明天早上七点 起床 出发 见
+起床 了吗 了 吧
+七点半 起床 出发 见 了
+六点半 下班 出发 吃饭
+四点半 下班 开会 到
+早上七点 起床 出发 见
+晚上七点 吃饭 见面 到
+地铁站门口 见 等你 集合
+车站门口 见 集合 等我
+门口见 吧 面
+公司门口 见 等你 集合
+到公司 了 了吗 再给你
+还在路上 可能会晚到 马上就到 等我一下
+可能会 晚到 迟到 下雨
+迟到 了 一会儿 请稍等
+要 去 在 先
+要不要 一起 去 喝
+是不是 要 可以 还在
+你先 去 忙 走
+先去 吧 吃饭 公司
+下个 星期 周末 月
+下个星期 一 二 三 四 五
+你先去吧 我马上就到 我一会儿就到
+一会儿 就到 见 联系你
+我的 邮箱 电话 地址
+请把 文件 会议链接 资料 文档
+把文件 发给我 发到我的邮箱 传给我
+把文档 发给我 发到我的邮箱
+发到 我的邮箱 群里
+发到我的 邮箱
+邮件已 发出 发送 收到
+帮我把 文件 资料 会议链接
+收到你的 邮件 消息 回复
+会议时间 改到 定在 是
+会议改到 明天 上午 下午
+改到 下午 明天 下周
+公司开会 结束后 吗 可以吗
+会议室见 吧 面
+下班了要不要 一起吃饭 一起去喝杯咖啡
+喝杯 咖啡 奶茶 水
+我还 在路上 没有收到 在开会
+还没 到 收到 想好
+已经把 文件 邮件 合同
+你方便 的时候 接电话吗 过来吗
+下午两点半 方便吗 在会议室见 开会
+今天的 会议 天气 工作
+今年的 冬天 夏天 计划
+冬天 比 很冷 来了
+祝你 生日快乐 工作顺利 一切顺利
+我觉得 可以 不错 挺好的
+等一下 我马上到 我看一下
+could you you_please we
+could_you_please send_me help_me let_me_know
+please_send_me the_file the_link the_address
+send_me the_file the_link the_address
+i_am_on_my_way home to_the_office
+have_a nice_day good_time great_weekend
+thank_you_for your_help your_time your_patience
+can_we meet_tomorrow talk reschedule
+can_we_meet tomorrow today at_the_office
+i_need to help a
+i_need_to leave go check
+will_you be_available join_us
+are_you free ready available
+are_you_free tomorrow this_afternoon tonight
+good_morning everyone how_are_you
+see_you_tomorrow morning afternoon at_the_office

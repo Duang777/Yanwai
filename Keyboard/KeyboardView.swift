@@ -2,7 +2,7 @@ import SwiftUI
 
 private enum Panel {
   case keys, languages, cards, note, style, ai, focus, tutor, tools, expanded, typingOptions,
-    sentence
+    sentence, chain
 }
 private struct Request: Equatable {
   let revision: Int
@@ -82,7 +82,9 @@ struct KeyboardView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      if panel == .sentence, let path = typing.sentence {
+      if panel == .chain, let draft = typing.predictionDraft() {
+        PredictionPanel(draft: draft, typing: typing, colors: colors) { panel = .keys }
+      } else if panel == .sentence, let path = typing.sentence {
         SentenceEditor(path: path, typing: typing, colors: colors) { panel = .keys }
       } else if panel == .typingOptions {
         TypingOptions(typing: typing, colors: colors) { panel = .keys }
@@ -323,84 +325,90 @@ struct KeyboardView: View {
           .frame(height: 30).foregroundStyle(colors.inverse)
           .background(colors.accent, in: Capsule()).frame(height: 48)
       }.accessibilityLabel("学习语言，\(source.name)到\(target.name)")
-      Button {
-        if panel == .note {
-          panel = .keys
-        } else if typing.sentence != nil, panel == .keys {
-          panel = .sentence
-        } else if shouldRecall {
-          revealed = true
-        } else if !disabled && lesson != nil {
-          panel = .note
-        } else {
-          panel = .languages
-        }
-      } label: {
-        Group {
+      if panel == .keys && !typing.wordSwitches.isEmpty && typing.caret == typing.pinyin.count {
+        ReadingSwitches(typing: typing, colors: colors)
+      } else {
+        Button {
           if panel == .note {
-            HStack(spacing: 8) {
-              Image(systemName: quiz != nil ? "text.badge.checkmark" : "waveform")
-                .symbolEffect(.variableColor, isActive: speaker.speaking)
-              Text(
-                confirmSave
-                  ? (reviewing == nil ? "收藏到键盘" : "加入表达本")
-                  : quiz != nil ? "遮词练习" : "听读" + (lesson.map { " · " + $0.intent } ?? "")
-              )
-              .font(.subheadline.weight(.medium))
-            }
-          } else if panel == .keys && typing.pinyin.count == Pinyin.maxInput {
-            Text("已到 160 键，先选词再继续").font(.subheadline.bold())
-          } else if panel == .keys, let sentence = typing.sentence,
-            typing.caret == typing.pinyin.count
-          {
-            Text(sentence.parts.map(\.spelling).joined(separator: " ")).font(
-              .subheadline.monospaced()
-            )
-            .lineLimit(2).truncationMode(.head)
-          } else if typing.containsDigits
-            && (lesson == nil || typing.chosenReading != nil || typing.caret != typing.pinyin.count)
-          {
-            VStack(alignment: .leading, spacing: 1) {
-              Text(
-                typing.chosenReading ?? (typing.bestReading.isEmpty ? "选择候选" : typing.bestReading)
-              )
-              .font(.headline).lineLimit(1)
-              Text(typing.compositionLabel).font(.caption.monospacedDigit()).opacity(0.77)
-                .lineLimit(1).truncationMode(.middle)
-            }
-          } else if !typing.pinyin.isEmpty && (typing.caret != typing.pinyin.count || lesson == nil)
-          {
-            Text(typing.compositionLabel).font(
-              .system(size: 16, weight: .medium, design: .monospaced)
-            )
-            .lineLimit(2).truncationMode(.middle)
-          } else if let lesson, wideTranslation {
-            Phrase(lesson: lesson, lang: target, hidden: shouldRecall, marker: colors.marker)
-              .font(.system(size: 17, weight: .semibold, design: .rounded)).lineLimit(2)
-          } else if let lesson, !disabled {
-            VStack(alignment: .leading, spacing: 2) {
-              Phrase(lesson: lesson, lang: target, hidden: shouldRecall, marker: colors.marker)
-                .font(.system(size: target == .en ? 18 : 16, weight: .medium)).lineLimit(1)
-              if !shouldRecall, let pair = lesson.personal {
-                Text(
-                  pair.kind == .word
-                    ? pair.original + " · " + (pair.reading ?? "词义")
-                    : pair.focus + " · " + (pair.meaning ?? pair.kind.rawValue)
-                )
-                .lineLimit(1).font(.caption.weight(.medium)).foregroundStyle(
-                  colors.ink.opacity(0.78))
-              } else if !shouldRecall, let reading = lesson.reading(target) {
-                Text(reading).font(.system(size: 13)).lineLimit(1).foregroundStyle(
-                  colors.ink.opacity(0.78))
-              }
-            }
+            panel = .keys
+          } else if typing.sentence != nil, panel == .keys {
+            panel = .sentence
+          } else if shouldRecall {
+            revealed = true
+          } else if !disabled && lesson != nil {
+            panel = .note
           } else {
-            Text(guide).font(.system(size: 14)).foregroundStyle(colors.ink.opacity(0.8))
+            panel = .languages
           }
-        }.lineLimit(2).minimumScaleFactor(0.79)
-          .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-          .contentShape(Rectangle())
-      }.padding(.leading, 10)
+        } label: {
+          Group {
+            if panel == .note {
+              HStack(spacing: 8) {
+                Image(systemName: quiz != nil ? "text.badge.checkmark" : "waveform")
+                  .symbolEffect(.variableColor, isActive: speaker.speaking)
+                Text(
+                  confirmSave
+                    ? (reviewing == nil ? "收藏到键盘" : "加入表达本")
+                    : quiz != nil ? "遮词练习" : "听读" + (lesson.map { " · " + $0.intent } ?? "")
+                )
+                .font(.subheadline.weight(.medium))
+              }
+            } else if panel == .keys && typing.pinyin.count == Pinyin.maxInput {
+              Text("已到 160 键，先选词再继续").font(.subheadline.bold())
+            } else if panel == .keys, let sentence = typing.sentence,
+              typing.caret == typing.pinyin.count
+            {
+              Text(sentence.parts.map(\.spelling).joined(separator: " ")).font(
+                .subheadline.monospaced()
+              )
+              .lineLimit(2).truncationMode(.head)
+            } else if typing.containsDigits
+              && (lesson == nil || typing.chosenReading != nil
+                || typing.caret != typing.pinyin.count)
+            {
+              VStack(alignment: .leading, spacing: 1) {
+                Text(
+                  typing.chosenReading ?? (typing.bestReading.isEmpty ? "选择候选" : typing.bestReading)
+                )
+                .font(.headline).lineLimit(1)
+                Text(typing.compositionLabel).font(.caption.monospacedDigit()).opacity(0.77)
+                  .lineLimit(1).truncationMode(.middle)
+              }
+            } else if !typing.pinyin.isEmpty
+              && (typing.caret != typing.pinyin.count || lesson == nil)
+            {
+              Text(typing.compositionLabel).font(
+                .system(size: 16, weight: .medium, design: .monospaced)
+              )
+              .lineLimit(2).truncationMode(.middle)
+            } else if let lesson, wideTranslation {
+              Phrase(lesson: lesson, lang: target, hidden: shouldRecall, marker: colors.marker)
+                .font(.system(size: 17, weight: .semibold, design: .rounded)).lineLimit(2)
+            } else if let lesson, !disabled {
+              VStack(alignment: .leading, spacing: 2) {
+                Phrase(lesson: lesson, lang: target, hidden: shouldRecall, marker: colors.marker)
+                  .font(.system(size: target == .en ? 18 : 16, weight: .medium)).lineLimit(1)
+                if !shouldRecall, let pair = lesson.personal {
+                  Text(
+                    pair.kind == .word
+                      ? pair.original + " · " + (pair.reading ?? "词义")
+                      : pair.focus + " · " + (pair.meaning ?? pair.kind.rawValue)
+                  )
+                  .lineLimit(1).font(.caption.weight(.medium)).foregroundStyle(
+                    colors.ink.opacity(0.78))
+                } else if !shouldRecall, let reading = lesson.reading(target) {
+                  Text(reading).font(.system(size: 13)).lineLimit(1).foregroundStyle(
+                    colors.ink.opacity(0.78))
+                }
+              }
+            } else {
+              Text(guide).font(.system(size: 14)).foregroundStyle(colors.ink.opacity(0.8))
+            }
+          }.lineLimit(2).minimumScaleFactor(0.79)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .contentShape(Rectangle())
+        }.padding(.leading, 10)
+      }
       if panel == .note, reviewing == nil, !confirmSave, quiz == nil, typing.pinyin.isEmpty,
         let lesson, lesson.allowsSelection(in: target)
       {
@@ -620,6 +628,12 @@ struct KeyboardView: View {
           }
         }
       }.id(version)
+      Button {
+        panel = .chain
+      } label: {
+        Text("接龙").font(.footnote.bold()).frame(width: 42, height: 31)
+          .background(colors.marker, in: RoundedRectangle(cornerRadius: 10)).frame(height: 41)
+      }.accessibilityLabel("打开联想接龙")
       Button {
         dismissedPredictions = version
       } label: {
@@ -967,11 +981,10 @@ struct KeyboardView: View {
       completions = matches
     }
     guard typing.suggestions(from: source).isEmpty,
-      let input = typing.translationInput(at: id.revision)
+      let request = typing.localRequest(at: id.revision, from: source, to: target)
     else { return }
     do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
     guard token == id, !Task.isCancelled else { return }
-    let request = LearningRequest(input, from: source, to: target)
     let items = await LiveStudy.resolve(request)
     guard !Task.isCancelled, token == id, !disabled else { return }
     guard resolved != id || generated.isEmpty else { return }

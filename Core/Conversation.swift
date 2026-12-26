@@ -47,9 +47,37 @@ struct Conversation {
     return ""
   }
 
+  // Swift classifies 一 and 九 as numbers too. Only local prediction may continue
+  // past common time and quantity expressions. Network eligibility remains separate.
+  private func allowsLocalContext(_ text: String) -> Bool {
+    guard !["验证码", "密码", "口令", "卡号", "手机号", "账号", "电话号"].contains(where: text.contains) else {
+      return false
+    }
+    let units = "点时分秒年月日号周天个次份家张杯条会下起块件种些直定样路边遍刻"
+    let chars = Array(text)
+    var offset = 0
+    while offset < chars.count {
+      guard chars[offset].isNumber else {
+        offset += 1
+        continue
+      }
+      let start = offset
+      while offset < chars.count && chars[offset].isNumber {
+        guard "一二三四五六七八九十两".contains(chars[offset]) else { return false }
+        offset += 1
+      }
+      let length = offset - start
+      let weekday = length == 1 && start > 0 && "周期拜".contains(chars[start - 1])
+      guard length <= 2, length != 2 || chars[start] == "十" || chars[start + 1] == "十",
+        weekday || (offset < chars.count && units.contains(chars[offset]))
+      else { return false }
+    }
+    return true
+  }
+
   func next(_ text: String, personal: [String]) -> [String] {
     let trimmed = text.trimmingCharacters(in: .whitespaces)
-    guard let last = trimmed.last, last.isLetter, !trimmed.contains(where: \.isNumber),
+    guard let last = trimmed.last, last.isLetter, allowsLocalContext(trimmed),
       !trimmed.contains("@"), !trimmed.contains("://")
     else { return [] }
     let clause = String(
@@ -65,7 +93,7 @@ struct Conversation {
       }
       results.append(item)
     }
-    if clause.count >= 2 {
+    if clause.count >= 2 && !trimmed.contains(where: \.isNumber) {
       for phrase in personal where phrase.hasPrefix(clause) && phrase.count > clause.count {
         add(String(phrase.dropFirst(clause.count)).trimmingCharacters(in: .whitespaces))
       }
@@ -98,13 +126,54 @@ struct Conversation {
     }
   }
 
-  func transition(from text: String, tag: String, to word: Word) -> Int {
+  /// Narrow ambiguities where changing a single word may change a plan.
+  /// Recheck each position against the raw mask, including letters typed on QWERTY.
+  func switches(for path: SentencePath, mask: String) -> [WordSwitch] {
+    guard mask.contains(where: \.isNumber) else { return [] }
+    return path.parts.compactMap { part in
+      guard let tag = classes[part.text], ["clock", "period", "weather"].contains(tag) else {
+        return nil
+      }
+      let raw = String(mask.dropFirst(part.id).prefix(part.spelling.count))
+      let code = KeypadIndex.code(part.spelling)
+      var seen = Set([part.text])
+      let others = (digits[code] ?? []).filter { item in
+        let same = item.tag == tag || Set([item.text, part.text]) == ["下午", "下雨"]
+        return same && NineKey.matches(item.spelling, mask: raw) && seen.insert(item.text).inserted
+      }
+      guard !others.isEmpty else { return nil }
+      return WordSwitch(part: part, choices: others)
+    }
+  }
+
+  func transition(from text: String, tag: String, to word: Word, before: Word? = nil) -> Int {
     guard !tag.isEmpty else { return 0 }
     var score = links[tag]?.contains(word.tag) == true ? 4 : 0
     if continuations[text]?.contains(word.text) == true { score += 2 }
     if tag == "at" && word.tag == "place" { score += 2 }
+    // Context across a day or time expression is more informative than raw digit frequency.
+    if before?.tag == "condition" && tag == "day" && word.tag == "weather" { score += 5 }
+    if before?.tag == "at" && tag == "place" && word.tag == "meet" { score += 3 }
+    if before?.tag == "day" && tag == "period" && word.tag == "clock" {
+      if text == "早上" && ["六", "七", "八", "九"].contains(String(word.text.prefix(1))) { score += 2 }
+    }
+    if tag == "clock" && word.text == "起床" {
+      if ["六", "七", "八"].contains(String(text.prefix(1))) { score += 4 }
+    }
+    if tag == "day" && word.text == "要" { score += 2 }
+    if ["是不是", "能不能", "到底"].contains(text) && word.tag == "need" { score += 4 }
+    if ["了", "后", "以后", "我们"].contains(text) && word.tag == "want" { score += 3 }
+    if tag == "object" && ["改到", "改成", "推迟", "取消"].contains(word.text) { score += 4 }
+    if tag == "near" && word.tag == "meet" { score += 3 }
+    if ["一会儿", "马上"].contains(text) && word.text == "就" { score += 3 }
     return score
   }
+}
+
+struct WordSwitch: Identifiable, Equatable {
+  let part: SentencePart
+  let choices: [Conversation.Word]
+  var id: Int { part.id }
 }
 
 struct SentencePart: Identifiable, Equatable {
@@ -130,10 +199,12 @@ struct SentenceDecoder {
   private var columns = [[State]]()
   private var keys = [UInt8]()
   private var prior = ""
+  private var locks = [Int: Conversation.Word]()
   private var numeric = false
 
   mutating func paths(
-    input: String, context: String, model: Conversation, dictionary: Pinyin, index: KeypadIndex
+    input: String, context: String, model: Conversation, dictionary: Pinyin, index: KeypadIndex,
+    pinned: [Int: Conversation.Word] = [:]
   ) -> [SentencePath] {
     guard !input.isEmpty, input.utf8.count <= Pinyin.maxInput, !model.readings.isEmpty else {
       self = Self()
@@ -154,7 +225,13 @@ struct SentenceDecoder {
       prior = initial
       numeric = numberMode
     }
-    let shared = zip(keys, chars).prefix { $0 == $1 }.count
+    var shared = zip(keys, chars).prefix { $0 == $1 }.count
+    if locks != pinned {
+      for start in Set(locks.keys).union(pinned.keys) where locks[start] != pinned[start] {
+        shared = min(start, shared)
+      }
+      locks = pinned
+    }
     columns.removeLast(columns.count - shared - 1)
     keys = chars
     let codes = numberMode ? Array(KeypadIndex.code(input).utf8) : chars
@@ -162,12 +239,19 @@ struct SentenceDecoder {
       let end = position + 1
       var best = [State]()
       for start in max(0, end - 20)..<end where !columns[start].isEmpty {
+        guard
+          !locks.contains(where: { pos, word in
+            let stop = pos + word.spelling.utf8.count
+            return start < stop && end > pos && (start != pos || end != stop)
+          })
+        else { continue }
         let key = String(decoding: codes[start..<end], as: UTF8.self)
         let mask = numberMode ? String(decoding: chars[start..<end], as: UTF8.self) : key
         var words =
           numberMode
           ? (model.digits[key] ?? []).filter { NineKey.matches($0.spelling, mask: mask) }
           : model.readings[key] ?? []
+        if let fixed = locks[start] { words = [fixed] }
         if words.isEmpty {
           let reading =
             numberMode
@@ -176,23 +260,38 @@ struct SentenceDecoder {
           words = [.init(text: text, spelling: reading, tag: "")]
         }
         for (rank, word) in words.prefix(16).enumerated() {
-          var winner = Int.min
-          var previous = 0
+          let cost = word.tag.isEmpty ? 13 + word.text.count : 7 + min(3, rank)
+          // Preserve a second predecessor. Two readings can merge at the same final word.
+          var first: State?
+          var second: State?
           for (slot, item) in columns[start].enumerated() {
+            let prev = start - item.word.spelling.utf8.count
+            let before = start > 0 ? columns[prev][item.previous].word : nil
             let score =
-              item.score + model.transition(from: item.word.text, tag: item.word.tag, to: word)
-            if score > winner {
-              winner = score
-              previous = slot
+              item.score - cost
+              + model.transition(from: item.word.text, tag: item.word.tag, to: word, before: before)
+            let option = State(score: score, previous: slot, word: word)
+            if score > (first?.score ?? Int.min) {
+              second = first
+              first = option
+            } else if score > (second?.score ?? Int.min) {
+              second = option
             }
           }
-          let cost = word.tag.isEmpty ? 13 + word.text.count : 7 + min(3, rank)
-          best.append(State(score: winner - cost, previous: previous, word: word))
+          if let first { best.append(first) }
+          if let second { best.append(second) }
         }
       }
       best.sort { $0.score > $1.score }
-      var endings = Set<Conversation.Word>()
-      columns.append(Array(best.filter { endings.insert($0.word).inserted }.prefix(6)))
+      var endings = [Conversation.Word: Int]()
+      var kept = [State]()
+      for option in best {
+        guard endings[option.word, default: 0] < 2 else { continue }
+        kept.append(option)
+        endings[option.word, default: 0] += 1
+        if kept.count == 10 { break }
+      }
+      columns.append(kept)
     }
     var results = [SentencePath]()
     var seen = Set<String>()
@@ -206,7 +305,10 @@ struct SentenceDecoder {
         + (["吗", "吧", "呢"].contains(state.word.text) && state.word.spelling.utf8.count < chars.count
           ? 5 : 0)
     }
-    for i in final.indices.sorted(by: { endScore(final[$0]) > endScore(final[$1]) }) {
+    let ordered = final.indices.sorted { endScore(final[$0]) > endScore(final[$1]) }
+    guard let top = ordered.first else { return [] }
+    for i in ordered {
+      guard endScore(final[top]) - endScore(final[i]) <= 6 else { break }
       var end = boundary
       var slot = i
       var parts = [SentencePart]()

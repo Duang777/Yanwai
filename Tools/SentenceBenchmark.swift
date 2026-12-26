@@ -3,7 +3,8 @@ import Foundation
 @main enum SentenceBenchmark {
   @MainActor static func main() throws {
     func read(_ path: String) throws -> String { try String(contentsOfFile: path, encoding: .utf8) }
-    let corpus = try read("Tools/SentenceSamples.tsv").split(separator: "\n")
+    let file = CommandLine.arguments.dropFirst().first ?? "Tools/SentenceSamples.tsv"
+    let corpus = try read(file).split(separator: "\n")
     let full = Pinyin(tsv: try read("Resources/Pinyin.tsv"))
     let short = Pinyin(tsv: try read("Keyboard/PinyinShortcuts.tsv"))
 
@@ -21,9 +22,10 @@ import Foundation
         defaults: domain, conversation: context, keypadIndex: number, shortcutsDictionary: short,
         dictionary: { full })
     #endif
-    let evaluation = corpus.suffix(20)
+    let evaluation = file.hasSuffix("EverydaySamples.tsv") ? corpus : Array(corpus.suffix(20))
     for keypad in [false, true] {
       var hits = 0
+      var topThree = 0
       var evaluationHits = 0
       var times = [Double]()
       for (i, line) in corpus.enumerated() {
@@ -36,6 +38,11 @@ import Foundation
           times.append(
             Double(delta.components.seconds) * 1e6 + Double(delta.components.attoseconds) / 1e12)
         }
+        if session.choices.prefix(3).contains(
+          Candidate(text: String(parts[1]), consumed: code.count))
+        {
+          topThree += 1
+        }
         if session.choices.first == Candidate(text: String(parts[1]), consumed: code.count) {
           hits += 1
           if i >= corpus.count - evaluation.count { evaluationHits += 1 }
@@ -45,7 +52,8 @@ import Foundation
       }
       times.sort()
       print(
-        keypad ? "9" : "26", hits, corpus.count, "evaluation", evaluationHits, evaluation.count,
+        keypad ? "9" : "26", hits, corpus.count, "top3", topThree, "evaluation", evaluationHits,
+        evaluation.count,
         "keystrokes", times.count, "p95 us",
         times[times.count * 95 / 100], "p99", times[times.count * 99 / 100], "max", times.last ?? 0)
     }

@@ -83,6 +83,7 @@ enum EverydaySentence {
   }
 
   static func match(_ request: LearningRequest) -> (sentence: String, focus: String)? {
+    if let schedule = Schedule.match(request) { return schedule }
     let text = request.text.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
     guard !text.hasSuffix("?"), !text.hasSuffix("？") else { return nil }
     let clean = text.trimmingCharacters(in: CharacterSet(charactersIn: "。.!！"))
