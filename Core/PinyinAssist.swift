@@ -6,17 +6,21 @@ struct PinyinSuggestions {
     case correction(String)
     case fuzzy(String)
     case preferred
+    case english, mixed, completion
     var title: String {
       switch self {
       case .shortcut: "简拼"
       case .correction(let key): "纠错 · " + key
       case .fuzzy(let key): "模糊 · " + key
       case .preferred: "常选"
+      case .english: "英文"
+      case .mixed: "混输"
+      case .completion: "补全"
       }
     }
     var needsConfirmation: Bool {
       switch self {
-      case .correction, .fuzzy: true
+      case .correction, .fuzzy, .completion: true
       default: false
       }
     }
@@ -125,7 +129,7 @@ struct CandidateMemory {
     let column: Int
     let repeated: Bool
   }
-  private static let key = "pinyinColumns-v9"
+  private static let key = "pinyinColumns-v10"
   private let defaults: UserDefaults
   private var picks: [Pick]
 

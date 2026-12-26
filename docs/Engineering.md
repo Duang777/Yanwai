@@ -22,10 +22,18 @@ swift Tools/MakeLexicon.swift /tmp/yanwai-dict/lib/python*/site-packages/jieba/d
 swift Tools/MakeLexicon.swift /tmp/yanwai-dict/lib/python*/site-packages/jieba/dict.txt --shortcuts > /tmp/YanwaiShortcuts.tsv
 cp /tmp/Yanwai.tsv Resources/Pinyin.tsv
 cp /tmp/YanwaiShortcuts.tsv Keyboard/PinyinShortcuts.tsv
+python3 Tools/BuildKeypad.py /tmp/yanwai-dict/lib/python*/site-packages/jieba/dict.txt > /tmp/Keypad.tsv
+cp /tmp/Keypad.tsv Keyboard/Keypad.tsv
 swift test
 ```
 
 当前约 4.4 万条拼音与字词的对应关系。精确拼音索引和动态规划结合，优先分词数更少的组合，再列出可部分上屏的前缀。每次最多处理 48 个拼音字母。没有语言模型重排，自动转写有多音字误差。请用实际输入任务衡量候选质量，不能用词条数推算首选命中率。
+
+## 0.10.0 九宫格与混输验收
+
+- 开发构建 10，iPhone 17 Pro 模拟器，iOS 26.5。「信息」搜索框按 64 切换 ni 和 mi，4663 筛选英文，324373343496 选中「发个 PDF 给我」。先按 64 再转到全键盘打 hao 得到「你好」。输入 64648426524484 首选「明天开会」。没有发送消息，没有启用完全访问。
+- 主 App 键盘页试打 64426 和 969664474663，分别命中「你好」与「我用 iPhone」。重启后恢复所选布局。[候选和输入会话测试](../Tests/NineKeyTests.swift) 覆盖数字映射、完整拼写索引、歧义筛选、前缀选择、跨布局、大小写、间距、缺失词库及输入长度。
+- 本地严格格式检查、83 项测试、未签名 Release 构建和键盘资源检查通过。尚未覆盖实体机、横屏、所有皮肤和第三方宿主组合。
 
 ## 0.9.0 输入与自适应练习验收
 

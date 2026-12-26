@@ -447,6 +447,7 @@ bangshou	帮手 榜首
 bangwan	傍晚
 bangwo	帮我
 bangwokaichuang	帮我开窗
+bangwokan	帮我看
 bangyan	榜眼
 bangyang	榜样
 bangzhu	帮助 帮主
@@ -2035,7 +2036,7 @@ chaqu	插曲
 charu	插入
 chashi	差使 差事
 chashiding	查士丁
-chashou	插手
+chashou	查收 插手
 chashu	茶树
 chashui	茶水
 chatu	插图
@@ -2508,7 +2509,10 @@ chuangban	创办
 chuangbian	床边
 chuangchu	创出
 chuangdan	床单
+chuange	传个
 chuangei	传给
+chuangeini	传给你
+chuangeiwo	传给我
 chuanghu	窗户
 chuanghui	创汇
 chuangjian	创建 创见
@@ -3106,6 +3110,7 @@ daigei	带给
 daihao	代号
 daihui	带回
 daihuier	待会儿
+daihuijian	待会见
 daijia	代价
 daijian	待见
 daijin	殆尽
@@ -3422,6 +3427,7 @@ daomeilan	刀美兰
 daomi	稻米
 daomu	盗墓
 daomuzei	盗墓贼
+daonale	到哪了
 daonei	岛内
 daonian	悼念
 daopang	道旁
@@ -4890,7 +4896,9 @@ faer	法儿
 fafang	发放
 fafeng	发疯
 fagao	发稿
+fage	发个
 fagei	发给
+fageita	发给他
 fageiwo	发给我
 faguan	法官
 faguang	发光
@@ -5198,6 +5206,7 @@ fating	法庭
 fawang	法王
 fawei	乏味
 fawen	法文
+fawo	发我
 faxian	发现
 faxiangde	发祥地
 faxiaoxi	发消息
@@ -5835,6 +5844,7 @@ gangbu	港埠
 gangcai	刚才 钢材
 gangchang	钢厂 纲常
 gangdao	钢刀
+gangdaojia	刚到家
 ganggan	杠杆
 ganggang	刚刚
 gangguan	钢管
@@ -6101,6 +6111,7 @@ gei	给 給
 geichu	给出
 geiding	给定
 geini	给你
+geinifa	给你发
 geiqian	给钱
 geishizhong	给事中
 geiwo	给我
@@ -8210,7 +8221,7 @@ huidong	挥动
 huidui	汇兑
 huier	会儿
 huifa	挥发
-huifu	恢复 回复
+huifu	回复 恢复
 huigengsi	惠更斯
 huigou	回购
 huigu	回顾 回鹘
@@ -9731,9 +9742,11 @@ jinsui	紧随
 jinsuo	紧缩
 jintai	金台
 jintian	今天
+jintiankaihui	今天开会
 jintianqiyi	金田起义
 jintianwanshang	今天晚上
 jintianxiawu	今天下午
+jintianxiawukaihui	今天下午开会
 jintianyoukongma	今天有空吗
 jintiao	金条
 jintie	津贴 紧贴
@@ -9871,6 +9884,7 @@ jiuchu	救出
 jiuci	就此
 jiuda	九大
 jiudian	酒店 九点
+jiudiankaihui	九点开会
 jiuding	九鼎
 jiudu	就读
 jiuerjiuzhi	久而久之
@@ -10283,12 +10297,14 @@ kaifaxing	开发型
 kaifeng	开封
 kaifengfu	开封府
 kaifu	开赴
-kaige	凯歌
+kaige	开个 凯歌
+kaigehui	开个会
 kaigong	开工
 kaiguan	开关
 kaiguo	开国
 kaihua	开花
 kaihui	开会
+kaihuishijian	开会时间
 kaiji	开机
 kaijia	铠甲
 kaijiang	开奖
@@ -10607,6 +10623,7 @@ keyibangwo	可以帮我
 keyide	可以的
 keyima	可以吗
 keyin	刻印
+keyiyong	可以用
 keyong	可用
 keyou	刻有
 keyuan	客源 科员
@@ -11367,7 +11384,7 @@ lianhuachi	莲花池
 lianhuan	连环 联欢
 lianhuangdi	连皇帝
 lianjia	脸颊 廉价
-lianjie	连接 链接 联结 连结 联接 廉洁
+lianjie	链接 连接 联结 连结 联接 廉洁
 lianjiu	练就
 lianjun	联军
 liankao	联考
@@ -12252,6 +12269,7 @@ lusefu	卢瑟福
 lusenbao	卢森堡
 lushan	庐山
 lushang	路上 陆上
+lushangduche	路上堵车
 lushangxiaoxin	路上小心
 lushui	露水
 lusu	卤素 鲁肃
@@ -12383,6 +12401,7 @@ maer	马儿
 maerdaifu	马尔代夫
 maerta	马耳他
 mafan	麻烦
+mafanfayixia	麻烦发一下
 mafanni	麻烦你
 mafeng	蚂蜂
 mafu	马夫
@@ -12581,6 +12600,7 @@ masanjun	马三俊
 masazhusaizhou	马萨诸塞州
 mashang	马上
 mashangdao	马上到
+mashanghuilai	马上回来
 mashangjiudao	马上就到
 masheng	麻绳 骂声
 mashiyao	马世耀
@@ -12992,6 +13012,9 @@ mingteyou	名特优
 mingti	命题
 mingtian	明天
 mingtianjian	明天见
+mingtianjianmian	明天见面
+mingtiankaihui	明天开会
+mingtianshangwu	明天上午
 mingtianwanshang	明天晚上
 mingtianxiawu	明天下午
 mingtianzaoshang	明天早上
@@ -13652,6 +13675,7 @@ nigu	尼姑
 nigula	尼古拉
 nihao	你好
 nihaoma	你好吗
+nihui	你会
 nihuiyan	泥灰岩
 nijia	你家
 nijialagua	尼加拉瓜
@@ -13699,6 +13723,7 @@ nirier	尼日尔
 nirierhe	尼日尔河
 niriliya	尼日利亚
 nisha	泥沙
+nishi	你是
 nishiliu	泥石流
 nishui	泥水
 nisi	尼斯
@@ -13734,6 +13759,7 @@ niuzhuan	扭转
 nixihuan	你喜欢
 nixing	逆行
 niya	尼亚
+niyong	你用
 niyuefeng	倪岳峰
 nizaiganma	你在干嘛
 nizaina	你在哪
@@ -15345,6 +15371,7 @@ qubie	区别
 qucai	取材
 quche	驱车
 quchifan	去吃饭
+quchifanma	去吃饭吗
 quchu	取出 去处 驱除 去除
 qucong	屈从
 qudai	取代
@@ -15383,6 +15410,8 @@ qufen	区分
 qufenglai	曲凤来
 qufu	屈服 曲阜
 qugan	驱赶 躯干
+qugongsi	去公司
+qugongyuan	去公园
 quguo	去过
 quhua	区划
 quhui	取回
@@ -17063,7 +17092,7 @@ shishang	世上 时尚
 shishe	试射 施舍
 shishen	尸身 士绅
 shisheng	师生 失声
-shishi	实施 事实 逝世 试试 时时 实事 石狮 史诗 适时 世事 史实 实时 事事 师师 石室 史事 时事 失事
+shishi	试试 实施 事实 逝世 时时 实事 石狮 史诗 适时 世事 史实 实时 事事 师师 石室 史事 时事 失事
 shishidaidai	世世代代
 shishikeke	时时刻刻
 shishiqiushi	实事求是
@@ -17143,6 +17172,7 @@ shiyinwei	是因为
 shiyitu	示意图
 shiyiwu	十一五
 shiyiwushounian	十一五首年
+shiyixia	试一下
 shiyiyue	十一月
 shiyong	使用 适用 食用 实用 试用 施用
 shiyongliang	施用量 使用量
@@ -19290,6 +19320,7 @@ wancan	晚餐
 wancheng	完成
 wanchenglv	完成率
 wandan	完蛋
+wandianliao	晚点聊
 wandou	豌豆
 wandun	万吨
 wandunji	万吨级
@@ -19846,14 +19877,19 @@ wochidaole	我迟到了
 wochuang	卧床
 wodang	我党
 wodaole	我到了
+wodaolema	我到了吗
+wodengni	我等你
 wodoukeyi	我都可以
 woerfu	沃尔夫
 wofang	我方 卧房
 woguo	我国
 wohaizai	我还在
 wohui	我会
+wohuilaile	我回来了
 wojia	我家
+wojuede	我觉得
 wojun	我军
+wokeyi	我可以
 wokou	倭寇
 wokuaidaole	我快到了
 wolai	我来
@@ -19864,8 +19900,12 @@ wolong	卧龙
 wolun	涡轮
 womashangdao	我马上到
 women	我们
+womenmingtianjian	我们明天见
+womenmingtiankaihui	我们明天开会
 womenqu	我们去
+womenshi	我们是
 womenyiqi	我们一起
+womenyong	我们用
 womingtianxiangqutushuguan	我明天想去图书馆
 wonang	窝囊
 woniu	蜗牛
@@ -19873,7 +19913,7 @@ wopeng	窝棚
 woqing	我请
 woqu	我去
 wosheng	我省
-woshi	卧室 我市
+woshi	我是 卧室 我市
 woshou	握手
 wotaihua	渥太华
 wowandiandao	我晚点到
@@ -19887,6 +19927,7 @@ woxiangqu	我想去
 woxiangqubowuguan	我想去博物馆
 woxiangqugongyuan	我想去公园
 woxiangqutushuguan	我想去图书馆
+woxiangyao	我想要
 woxianlai	我先来
 woxianzoule	我先走了
 woxiao	我校
@@ -19895,10 +19936,18 @@ woxin	我心
 woxinchangdan	卧薪尝胆
 woxing	我行
 woxuan	斡旋
+woxuyao	我需要
+woyao	我要
 woyaoqu	我要去
-woyou	握有
+woyaoyong	我要用
+woyeaini	我也爱你
+woyexiangni	我也想你
+woyong	我用
+woyou	我有 握有
+wozai	我在
 wozailushangle	我在路上了
 wozhebian	我这边
+wozhengzai	我正在
 wozhidaole	我知道了
 wozhu	握住
 wu	无 五 物 吴 武 吾 屼 屋 舞 误 乌 雾 务 悟 兀 勿 呜 午 庑 伍 唔 芜 捂 钨 污 嗚 坞 侮 邬 巫 洿 诬 毋 洖 潕 戊 寤 鋈 忤 焐 晤 梧 祦 杌 伆 婺 鹜 浯 芴 珷 骛 螐 譕 迕 鼯 嫵 敄 扤 玝 碔 铻 鹉 牾 歍 仵 箼 蜈 俉 汙 圬 塢 嵍 甒 嵨 杇 橆 鵐 鹀 倵 啎 廡 悮 烏 無 錻
@@ -20504,7 +20553,7 @@ xianran	显然
 xianren	现任 仙人 先人 闲人
 xianrenzhang	仙人掌
 xianru	陷入
-xianshang	县上 献上
+xianshang	线上 县上 献上
 xianshen	献身 现身
 xiansheng	先生
 xianshi	显示 现实 县市 先是 先师 现时 现世 西安市 闲时 闲事 闲适
@@ -20529,7 +20578,7 @@ xianweiban	纤维板
 xianweijing	显微镜
 xianweisu	纤维素
 xianxi	纤细 嫌隙
-xianxia	闲暇
+xianxia	线下 闲暇
 xianxian	显现
 xianxiang	现象
 xianxie	险些
@@ -20763,6 +20812,7 @@ xiaweiyi	夏威夷
 xiawen	下文
 xiawu	下午
 xiawuhao	下午好
+xiawukaihui	下午开会
 xiaxia	下辖
 xiaxian	下限
 xiaxiang	下乡
@@ -22776,6 +22826,7 @@ yiqiang	一枪 一腔
 yiqianliang	一千两
 yiqianwashi	亿千瓦时
 yiqiaobutong	一窍不通
+yiqichifan	一起吃饭
 yiqie	一切
 yiqieqin	益切钦
 yiqing	疫情
@@ -23005,6 +23056,7 @@ yongxin	用心 永新
 yongxue	用血
 yongyao	用药
 yongyi	用以 用意
+yongyixia	用一下
 yongyou	拥有 用油
 yongyu	用于 勇于 用语
 yongyuan	永远
@@ -23678,6 +23730,7 @@ zaijian	再见 在建
 zaijiezaili	再接再厉
 zaike	载客
 zailushang	在路上
+zailushangle	在路上了
 zaima	在吗
 zaimin	灾民
 zainali	在哪里

@@ -30,6 +30,9 @@ struct KeyboardView: View {
   @State private var coachingDepth = CoachingDepth.standard
   @State private var directReview = false
   @State private var symbols = false
+  @State private var inlineEnglish = false
+  private var chinese: Bool { source == .zh && !inlineEnglish }
+  private var nine: Bool { chinese && typing.nineKeys && !symbols }
   @State private var selected = 0
   @State private var panel = Panel.keys
   @State private var generated: [Lesson] = []
@@ -65,11 +68,12 @@ struct KeyboardView: View {
   private var guide: String {
     if typing.restricted { return "隐私输入 · 学习已暂停" }
     if disabled { return "学习已暂停" }
+    if inlineEnglish { return "临时英文 · 点「中」返回拼音" }
     if !typing.pinyin.isEmpty { return typing.compositionLabel }
 
     if unavailable { return "点私教学这句，或点翻译" }
     if typing.translationInput(at: typing.revision) == nil {
-      return "言外  |  " + (source == .zh ? "拼音" : "English")
+      return "言外  |  " + (nine ? "九宫格" : source == .zh ? "拼音" : "English")
     }
     return "正在查找表达…"
   }
@@ -141,7 +145,18 @@ struct KeyboardView: View {
         strip
         if panel == .keys {
           toolbar
-          letters
+          if nine {
+            NineKeyPad(
+              typing: typing, wardrobe: wardrobe, symbols: { symbols = true },
+              latin: {
+                inlineEnglish = true
+                shift = false
+                capsLock = false
+              }
+            ) { deleteKey }
+          } else {
+            letters
+          }
         } else if panel == .note, confirmSave, let lesson {
           VStack(alignment: .leading, spacing: 10) {
             Text(reviewing == nil ? "收藏这条表达" : "复制到本机表达本").font(.headline)
@@ -195,27 +210,30 @@ struct KeyboardView: View {
             if let advance = typing.advance {
               key("", system: "globe", label: "下一个键盘", action: advance).frame(width: 42)
             }
-            key(symbols ? "ABC" : "123") {
+            key(symbols ? (chinese && typing.nineKeys ? "9键" : "ABC") : "123") {
               symbols.toggle()
               capsLock = false
               shift = false
             }.frame(width: 49)
-            key(source == .zh ? "英" : "中") {
-              if !typing.pinyin.isEmpty {
-                typing.confirmLiteral()
-              }
-              store.source = source.other
-              typing.clear()
-              capsLock = false
-              shift = false
-              symbols = false
-              panel = .keys
-            }.frame(width: 46)
-            if typing.advance == nil && !symbols { punctuationKey(source == .zh ? "，" : ",") }
+            if !typing.canSwitchDirection {
+              key("", system: "xmark", label: "清空组词") { typing.cancelComposition() }.frame(
+                width: 46)
+            } else {
+              key(chinese ? "英" : "中") {
+                if inlineEnglish { inlineEnglish = false } else { store.source = source.other }
+                capsLock = false
+                shift = false
+                symbols = false
+              }.frame(width: 46)
+            }
+            if typing.advance == nil && !symbols { punctuationKey(chinese ? "，" : ",") }
             spaceKey
-            if !symbols { punctuationKey(source == .zh ? "。" : ".") }
-            key(typing.pinyin.isEmpty ? field.returnTitle : "拼音", role: .action) {
-              typing.confirmLiteral()
+            if !symbols { punctuationKey(chinese ? "。" : ".") }
+            key(
+              typing.pinyin.isEmpty ? field.returnTitle : typing.containsDigits ? "选词" : "原拼",
+              role: .action
+            ) {
+              if typing.containsDigits { typing.space() } else { typing.confirmLiteral() }
               panel = .keys
             }.frame(width: 72)
           }.frame(height: 51)
@@ -233,6 +251,7 @@ struct KeyboardView: View {
     )
     .onDisappear {
       copiedID = nil
+      inlineEnglish = false
       ai.cancel()
       speaker.stop()
     }
@@ -323,6 +342,17 @@ struct KeyboardView: View {
               )
               .font(.subheadline.weight(.medium))
             }
+          } else if typing.containsDigits
+            && (lesson == nil || typing.chosenReading != nil || typing.caret != typing.pinyin.count)
+          {
+            VStack(alignment: .leading, spacing: 1) {
+              Text(
+                typing.chosenReading ?? (typing.bestReading.isEmpty ? "选择候选" : typing.bestReading)
+              )
+              .font(.headline).lineLimit(1)
+              Text(typing.compositionLabel).font(.caption.monospacedDigit()).opacity(0.77)
+                .lineLimit(1).truncationMode(.middle)
+            }
           } else if !typing.pinyin.isEmpty && (typing.caret != typing.pinyin.count || lesson == nil)
           {
             Text(typing.compositionLabel).font(
@@ -365,14 +395,18 @@ struct KeyboardView: View {
           Image(systemName: "highlighter").frame(width: 40, height: 44)
         }.accessibilityLabel("选重点")
       }
-      if !typing.pinyin.isEmpty && panel == .keys {
-        Button {
-          typing.cancelComposition()
-        } label: {
-          Image(systemName: "xmark.circle.fill").font(.title3).frame(width: 40, height: 44)
-        }.accessibilityLabel("取消拼音")
-      } else if !wideTranslation {
+      if typing.pinyin.isEmpty && !wideTranslation {
         studyActions
+      }
+      if panel == .keys && chinese && !symbols && !typing.nineKeys {
+        Button {
+          typing.nineKeys = true
+          capsLock = false
+          shift = false
+        } label: {
+          Image(systemName: "square.grid.3x3.fill").font(.system(size: 16))
+            .frame(width: 36, height: 44)
+        }.accessibilityLabel("切换到九宫格")
       }
       Button {
         panel = panel == .style ? .keys : .style
@@ -518,7 +552,7 @@ struct KeyboardView: View {
           Image(systemName: "book.closed").frame(width: 44, height: 41)
         }.accessibilityLabel("键盘收藏")
         ForEach(
-          source == .zh ? ["，", "。", "？", "！", "…"] : [",", ".", "?", "!", "'"], id: \.self
+          chinese ? ["，", "。", "？", "！", "…"] : [",", ".", "?", "!", "'"], id: \.self
         ) { symbol in
           Button {
             typing.type(symbol, composing: false)
@@ -549,11 +583,14 @@ struct KeyboardView: View {
         typing.confirmLiteral()
       } label: {
         let showingPinyin = typing.caret != typing.pinyin.count || lesson == nil
-        Text(showingPinyin ? "原拼" : typing.pinyin).font(.system(size: 15, weight: .medium))
+        Text(
+          typing.containsDigits
+            ? (showingPinyin ? "数字" : typing.pinyin) : showingPinyin ? "原拼" : typing.pinyin
+        ).font(.system(size: 15, weight: .medium))
           .lineLimit(1).truncationMode(.head).padding(.horizontal, 7)
           .frame(height: 40).foregroundStyle(colors.ink.opacity(0.8))
       }.frame(maxWidth: typing.caret != typing.pinyin.count || lesson == nil ? 55 : 96)
-        .accessibilityLabel("输入原始拼音" + typing.pinyin)
+        .accessibilityLabel("按原样输入" + typing.pinyin)
       Divider().frame(height: 18)
       ScrollView(.horizontal, showsIndicators: false) {
         LazyHStack(spacing: 0) {
@@ -578,7 +615,7 @@ struct KeyboardView: View {
             }
           }
         }
-      }.id(typing.pinyin)
+      }.id(typing.pinyin + (typing.chosenReading ?? "") + (typing.englishOnly ? "abc" : ""))
       if !typing.choices.isEmpty {
         Button {
           panel = .expanded
@@ -625,6 +662,9 @@ struct KeyboardView: View {
     VStack(spacing: 6) {
       HStack {
         Text(typing.pinyin).lineLimit(1).truncationMode(.head).font(.headline)
+        if typing.containsDigits && typing.hasEnglish {
+          Button(typing.englishOnly ? "全部" : "只看英文") { typing.filterEnglish() }.frame(minHeight: 42)
+        }
         Spacer()
         Button("收起") { panel = .keys }.frame(minWidth: 50, minHeight: 42)
       }
@@ -653,7 +693,7 @@ struct KeyboardView: View {
   }
 
   private var spaceKey: some View {
-    let title = source == .zh ? "空格" : "space"
+    let title = chinese ? "空格" : "space"
     return Button {
       typing.space()
       panel = .keys
@@ -682,12 +722,18 @@ struct KeyboardView: View {
         })
   }
 
+  private var deleteKey: some View {
+    key("", system: "delete.left", label: "删除") { typing.backspace() }
+      .simultaneousGesture(
+        DragGesture(minimumDistance: 0).updating($deleting) { _, pressed, _ in pressed = true })
+  }
+
   private var letters: some View {
     let rows =
       symbols
       ? [
-        "1234567890", source == .zh ? "，。！？；：、（）" : "-/:;()$@\"",
-        source == .zh ? "《》“”'…." : ".,?!'#&",
+        "1234567890", chinese ? "，。！？；：、（）" : "-/:;()$@\"",
+        chinese ? "《》“”'…." : ".,?!'#&",
       ]
       : ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
     return VStack(spacing: 0) {
@@ -716,16 +762,16 @@ struct KeyboardView: View {
           ForEach(Array(rows[i]), id: \.self) { char in
             let letter = shift ? String(char).uppercased() : String(char)
             key(letter, role: .letter) {
-              typing.type(letter, composing: source == .zh && !symbols && !shift)
+              if inlineEnglish && !symbols {
+                typing.typeInlineLetter(letter)
+              } else {
+                typing.type(letter, composing: chinese && !symbols && (!shift || typing.mixedInput))
+              }
               shift = capsLock
             }
           }
           if i == 2 {
-            key("", system: "delete.left", label: "删除") { typing.backspace() }
-              .frame(width: 48)
-              .simultaneousGesture(
-                DragGesture(minimumDistance: 0)
-                  .updating($deleting) { _, pressed, _ in pressed = true })
+            deleteKey.frame(width: 48)
           }
         }.padding(.horizontal, i == 1 ? 18 : 0)
       }
@@ -776,7 +822,7 @@ struct KeyboardView: View {
                 HStack {
                   Label("拼音偏好", systemImage: "keyboard")
                   Spacer()
-                  Text("简拼 · 模糊音 · 常选词").font(.caption)
+                  Text("九宫格 · 混输 · 常选词").font(.caption)
                   Image(systemName: "chevron.right").font(.caption)
                 }.padding(.horizontal, 6).frame(minHeight: 38).contentShape(Rectangle())
               }.font(.subheadline.weight(.semibold))
@@ -862,7 +908,7 @@ struct KeyboardView: View {
 
   @MainActor private func refresh() async {
     let id = token
-    if source == .en, let prefix = typing.completionPrefix {
+    if !chinese, let prefix = typing.completionPrefix {
       let matches = await LearningEngine.shared.completions(for: prefix)
       guard id == token, !Task.isCancelled else { return }
       completions = matches

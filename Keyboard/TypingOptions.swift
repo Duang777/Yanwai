@@ -15,7 +15,13 @@ struct TypingOptions: View {
       }
       ScrollView {
         VStack(alignment: .leading, spacing: 8) {
-          row("简拼与混拼", "输入 nh 或 nih可选「你好」", $typing.abbreviations)
+          Picker("中文键盘", selection: $typing.nineKeys) {
+            Text("26 键全拼").tag(false)
+            Text("九宫格").tag(true)
+          }.pickerStyle(.segmented)
+          row("中英文混输", "输入 woyongiphone 可选「我用 iPhone」。", $typing.mixedInput)
+          if typing.mixedInput { row("中英文间加空格", "只在新输入的中文和英文交界处加空格。", $typing.mixedSpacing) }
+          row("简拼与混拼", "全键盘输入 nh 或 nih 可选「你好」。", $typing.abbreviations)
           row("模糊音", "开头 z / zh、c / ch、s / sh、n / l，末尾前后鼻音", $typing.fuzzy)
           row("记住常选词", "连续两次点选同一个全拼备选词后优先显示。仅存本机词典位置，关闭即清除。", $typing.rememberChoices)
           if typing.rememberChoices {

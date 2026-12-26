@@ -10,6 +10,44 @@ final class InputSession {
   private(set) var recent = ""
   private(set) var pinyin = ""
   private let shortcutsDictionary: Pinyin?
+  private let keypadIndex: KeypadIndex?
+  private(set) var readings: [String] = []
+  private(set) var chosenReading: String?
+  private(set) var bestReading = ""
+  private(set) var englishOnly = false
+  var hasEnglish: Bool { hints.values.contains(.english) }
+  func filterEnglish() {
+    guard containsDigits && (englishOnly || hasEnglish) else { return }
+    chosenReading = nil
+    englishOnly.toggle()
+    refreshChoices()
+    revision += 1
+  }
+  private var spellings = [Candidate: String]()
+  var containsDigits: Bool { pinyin.contains(where: \.isNumber) }
+  var nineKeys: Bool {
+    didSet { defaults.set(nineKeys, forKey: "nineKeys") }
+  }
+  var mixedSpacing: Bool {
+    didSet {
+      defaults.set(mixedSpacing, forKey: "mixedSpacing")
+      refreshChoices()
+    }
+  }
+  var mixedInput: Bool {
+    didSet {
+      defaults.set(mixedInput, forKey: "mixedInput")
+      englishOnly = false
+      refreshChoices()
+    }
+  }
+  func chooseReading(_ key: String) {
+    guard readings.contains(key) else { return }
+    englishOnly = false
+    chosenReading = key == chosenReading ? nil : key
+    refreshChoices()
+    revision += 1
+  }
   private var memory: CandidateMemory
   private var suggestions = PinyinSuggestions()
   var choices: [Candidate] { suggestions.choices }
@@ -121,10 +159,15 @@ final class InputSession {
   }
 
   init(
-    defaults: UserDefaults = .standard, shortcutsDictionary: Pinyin? = nil,
+    defaults: UserDefaults = .standard, keypadIndex: KeypadIndex? = nil,
+    shortcutsDictionary: Pinyin? = nil,
     dictionary: @escaping () -> Pinyin = { .bundled }
   ) {
     self.defaults = defaults
+    self.keypadIndex = keypadIndex
+    nineKeys = defaults.bool(forKey: "nineKeys")
+    mixedInput = defaults.object(forKey: "mixedInput") as? Bool ?? true
+    mixedSpacing = defaults.object(forKey: "mixedSpacing") as? Bool ?? true
     self.shortcutsDictionary = shortcutsDictionary
     memory = CandidateMemory(defaults: defaults)
     abbreviations = defaults.object(forKey: "abbreviations") as? Bool ?? true
@@ -152,7 +195,10 @@ final class InputSession {
   func type(_ character: String, composing: Bool) {
     if composing {
       guard pinyin.count < Pinyin.maxInput else { return }
-      guard character.utf8.allSatisfy({ (97...122).contains($0) }),
+      guard
+        character.utf8.allSatisfy({
+          (97...122).contains($0) || (65...90).contains($0) || (50...57).contains($0)
+        }),
         pinyin.count + character.count <= Pinyin.maxInput
       else { return }
       compose(
@@ -164,18 +210,33 @@ final class InputSession {
         choices.first.flatMap {
           $0.consumed == pinyin.count && hints[$0]?.needsConfirmation != true ? $0.text : nil
         } ?? pinyin
+      // An incomplete digit string is a composition, never a literal phone number.
+      if containsDigits && prefix == pinyin { return }
       compose("")
-      commit(prefix + character)
+      commit(
+        prefix + character,
+        separating: !prefix.isEmpty
+          || character.count == 1 && character.allSatisfy(MixedInput.latin))
     }
   }
 
   func select(_ choice: Candidate, explicit: Bool = true) {
     guard choices.contains(choice) else { return }
-    if explicit, rememberChoices, !disabled, hints[choice]?.needsConfirmation != true {
-      memory.record(choice, input: pinyin, dictionary: dictionary())
+    if explicit, rememberChoices, !disabled, hints[choice]?.needsConfirmation != true,
+      choice.text.first.map(MixedInput.isHan) == true
+    {
+      let key = spellings[choice] ?? pinyin.lowercased()
+      if choice.consumed == pinyin.count {
+        memory.record(choice, input: key, dictionary: dictionary())
+      }
     }
     compose(String(pinyin.dropFirst(choice.consumed)))
-    commit(choice.text)
+    commit(choice.text, separating: true)
+  }
+
+  func typeInlineLetter(_ letter: String) {
+    guard pinyin.isEmpty, letter.count == 1, letter.allSatisfy(MixedInput.latin) else { return }
+    commit(letter, separating: true)
   }
 
   func space() {
@@ -183,15 +244,18 @@ final class InputSession {
       select(first, explicit: false)
     } else if pinyin.isEmpty {
       commit(" ")
-    } else {
+    } else if !containsDigits {
       confirmLiteral()
     }
   }
 
+  /// Switch direction only after an explicit selection. A language toggle must not send a draft.
+  var canSwitchDirection: Bool { pinyin.isEmpty }
+
   func confirmLiteral() {
     let raw = pinyin
     compose("")
-    commit(raw.isEmpty ? "\n" : raw)
+    commit(raw.isEmpty ? "\n" : raw, separating: !raw.isEmpty)
   }
 
   func backspace() {
@@ -225,6 +289,8 @@ final class InputSession {
 
   private func compose(_ newValue: String, caret: Int? = nil) {
     guard pinyin != newValue else { return }
+    chosenReading = nil
+    englishOnly = false
     pinyin = newValue
     self.caret = caret ?? newValue.count
     refreshChoices()
@@ -232,19 +298,52 @@ final class InputSession {
   }
 
   private func refreshChoices() {
+    readings = []
+    bestReading = ""
+    spellings = [:]
     guard !pinyin.isEmpty else {
       suggestions = PinyinSuggestions()
       return
     }
     let lexicon = dictionary()
-    let preferred = rememberChoices && !disabled ? memory.preferred(for: pinyin, in: lexicon) : nil
-    suggestions = PinyinSuggestions(
-      input: pinyin, dictionary: lexicon,
-      shortcuts: abbreviations ? (shortcutsDictionary ?? .shortcuts) : nil, fuzzy: fuzzy,
-      preferred: preferred)
+    let shortcuts = abbreviations ? (shortcutsDictionary ?? .shortcuts) : nil
+    func preferred(_ reading: String) -> String? {
+      rememberChoices && !disabled ? memory.preferred(for: reading, in: lexicon) : nil
+    }
+    let lower = pinyin.lowercased()
+    var keypad: NineKey?
+    if containsDigits {
+      let engine = NineKey(index: keypadIndex ?? .shared, dictionary: lexicon, shortcuts: shortcuts)
+      keypad = engine
+      let result = engine.resolve(lower, filter: chosenReading, preferred: preferred)
+      suggestions = result.suggestions
+      readings = result.readings
+      bestReading = result.bestReading
+      spellings = result.spellings
+    } else {
+      suggestions = PinyinSuggestions(
+        input: lower, dictionary: lexicon, shortcuts: shortcuts, fuzzy: fuzzy,
+        preferred: preferred(lower))
+    }
+    guard mixedInput, chosenReading == nil else { return }
+    suggestions.mergeLatin(
+      input: pinyin, keypad: keypad, dictionary: lexicon, spaced: mixedSpacing,
+      index: keypadIndex ?? .shared)
+    if englishOnly {
+      suggestions.choices = choices.filter { hints[$0] == .english }
+    }
+    if keypad != nil, let first = choices.first, let hint = hints[first],
+      hint == .mixed || hint == .english
+    {
+      bestReading = first.text
+    }
   }
 
-  private func commit(_ text: String) {
+  private func commit(_ value: String, separating: Bool = false) {
+    let space =
+      separating && mixedInput && mixedSpacing && !disabled
+      && MixedInput.separated(recent.last, value.first)
+    let text = (space ? " " : "") + value
     if !disabled {
       let combined = recent + text
       truncated = !text.contains("\n") && (truncated || combined.count > 80)

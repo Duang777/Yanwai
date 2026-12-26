@@ -271,7 +271,7 @@ anteweip	安特卫普
 anw	安慰 安危 安稳
 anx	安乡 安心 暗想 安息 安歇 安详 岸线 暗喜 安西 暗笑
 any	安阳 安逸 安于
-anz	按照 安装 暗中 安置 暗自 案子 按住 按着 安葬 安贞
+anz	安装 按照 暗中 安置 暗自 案子 按住 按着 安葬 安贞
 aobam	奥巴马
 aodaliy	澳大利亚
 aodaliyar	澳大利亚人
@@ -379,7 +379,7 @@ ayst	爱因斯坦
 ayu	安于
 ayun	奥运
 ayunhui	奥运会
-az	按照 安装 暗中 安置 癌症 暗自 案子 按住 按着 矮子 挨着 肮脏
+az	安装 按照 暗中 安置 癌症 暗自 案子 按住 按着 矮子 挨着 肮脏
 azang	肮脏 安葬
 azb	艾滋病
 azhan	鏖战
@@ -520,10 +520,13 @@ bangp	帮派
 bangs	办公室 帮手 榜首
 bangshi	办公室
 bangw	帮我 傍晚
+bangwk	帮我看
 bangwkaic	帮我开窗
 bangwkaichuang	帮我开窗
+bangwkan	帮我看
 bangwkc	帮我开窗
 bangwkchuang	帮我开窗
+bangwok	帮我看
 bangwokaic	帮我开窗
 bangwokc	帮我开窗
 bangwokchuang	帮我开窗
@@ -620,7 +623,7 @@ baxianz	八仙桌
 baxid	巴西队
 bay	八月 八一 拔牙
 baz	巴掌 八中 霸主 八字 靶子 霸占 把子
-bb	拜拜 本报 北部 不必 版本 颁布 爸爸 不变 步兵 被捕 必备 兵部
+bb	版本 拜拜 本报 北部 不必 颁布 爸爸 不变 步兵 被捕 必备 兵部
 bba	爸爸
 bbai	拜拜 不败 白白 摆摆 表白 八百 必败
 bbaier	柏柏尔
@@ -917,7 +920,7 @@ bfy	暴风雨
 bfz	并发症
 bfzb	百分之百
 bfzz	北伐战争
-bg	不过 报告 不敢 不管 不够 变革 半个 不该 不顾 本国 变更 罢工
+bg	报告 不过 不敢 不管 不够 变革 半个 不该 不顾 本国 变更 罢工
 bgai	不该 本该 冰盖
 bgan	不敢 不甘 饼干
 bgandang	不敢当
@@ -1815,14 +1818,18 @@ bwg	博物馆 不为过
 bwguan	博物馆
 bwh	不外乎
 bwj	白万剑 八万斤
+bwk	帮我看
 bwkaic	帮我开窗
 bwkaichuang	帮我开窗
+bwkan	帮我看
 bwkc	帮我开窗
 bwkchuang	帮我开窗
 bwl	备忘录
 bwo	帮我 把握 被窝
+bwok	帮我看
 bwokaic	帮我开窗
 bwokaichuang	帮我开窗
+bwokan	帮我看
 bwokc	帮我开窗
 bwokchuang	帮我开窗
 bwq	包围圈
@@ -2310,7 +2317,7 @@ cey	测验 策应 侧翼
 ceyinzhix	恻隐之心
 cez	侧重
 cezhongd	侧重点
-cf	充分 财富 成分 出发 采访 吃饭 处罚 惩罚 除非 厨房 处分 吃法
+cf	出发 充分 财富 成分 采访 吃饭 处罚 惩罚 除非 厨房 处分 吃法
 cfa	出发 处罚 惩罚 吃法 此法 触发 成法 采伐 乘法 财阀 阐发
 cfadian	出发点
 cfaliang	采伐量
@@ -2338,18 +2345,24 @@ cfu	财富 产妇 搀扶 车夫 朝服 臣服 偿付 船夫
 cfuzhong	陈富忠
 cfxz	冲锋陷阵
 cfz	陈富忠
-cg	超过 成功 成果 参观 采购 穿过 常规 出国 崇高 餐馆 持股 传给
+cg	传个 超过 成功 成果 参观 采购 穿过 常规 出国 崇高 餐馆 持股
 cgai	舱盖 篡改
 cgan	才干
 cganbu	村干部
 cganqi	传感器
 cgao	崇高 草稿
 cgb	村干部
-cge	唱歌 斥革
+cge	传个 唱歌 斥革
 cgei	传给
+cgein	传给你
+cgeini	传给你
+cgeiw	传给我
+cgeiwo	传给我
 cgen	草根
 cgf	曾国藩
 cgl	成功率
+cgn	传给你
+cgni	传给你
 cgong	成功 朝贡
 cgonglv	成功率
 cgou	采购
@@ -2363,6 +2376,8 @@ cguisai	常规赛
 cguo	超过 成果 穿过 出国 楚国 炒锅 出过 城郭
 cguofan	曾国藩
 cguoqiang	陈国强
+cgw	传给我
+cgwo	传给我
 ch	此后 称号 场合 池河 彩绘 策划 称呼 摧毁 词汇 窗户 仇恨 成化
 chab	差别 茶杯 查办
 chabud	差不多
@@ -2475,7 +2490,7 @@ chaoz	朝着 朝政 炒作 炒制 潮州
 chapus	查浦诗
 chaq	差遣 查清 插曲
 char	插入
-chas	茶水 插手 茶树 差使 差事
+chas	查收 茶水 插手 茶树 差使 差事
 chashid	查士丁
 chat	插图
 chaw	茶碗 查问
@@ -2733,11 +2748,13 @@ chuanboz	传播者
 chuanc	传出 船舱 传承 穿插 船厂 穿刺
 chuand	传递 传到 传达 传动 船队 穿戴 传导 传单 川东
 chuanf	船夫
-chuang	穿过 传给 仓皇
+chuang	传个 穿过 传给 仓皇
 chuanganq	传感器
 chuangb	创办 床边
 chuangc	创出
 chuangd	床单
+chuangein	传给你
+chuangeiw	传给我
 chuangh	窗户 创汇
 chuanghou	陈皇后
 chuangj	创建 闯进 创见
@@ -2746,13 +2763,16 @@ chuangjianz	创建者
 chuangk	窗口 创刊 创口
 chuangl	创立 窗帘
 chuangliz	创立者
+chuangn	传给你
+chuangni	传给你
 chuangp	床铺
 chuangq	窗前
 chuangr	闯入
 chuangs	床上 创伤 创设 创始 窗上
 chuangshir	创始人
 chuangt	床头
-chuangw	闯王 窗外 创维
+chuangw	传给我 闯王 窗外 创维
+chuangwo	传给我
 chuangx	创新 创下
 chuangy	创业 创意 床沿
 chuangyey	创业园
@@ -2973,7 +2993,7 @@ cjx	城郊型 刺激性
 cjy	出境游 常见于 沉积岩 陈警云 测距仪
 cjyh	从今以后
 cjz	创建者 参加者 持久战
-ck	出口 此刻 参考 查看 残酷 窗口 存款 仓库 察看 惭愧 乘客 敞开
+ck	查看 出口 此刻 参考 残酷 窗口 存款 仓库 察看 惭愧 乘客 敞开
 ckai	敞开 冲开 拆开 传开 岔开
 ckan	查看 察看 创刊 参看
 ckao	参考
@@ -3217,7 +3237,7 @@ crulin	曹汝霖
 cruo	脆弱
 crx	传染性
 cryl	出人意料
-cs	超市 城市 产生 此时 措施 从事 成熟 传说 此事 次数 出身 场所
+cs	查收 超市 城市 产生 此时 措施 从事 成熟 传说 此事 次数 出身
 csai	参赛
 csan	冲散 初三 拆散
 csang	沧桑
@@ -3249,7 +3269,7 @@ cshiding	查士丁
 cshihua	城市化
 cshimei	陈世美
 cshiren	创始人
-cshou	出售 出手 承受 传授 插手 触手
+cshou	查收 出售 出手 承受 传授 插手 触手
 cshoubuji	措手不及
 cshoukongquan	赤手空拳
 cshouru	纯收入
@@ -3640,7 +3660,10 @@ daie	戴尔
 daig	带给
 daigaol	戴高乐
 daih	带回 代号
+daihj	待会见
+daihjian	待会见
 daihuie	待会儿
+daihuij	待会见
 daij	代价 殆尽 待见
 daik	贷款 带宽 代课 待客
 dail	带来 代理 带领 带路
@@ -3790,6 +3813,9 @@ daom	倒霉 盗墓 稻米
 daomeil	刀美兰
 daomuz	盗墓贼
 daon	悼念 岛内
+daonal	到哪了
+daonl	到哪了
+daonle	到哪了
 daop	道旁 道袍
 daoq	道歉 到期 盗窃 刀枪
 daor	道人 刀刃 倒入 到任
@@ -4287,8 +4313,9 @@ dhei	大黑
 dheilan	德黑兰
 dhen	刀痕
 dher	等会儿
-dhj	电话机
+dhj	待会见 电话机
 dhjd	东海舰队
+dhjian	待会见
 dhkfq	东湖开发区
 dhl	德黑兰
 dhm	大红门 东华门
@@ -4312,6 +4339,8 @@ dhuaxue	电化学
 dhui	大会 带回 夺回 捣毁
 dhuie	等会儿
 dhuier	等会儿 待会儿
+dhuij	待会见
+dhuijian	待会见
 dhuitang	大会堂
 dhukaifaqu	东湖开发区
 dhun	订婚
@@ -4768,7 +4797,9 @@ dmuzei	盗墓贼
 dmuzhi	大拇指
 dmy	窦美仪
 dmz	大拇指 盗墓贼
-dn	当年 多年 东南 电脑 党内 大脑 殿内 悼念 电能 爹娘 大鲵 大娘
+dn	电脑 当年 多年 东南 党内 大脑 殿内 悼念 电能 爹娘 大鲵 大娘
+dnal	到哪了
+dnale	到哪了
 dnan	东南 大难
 dnanbu	东南部
 dnandaxue	东南大学
@@ -4798,6 +4829,8 @@ dnier	丹尼尔
 dning	叮咛
 dniu	斗牛
 dnj	东南角
+dnl	到哪了
+dnle	到哪了
 dnong	佃农
 dnpc	大脑皮层
 dns	多年生
@@ -5937,8 +5970,11 @@ fadianl	发电量
 fadongj	发动机
 fae	法儿
 faf	发放 发疯
-fag	法国 法规 发光 法官 发给 发稿
+fag	发个 法国 法规 发光 法官 发给 发稿
+fageit	发给他
 fageiw	发给我
+fagt	发给他
+fagta	发给他
 faguod	法国队
 faguor	法国人
 faguozhengf	法国政府
@@ -6067,7 +6103,7 @@ fashengq	发生器
 fashenw	发审委
 fasheq	发射器
 fat	法庭 发帖
-faw	法王 法文 乏味
+faw	发我 法王 法文 乏味
 fax	发现 发行 法学 发信 发泄 发型
 faxiangd	发祥地
 faxiaox	发消息
@@ -6366,14 +6402,16 @@ ffu	丰富 吩咐 仿佛 反复 夫妇 防腐 分付 繁复 俯伏 肺腑 分赴
 ffuduocai	丰富多彩
 ffuji	防腐剂
 ffyy	沸沸扬扬
-fg	法国 法规 风格 覆盖 风光 分工 发光 法官 分割 反共 反攻 犯规
+fg	发个 法国 法规 风格 覆盖 风光 分工 发光 法官 分割 反共 反攻
 fgai	覆盖
 fgailv	覆盖率
 fgan	反感
 fgao	发稿
 fgd	法国队 非国大
-fge	风格 分割 分隔
+fge	发个 风格 分割 分隔
 fgei	发给 分给 付给
+fgeit	发给他
+fgeita	发给他
 fgeiw	发给我
 fgeiwo	发给我
 fgeming	反革命
@@ -6387,6 +6425,8 @@ fgonggong	冯公公
 fgongsi	分公司
 fgr	法国人
 fgs	分公司 弗格森
+fgt	发给他
+fgta	发给他
 fgu	复古
 fguan	法官 副官 分管 饭馆 房管
 fguang	风光 发光
@@ -6785,7 +6825,7 @@ fuzhushis	付诸实施
 fuziy	傅自应
 fuzongl	傅宗龙
 fuzuoy	副作用 傅作义
-fw	服务 范围 分为 访问 风味 房屋 防务 肥沃 法王 方位 氛围 防卫
+fw	发我 服务 范围 分为 访问 风味 房屋 防务 肥沃 法王 方位 氛围
 fwai	分外
 fwan	饭碗
 fwang	法王 飞往 父王 藩王
@@ -6796,7 +6836,7 @@ fwen	访问 梵文 反问 法文 风闻 分文
 fwencheng	范文程
 fweng	富翁
 fwenxiu	冯文修
-fwo	肥沃 蜂窝
+fwo	发我 肥沃 蜂窝
 fwq	服务器
 fwt	防卫厅
 fwu	服务 房屋 防务 飞舞 废物
@@ -7021,6 +7061,9 @@ gangaot	港澳台
 gangb	钢板 港币 钢笔 港埠 钢鞭
 gangc	刚才 钢材 钢厂 纲常
 gangd	钢刀
+gangdaoj	刚到家
+gangdj	刚到家
+gangdjia	刚到家
 gangg	刚刚 杠杆 刚果 钢管
 gangguoh	刚果河
 gangh	刚好
@@ -7230,6 +7273,8 @@ gdai	古代 管带 管待
 gdan	孤单 肝胆 滚蛋
 gdang	高档 勾当 该当 该党 工党 归档
 gdao	感到 故道 轨道 赶到 管道 公道 跪倒 国道 钢刀 关岛 古道 广岛
+gdaoj	刚到家
+gdaojia	刚到家
 gdaxia	郭大侠
 gdd	国大党 宫大典
 gde	各地 耕地 谷地 工地 高地 功德 盖德 该地 甘地 歌德 故地 割地
@@ -7248,7 +7293,8 @@ gdie	更迭 干爹
 gdimiao	关帝庙
 gding	规定 固定 搞定 给定
 gdingzichan	固定资产
-gdj	关东军
+gdj	刚到家 关东军
+gdjia	刚到家
 gdjy	高等教育
 gdm	关帝庙
 gdong	股东 广东 感动 滚动 关东 鼓动 古董 改动 咕咚
@@ -7286,6 +7332,9 @@ gehey	隔河岩
 geic	给出
 geid	给定
 gein	给你
+geinf	给你发
+geinfa	给你发
+geinif	给你发
 geiq	给钱
 geishiz	给事中
 geiw	给我
@@ -7740,10 +7789,14 @@ gnei	国内 关内 宫内
 gneiwai	国内外
 gneng	功能 高能
 gnengxing	功能性
+gnf	给你发
+gnfa	给你发
 gni	给你
 gnian	概念 观念 过年 光年 挂念 顾念
 gniang	姑娘
 gnianqi	更年期
+gnif	给你发
+gnifa	给你发
 gningbing	关宁兵
 gniu	公牛 牯牛
 gnlm	工农联盟
@@ -8409,7 +8462,7 @@ gwy	国务院 公务员
 gwyl	国务院令
 gwyuan	国务院
 gwz	古文字
-gx	关系 贡献 高兴 各项 高校 更新 关心 光绪 管辖 广西 感谢 跪下
+gx	更新 关系 贡献 高兴 各项 高校 关心 光绪 管辖 广西 感谢 跪下
 gxb	冠心病 干细胞
 gxc	工信处
 gxd	光绪帝
@@ -9099,7 +9152,7 @@ heziz	贺子珍
 hezud	何足道
 hezuoh	合作化
 hezuos	合作社
-hf	恢复 划分 合法 花费 化肥 后方 耗费 寒风 回复 合肥 海防 活佛
+hf	回复 恢复 划分 合法 花费 化肥 后方 耗费 寒风 合肥 海防 活佛
 hfa	合法 护法 挥发 焕发 后发 画法 黑发
 hfahua	合法化
 hfang	后方 海防 何方 何妨 互访 豪放
@@ -9120,7 +9173,7 @@ hfh	合法化
 hfps	魂飞魄散
 hfq	黄泛区
 hfr	洪夫人
-hfu	恢复 回复 活佛 横幅 哈佛 祸福
+hfu	回复 恢复 活佛 横幅 哈佛 祸福
 hfudaxue	哈佛大学
 hfuren	洪夫人
 hfx	鹤峰县 合法性
@@ -9963,7 +10016,7 @@ huibais	灰白色
 huic	会场 会餐 灰尘 汇成 回城 荟萃
 huid	回答 回到 挥动 汇兑 毁掉 回荡
 huie	会儿
-huif	恢复 回复 挥发
+huif	回复 恢复 挥发
 huig	回国 回过 回顾 回归 回鹘 回锅 会馆 回购
 huigengs	惠更斯
 huih	绘画 辉煌 汇合 会后 会合 回合 毁坏 挥霍 徽号 悔恨 回纥 回话
@@ -10500,6 +10553,10 @@ jdezhen	景德镇
 jdh	鉴定会
 jdi	降低 歼敌 江底 劲敌 基底 脚底 减低
 jdian	酒店 景点 经典 金殿 焦点 机电 家电 静电 节点 几点 极点 据点
+jdiankaih	九点开会
+jdiankaihui	九点开会
+jdiankh	九点开会
+jdiankhui	九点开会
 jdianqi	继电器
 jdiao	基调
 jdie	间谍 金蝶
@@ -10511,6 +10568,10 @@ jdizuzhi	结缔组织
 jdj	基督教
 jdjt	基督教徒
 jdjxh	基督教协会
+jdkaih	九点开会
+jdkaihui	九点开会
+jdkh	九点开会
+jdkhui	九点开会
 jdl	角动量
 jdong	激动 机动 举动 惊动 荆东 江东 解冻 胶东
 jdongche	机动车
@@ -11231,13 +11292,31 @@ jinshuiq	金水桥
 jinshuk	金属矿
 jinsih	金丝猴
 jint	今天 津贴 尽头 金台 浸透 进退 劲头 紧贴 金条
+jintiankaih	今天开会
+jintiankh	今天开会
+jintiankhui	今天开会
 jintianqiy	金田起义
 jintianwans	今天晚上
 jintianws	今天晚上
 jintianwshang	今天晚上
 jintianxiaw	今天下午
+jintianxiawkaih	今天下午开会
+jintianxiawkaihui	今天下午开会
+jintianxiawkh	今天下午开会
+jintianxiawkhui	今天下午开会
+jintianxiawukaih	今天下午开会
+jintianxiawukh	今天下午开会
+jintianxiawukhui	今天下午开会
 jintianxw	今天下午
+jintianxwkaih	今天下午开会
+jintianxwkaihui	今天下午开会
+jintianxwkh	今天下午开会
+jintianxwkhui	今天下午开会
 jintianxwu	今天下午
+jintianxwukaih	今天下午开会
+jintianxwukaihui	今天下午开会
+jintianxwukh	今天下午开会
+jintianxwukhui	今天下午开会
 jintianykm	今天有空吗
 jintianykma	今天有空吗
 jintianykongm	今天有空吗
@@ -11245,14 +11324,34 @@ jintianykongma	今天有空吗
 jintianyoukm	今天有空吗
 jintianyoukma	今天有空吗
 jintianyoukongm	今天有空吗
+jintkaih	今天开会
+jintkaihui	今天开会
+jintkh	今天开会
+jintkhui	今天开会
 jintwans	今天晚上
 jintwanshang	今天晚上
 jintws	今天晚上
 jintwshang	今天晚上
 jintxiaw	今天下午
+jintxiawkaih	今天下午开会
+jintxiawkaihui	今天下午开会
+jintxiawkh	今天下午开会
+jintxiawkhui	今天下午开会
 jintxiawu	今天下午
+jintxiawukaih	今天下午开会
+jintxiawukaihui	今天下午开会
+jintxiawukh	今天下午开会
+jintxiawukhui	今天下午开会
 jintxw	今天下午
+jintxwkaih	今天下午开会
+jintxwkaihui	今天下午开会
+jintxwkh	今天下午开会
+jintxwkhui	今天下午开会
 jintxwu	今天下午
+jintxwukaih	今天下午开会
+jintxwukaihui	今天下午开会
+jintxwukh	今天下午开会
+jintxwukhui	今天下午开会
 jintykm	今天有空吗
 jintykma	今天有空吗
 jintykongm	今天有空吗
@@ -11319,6 +11418,13 @@ jituanj	集团军
 jiub	酒杯 酒吧 酒保 救兵 旧部 久病
 jiuc	就此 纠缠 救出 九尺 旧城 酒菜 九成 韭菜
 jiud	酒店 就读 九大 九鼎 九点
+jiudiankaih	九点开会
+jiudiankh	九点开会
+jiudiankhui	九点开会
+jiudkaih	九点开会
+jiudkaihui	九点开会
+jiudkh	九点开会
+jiudkhui	九点开会
 jiuerjiuz	久而久之
 jiuf	纠纷
 jiug	救国 九个 纠葛 九宫 酒馆
@@ -11562,7 +11668,7 @@ jlve	经略 简略 劫掠
 jlx	江陵县 监利县 焦柳线
 jly	教练员
 jlz	军令状 教练组
-jm	居民 局面 见面 节目 急忙 荆门 军民 紧密 精美 军马 经贸 进门
+jm	见面 居民 局面 节目 急忙 荆门 军民 紧密 精美 军马 经贸 进门
 jma	军马 骏马 叫骂
 jmai	静脉 叫卖 经脉
 jman	挤满 减慢
@@ -11578,7 +11684,7 @@ jmenkou	家门口
 jmenshi	荆门市
 jmgj	肩摩毂击
 jmi	紧密 机密 羁縻 精密 甲醚 吉米 解密 加密
-jmian	局面 见面 江面 界面 减免 截面 加冕 镜面
+jmian	见面 局面 江面 界面 减免 截面 加冕 镜面
 jmiao	精妙 家庙 绝妙
 jmie	歼灭 绝灭 剿灭
 jmin	居民 军民 饥民 机敏 教民
@@ -11852,15 +11958,35 @@ jthl	惊涛骇浪
 jti	具体 集体 晶体 机体 交替 警惕 阶梯 解体 接替 解题 胶体 计提
 jtian	今天 几天 祭天 九天 见天
 jtiandongde	惊天动地
+jtiankaih	今天开会
+jtiankaihui	今天开会
+jtiankh	今天开会
+jtiankhui	今天开会
 jtianqiyi	金田起义
 jtianwans	今天晚上
 jtianwanshang	今天晚上
 jtianws	今天晚上
 jtianwshang	今天晚上
 jtianxiaw	今天下午
+jtianxiawkaih	今天下午开会
+jtianxiawkaihui	今天下午开会
+jtianxiawkh	今天下午开会
+jtianxiawkhui	今天下午开会
 jtianxiawu	今天下午
+jtianxiawukaih	今天下午开会
+jtianxiawukaihui	今天下午开会
+jtianxiawukh	今天下午开会
+jtianxiawukhui	今天下午开会
 jtianxw	今天下午
+jtianxwkaih	今天下午开会
+jtianxwkaihui	今天下午开会
+jtianxwkh	今天下午开会
+jtianxwkhui	今天下午开会
 jtianxwu	今天下午
+jtianxwukaih	今天下午开会
+jtianxwukaihui	今天下午开会
+jtianxwukh	今天下午开会
+jtianxwukhui	今天下午开会
 jtianykm	今天有空吗
 jtianykma	今天有空吗
 jtianykongm	今天有空吗
@@ -11884,6 +12010,10 @@ jtizi	简体字
 jtj	集团军 迦太基
 jtjj	集体经济
 jtjy	家庭教育
+jtkaih	今天开会
+jtkaihui	今天开会
+jtkh	今天开会
+jtkhui	今天开会
 jtong	交通 精通 剧痛 接通
 jtongbu	交通部
 jtonggongju	交通工具
@@ -11910,9 +12040,25 @@ jtwanshang	今天晚上
 jtws	今天晚上
 jtwshang	今天晚上
 jtxiaw	今天下午
+jtxiawkaih	今天下午开会
+jtxiawkaihui	今天下午开会
+jtxiawkh	今天下午开会
+jtxiawkhui	今天下午开会
 jtxiawu	今天下午
+jtxiawukaih	今天下午开会
+jtxiawukaihui	今天下午开会
+jtxiawukh	今天下午开会
+jtxiawukhui	今天下午开会
 jtxw	今天下午
+jtxwkaih	今天下午开会
+jtxwkaihui	今天下午开会
+jtxwkh	今天下午开会
+jtxwkhui	今天下午开会
 jtxwu	今天下午
+jtxwukaih	今天下午开会
+jtxwukaihui	今天下午开会
+jtxwukh	今天下午开会
+jtxwukhui	今天下午开会
 jty	交通员
 jtykm	今天有空吗
 jtykma	今天有空吗
@@ -12331,8 +12477,18 @@ kaifaq	开发区
 kaifas	开发商
 kaifax	开发型
 kaifengf	开封府
-kaig	开国 开工 开关 凯歌
+kaig	开个 开国 开工 开关 凯歌
+kaigeh	开个会
+kaigh	开个会
+kaighui	开个会
 kaih	开会 开花
+kaihshij	开会时间
+kaihshijian	开会时间
+kaihsj	开会时间
+kaihsjian	开会时间
+kaihuishij	开会时间
+kaihuisj	开会时间
+kaihuisjian	开会时间
 kaij	开局 开进 铠甲 开奖 开机
 kaik	开口 开阔 开垦 开开
 kail	开来 开罗 开朗 开裂 凯利
@@ -12600,9 +12756,12 @@ keyibw	可以帮我
 keyibwo	可以帮我
 keyid	可以的
 keyim	可以吗
+keyiy	可以用
 keym	可以吗
 keyma	可以吗
 keyues	柯约瑟
+keyy	可以用
+keyyong	可以用
 kez	科长 可知 克制 客栈
 kf	咖啡 开发 开放 看法 开封 克服 康复 狂风 客房 口服 可否 开赴
 kfa	开发 看法 匮乏 砍伐 扣发 困乏
@@ -12634,13 +12793,17 @@ kfwoqing	咖啡我请
 kfwq	咖啡我请
 kfwqing	咖啡我请
 kfx	开发型
-kg	客观 开国 考古 看过 开工 控股 宽广 控告 可观 开关 考官 跨国
+kg	开个 客观 开国 考古 看过 开工 控股 宽广 控告 可观 开关 考官
 kgan	快感 口感
 kganrao	抗干扰
 kgao	控告
 kgd	考古队
-kge	凯歌 空格
+kge	开个 凯歌 空格
+kgeh	开个会
+kgehui	开个会
 kggs	跨国公司
+kgh	开个会
+kghui	开个会
 kgong	开工 矿工 快攻
 kgr	抗干扰
 kgu	考古 控股 旷古
@@ -12666,12 +12829,20 @@ khl	客货轮
 khong	抗洪
 khou	宽厚
 khs	口号声
+khshij	开会时间
+khshijian	开会时间
+khsj	开会时间
+khsjian	开会时间
 khu	客户 看护
 khua	刻画 开花 葵花 空话
 khuadu	矿化度
 khuan	狂欢
 khuang	恐慌 垦荒
 khui	开会
+khuishij	开会时间
+khuishijian	开会时间
+khuisj	开会时间
+khuisjian	开会时间
 khuo	困惑 快活 客货
 khuolun	客货轮
 kj	科技 看见 空军 空间 可见 口径 扩建 恐惧 科举 困境 靠近 框架
@@ -13139,6 +13310,8 @@ kyixchuang	开一下窗
 kyixia	看一下
 kyixiac	开一下窗
 kyixiachuang	开一下窗
+kyiy	可以用
+kyiyong	可以用
 kyl	阔叶林
 kym	可以吗
 kyma	可以吗
@@ -13158,6 +13331,8 @@ kyxchuang	开一下窗
 kyxia	看一下
 kyxiac	开一下窗
 kyxiachuang	开一下窗
+kyy	可以用
+kyyong	可以用
 kyz	看样子
 kz	控制 开展 看着 空中 抗战 扩展 扩张 口中 看作 考证 孔子 科长
 kzai	刊载
@@ -13781,7 +13956,7 @@ lianhet	联合体
 lianhezhengf	联合政府
 lianhuac	莲花池
 lianhuangd	连皇帝
-lianj	连接 联军 链接 脸颊 廉价 联结 连结 联接 廉洁 练就
+lianj	链接 连接 联军 脸颊 廉价 联结 连结 联接 廉洁 练就
 liank	脸孔 联考
 lianl	连连 联络 连累
 lianlianbus	恋恋不舍
@@ -14148,7 +14323,7 @@ lizongh	李宗翰
 lizongr	李宗仁
 lizud	立足点
 lizuor	李作荣
-lj	了解 立即 理解 累计 陆军 连接 逻辑 垃圾 两届 冷静 两句 两家
+lj	链接 了解 立即 理解 累计 陆军 连接 逻辑 垃圾 两届 冷静 两句
 ljb	刘积斌
 ljbx	屡见不鲜
 ljc	刘建超 龙井茶
@@ -14173,7 +14348,7 @@ ljiaojiang	辣椒酱
 ljiaoqiao	立交桥
 ljiatu	李嘉图
 ljibin	刘积斌
-ljie	了解 理解 连接 两届 拦截 链接 历届 联结 了结 六届 临界 礼节
+ljie	链接 了解 理解 连接 两届 拦截 历届 联结 了结 六届 临界 礼节
 ljin	邻近 临近 两晋 镏金 拉近
 ljina	雷吉纳
 ljing	冷静 流经 历经 路径 来京 龙井 离京
@@ -14508,7 +14683,11 @@ lsb	卢森堡 里斯本
 lsbwg	历史博物馆
 lsc	李三春 梁思成 李舜臣
 lsd	连锁店 林师弟
+lsdc	路上堵车
+lsdche	路上堵车
 lsdr	理所当然
+lsduc	路上堵车
+lsduche	路上堵车
 lse	脸色 绿色 蓝色 吝啬
 lsefu	卢瑟福
 lsenbao	卢森堡
@@ -14518,6 +14697,10 @@ lsh	理事会
 lsha	罗刹 流沙
 lshan	老山 梁山 庐山 李珊 龙山 两扇 冷杉 灵山 罗山 乐山
 lshang	脸上 路上 楼上 陆上 疗伤
+lshangdc	路上堵车
+lshangdche	路上堵车
+lshangduc	路上堵车
+lshangduche	路上堵车
 lshangxiaox	路上小心
 lshangxiaoxin	路上小心
 lshangxx	路上小心
@@ -14753,8 +14936,15 @@ luqul	录取率
 lur	路人 鹿茸
 luruih	卢瑞华
 lus	路上 庐山 陆上 卤素 卢梭 露水 鲁肃
+lusdc	路上堵车
+lusdche	路上堵车
+lusduc	路上堵车
+lusduche	路上堵车
 lusef	卢瑟福
 lusenb	卢森堡
+lushangdc	路上堵车
+lushangdche	路上堵车
+lushangduc	路上堵车
 lushangxiaox	路上小心
 lushangxx	路上小心
 lushangxxin	路上小心
@@ -15117,7 +15307,22 @@ mae	马儿
 maerdaif	马尔代夫
 maert	马耳他
 maf	麻烦 马夫 蚂蜂
+mafanfayix	麻烦发一下
+mafanfayx	麻烦发一下
+mafanfayxia	麻烦发一下
+mafanfyix	麻烦发一下
+mafanfyixia	麻烦发一下
+mafanfyx	麻烦发一下
+mafanfyxia	麻烦发一下
 mafann	麻烦你
+maffayix	麻烦发一下
+maffayixia	麻烦发一下
+maffayx	麻烦发一下
+maffayxia	麻烦发一下
+maffyix	麻烦发一下
+maffyixia	麻烦发一下
+maffyx	麻烦发一下
+maffyxia	麻烦发一下
 mafn	麻烦你
 mafni	麻烦你
 mag	马褂
@@ -15256,10 +15461,17 @@ masazhusaiz	马萨诸塞州
 masd	马上到
 masdao	马上到
 mashangd	马上到
+mashanghl	马上回来
+mashanghlai	马上回来
+mashanghuil	马上回来
 mashangjd	马上就到
 mashangjdao	马上就到
 mashangjiud	马上就到
 mashiy	马士英 马世耀
+mashl	马上回来
+mashlai	马上回来
+mashuil	马上回来
+mashuilai	马上回来
 masjd	马上就到
 masjdao	马上就到
 masjiud	马上就到
@@ -15512,6 +15724,14 @@ met	马耳他
 mf	麻烦 免费 模范 莫非 米粉 面粉 没法 模仿 埋伏 每逢 密封 马夫
 mfa	没法 民法 毛发 萌发 门阀 木筏
 mfan	麻烦 模范 米饭 冒犯 谋反
+mfanfayix	麻烦发一下
+mfanfayixia	麻烦发一下
+mfanfayx	麻烦发一下
+mfanfayxia	麻烦发一下
+mfanfyix	麻烦发一下
+mfanfyixia	麻烦发一下
+mfanfyx	麻烦发一下
+mfanfyxia	麻烦发一下
 mfang	模仿 美方 棉纺 买房 买方 卖方 秘方
 mfangzhi	棉纺织
 mfann	麻烦你
@@ -15522,6 +15742,14 @@ mfei	免费 莫非 门扉 米芾
 mfen	米粉 面粉 美分 满分
 mfeng	每逢 密封 蜜蜂 门缝 蚂蜂
 mfengxian	木凤衔
+mffayix	麻烦发一下
+mffayixia	麻烦发一下
+mffayx	麻烦发一下
+mffayxia	麻烦发一下
+mffyix	麻烦发一下
+mffyixia	麻烦发一下
+mffyx	麻烦发一下
+mffyxia	麻烦发一下
 mfn	麻烦你
 mfni	麻烦你
 mfqs	名副其实
@@ -15722,6 +15950,15 @@ mingtaiz	明太祖
 mingtaizit	明太子太
 mingtey	名特优
 mingtianj	明天见
+mingtianjianm	明天见面
+mingtianjm	明天见面
+mingtianjmian	明天见面
+mingtiankaih	明天开会
+mingtiankh	明天开会
+mingtiankhui	明天开会
+mingtianshangw	明天上午
+mingtiansw	明天上午
+mingtianswu	明天上午
 mingtianwans	明天晚上
 mingtianws	明天晚上
 mingtianwshang	明天晚上
@@ -15733,6 +15970,18 @@ mingtianzs	明天早上
 mingtianzshang	明天早上
 mingtj	明天见
 mingtjian	明天见
+mingtjianm	明天见面
+mingtjianmian	明天见面
+mingtjm	明天见面
+mingtjmian	明天见面
+mingtkaih	明天开会
+mingtkaihui	明天开会
+mingtkh	明天开会
+mingtkhui	明天开会
+mingtshangw	明天上午
+mingtshangwu	明天上午
+mingtsw	明天上午
+mingtswu	明天上午
 mingtwans	明天晚上
 mingtwanshang	明天晚上
 mingtws	明天晚上
@@ -16119,6 +16368,10 @@ mshan	名山
 mshang	马上 面上 门上
 mshangd	马上到
 mshangdao	马上到
+mshanghl	马上回来
+mshanghlai	马上回来
+mshanghuil	马上回来
+mshanghuilai	马上回来
 mshangjd	马上就到
 mshangjdao	马上就到
 mshangjiud	马上就到
@@ -16136,12 +16389,16 @@ mshier	没事儿
 mshiyao	马世耀
 mshiying	马士英
 mshizong	明世宗
+mshl	马上回来
+mshlai	马上回来
 mshou	没收 猛兽 免受 蒙受 门首
 mshu	秘书 描述 美术 魔术 木薯
 mshuan	门闩
 mshuchu	秘书处
 mshuguan	美术馆
 mshui	免税 墨水
+mshuil	马上回来
+mshuilai	马上回来
 mshujia	美术家
 mshuo	明说
 mshushi	美术史
@@ -16186,6 +16443,18 @@ mti	媒体 命题 马蹄 母体
 mtian	明天 每天 煤田 漫天 腼腆 满天 麦田
 mtianj	明天见
 mtianjian	明天见
+mtianjianm	明天见面
+mtianjianmian	明天见面
+mtianjm	明天见面
+mtianjmian	明天见面
+mtiankaih	明天开会
+mtiankaihui	明天开会
+mtiankh	明天开会
+mtiankhui	明天开会
+mtianshangw	明天上午
+mtianshangwu	明天上午
+mtiansw	明天上午
+mtianswu	明天上午
 mtianwans	明天晚上
 mtianwanshang	明天晚上
 mtianws	明天晚上
@@ -16202,7 +16471,15 @@ mtiao	面条 苗条
 mtisheng	马蹄声
 mtj	明天见
 mtjian	明天见
+mtjianm	明天见面
+mtjianmian	明天见面
+mtjm	明天见面
+mtjmian	明天见面
+mtkaih	明天开会
+mtkaihui	明天开会
 mtkg	埋头苦干
+mtkh	明天开会
+mtkhui	明天开会
 mtle	蒙特利尔
 mtll	摩托罗拉
 mtmn	没头没脑
@@ -16214,6 +16491,10 @@ mtoumeinao	没头没脑
 mtouying	猫头鹰
 mtouyizhou	眉头一皱
 mts	马蹄声
+mtshangw	明天上午
+mtshangwu	明天上午
+mtsw	明天上午
+mtswu	明天上午
 mtt	慢吞吞
 mtu	门徒
 mtuan	面团
@@ -16726,7 +17007,7 @@ nguan	难关 南关
 ngula	尼古拉
 nguo	难过 南国
 ngz	内阁制
-nh	你好 南海 南湖 女孩 浓厚 内河 内涵 男孩 内讧 呐喊 怒火 奈何
+nh	你好 你会 南海 南湖 女孩 浓厚 内河 内涵 男孩 内讧 呐喊 怒火
 nhai	南海 女孩 男孩 脑海 宁海
 nhaier	女孩儿
 nhaijiandui	南海舰队
@@ -16752,6 +17033,7 @@ nht	南河头
 nhu	南湖 农户
 nhua	年画 年华
 nhuanlu	南环路
+nhui	你会
 nhuier	那会儿
 nhuiyan	泥灰岩
 nhuo	怒火 恼火
@@ -16805,7 +17087,7 @@ niez	捏造
 nig	尼姑
 nigel	尼格罗
 nigul	尼古拉
-nih	你好
+nih	你好 你会
 nihaom	你好吗
 nihm	你好吗
 nihma	你好吗
@@ -16841,7 +17123,7 @@ niq	泥鳅
 nirie	尼日尔
 nirierh	尼日尔河
 niriliy	尼日利亚
-nis	泥沙 尼斯 泥塑 泥水
+nis	你是 泥沙 尼斯 泥塑 泥水
 nishil	泥石流
 nisiwoh	你死我活
 nit	泥土 泥炭
@@ -16870,7 +17152,7 @@ nix	逆行
 nixh	你喜欢
 nixhuan	你喜欢
 nixih	你喜欢
-niy	尼亚
+niy	你用 尼亚
 niyuef	倪岳峰
 niz	逆转 逆贼
 nizaiganm	你在干嘛
@@ -17105,7 +17387,7 @@ nru	纳入 嗫嚅
 nruo	懦弱
 nrxw	耐人寻味
 nrz	聂荣臻
-ns	那时 乃是 女士 南宋 难受 女生 浓缩 凝视 泥沙 凝神 纳什 闹事
+ns	你是 那时 乃是 女士 南宋 难受 女生 浓缩 凝视 泥沙 凝神 纳什
 nsbd	南水北调
 nsdk	纳斯达克
 nse	怒色
@@ -17117,7 +17399,7 @@ nshao	年少
 nshe	内设 农舍
 nshen	凝神 纳什 女神
 nsheng	女生 男生 内生
-nshi	那时 乃是 女士 凝视 闹事 女尸 牛市 内侍 男士 难事 农事 内室
+nshi	你是 那时 乃是 女士 凝视 闹事 女尸 牛市 内侍 男士 难事 农事
 nshiliu	泥石流
 nshiqu	闹市区
 nshiyigao	年事已高
@@ -17248,7 +17530,7 @@ nxuzuojia	弄虚作假
 nxy	农学院
 nxz	纳西族
 nxzj	弄虚作假
-ny	农业 那样 难以 能源 纽约 南阳 浓郁 南岳 奴役 南亚 宁愿 农药
+ny	你用 农业 那样 难以 能源 纽约 南阳 浓郁 南岳 奴役 南亚 宁愿
 nya	南亚 尼亚
 nyacidalu	南亚次大陆
 nyan	浓烟 诺言 难言
@@ -17268,7 +17550,7 @@ nying	内应 女婴
 nyixiangxiang	难以想象
 nyizhixin	难以置信
 nyj	南岳尖
-nyong	农用 挪用 耐用 女佣
+nyong	你用 农用 挪用 耐用 女佣
 nyou	年幼 女友 男友 奶油
 nyq	农业区
 nys	南岳山
@@ -18186,6 +18468,10 @@ qcdr	奇耻大辱
 qceng	浅层
 qcf	去吃饭
 qcfan	去吃饭
+qcfanm	去吃饭吗
+qcfanma	去吃饭吗
+qcfm	去吃饭吗
+qcfma	去吃饭吗
 qcgy	青藏高原
 qcha	钦差 清查
 qchadachen	钦差大臣
@@ -18200,6 +18486,10 @@ qchi	千尺
 qchidaru	奇耻大辱
 qchif	去吃饭
 qchifan	去吃饭
+qchifanm	去吃饭吗
+qchifanma	去吃饭吗
+qchifm	去吃饭吗
+qchifma	去吃饭吗
 qchu	清楚 取出 清除 起初 去处 切除 清初 驱除 去除 凄楚
 qchuan	气喘
 qchuang	起床
@@ -18293,9 +18583,15 @@ qge	七个 切割
 qgen	墙根
 qgong	清宫 轻工 寝宫 气功 抢攻 谦恭 奇功 庆功 强攻
 qgongqing	千公顷
+qgongs	去公司
+qgongsi	去公司
+qgongy	去公园
 qgongye	轻工业
+qgongyuan	去公园
 qgq	千公顷 全冠清
 qgrd	全国人大
+qgs	去公司
+qgsi	去公司
 qgu	千古 颧骨
 qgua	牵挂
 qguai	奇怪
@@ -18311,7 +18607,8 @@ qguorenda	全国人大
 qguoxing	全国性
 qguozhengxie	全国政协
 qgx	全国性
-qgy	轻工业
+qgy	去公园 轻工业
+qgyuan	去公园
 qgzx	全国政协
 qh	气候 前后 强化 恰好 全会 清华 青海 其后 区划 漆黑 秦汉 千户
 qhai	青海 侵害 浅海
@@ -19059,7 +19356,14 @@ qub	区别
 quc	取出 去处 取材 驱除 去除 驱车 屈从
 qucf	去吃饭
 qucfan	去吃饭
+qucfanm	去吃饭吗
+qucfanma	去吃饭吗
+qucfm	去吃饭吗
+qucfma	去吃饭吗
 quchif	去吃饭
+quchifanm	去吃饭吗
+quchifm	去吃饭吗
+quchifma	去吃饭吗
 qud	取得 取代 渠道 驱动 曲调 取缔 去掉 取道
 queb	确保
 qued	确定 缺点
@@ -19080,6 +19384,12 @@ quez	确诊 确凿
 quf	区分 屈服 曲阜
 qufengl	曲凤来
 qug	去过 驱赶 躯干
+qugongs	去公司
+qugongy	去公园
+qugs	去公司
+qugsi	去公司
+qugy	去公园
+qugyuan	去公园
 quh	区划 取回
 quj	取决 取经 曲酒 区间
 qujiah	瞿家湖
@@ -19118,7 +19428,7 @@ quz	区长 曲折 驱逐 曲子 区政 取自 取值 衢州
 quzhengf	区政府
 quzhikes	屈指可数
 quzhuj	驱逐舰
-qw	气温 前往 千万 权威 亲王 期望 气味 请问 器物 全文 欺侮 轻微
+qw	请问 气温 前往 千万 权威 亲王 期望 气味 器物 全文 欺侮 轻微
 qwa	青蛙 千瓦
 qwan	千万
 qwang	前往 亲王 期望 秦王 勤王
@@ -19126,7 +19436,7 @@ qwangjing	潜望镜
 qwangzhi	期望值
 qwei	权威 气味 轻微 趣味 区委 蔷薇 劝慰 前卫 权位 区位 前委
 qweixing	权威性
-qwen	气温 请问 全文 晴雯 亲吻
+qwen	请问 气温 全文 晴雯 亲吻
 qwj	潜望镜
 qwq	轻武器
 qwsx	悄无声息
@@ -20909,7 +21219,7 @@ shiqin	十七年
 shiqir	十七日
 shiqis	十七岁
 shir	诗人 湿润 世人 市容 时任 时日 时人 湿热 十日 士人 示弱 食肉
-shis	石首 实施 事实 世上 十三 十四 逝世 时尚 试试 时时 时说 师生
+shis	试试 石首 实施 事实 世上 十三 十四 逝世 时尚 时时 时说 师生
 shisand	十三大 十三点
 shisang	十三个
 shisanj	十三届
@@ -20963,6 +21273,7 @@ shiyinw	是因为
 shiyit	示意图
 shiyiw	十一五
 shiyiwushoun	十一五首年
+shiyix	试一下
 shiyiy	十一月
 shiyongl	施用量 使用量
 shiyongq	试用期 使用权
@@ -20974,6 +21285,8 @@ shiyum	十余名
 shiyun	十余年
 shiyuw	十余万
 shiyuz	十余丈 十余招
+shiyx	试一下
+shiyxia	试一下
 shiz	市长 实在 始终 实质 狮子 师长 氏族 使者 施展 十足 实战 市政
 shizhengf	市政府
 shizhengt	市政厅
@@ -21341,7 +21654,7 @@ siyufeim	死于非命
 siz	四周 死者 四肢 司长 四中 四纵 四种 私自 四只 死战 死罪 丝状
 sizhip	丝织品
 sizhongquanh	四中全会
-sj	世界 时间 世纪 设计 实际 书记 事件 省级 实践 数据 手机 随即
+sj	手机 世界 时间 世纪 设计 实际 书记 事件 省级 实践 数据 随即
 sjb	世界杯 时间表 神经病
 sjbb	身价百倍 生机勃勃
 sjbs	世界杯赛
@@ -21354,7 +21667,7 @@ sjdz	世界大战
 sjfz	十几分钟
 sjg	十几个 世界观 孙家拐 水晶棺
 sjgd	世界各地
-sji	世纪 设计 实际 书记 省级 手机 随即 涉及 升级 上级 社稷 三级
+sji	手机 世纪 设计 实际 书记 省级 随即 涉及 升级 上级 社稷 三级
 sjia	三家 世家 施加 商家 谁家 身价 售价 商贾 三甲 暑假 书架 四家
 sjiabaibei	身价百倍
 sjiaguai	孙家拐
@@ -21803,7 +22116,7 @@ srun	湿润
 sruo	衰弱 示弱 瘦弱
 srurenxin	深入人心
 sry	水溶液
-ss	石首 身上 实施 上述 双手 设施 事实 尚书 伸手 少数 上升 算是
+ss	试试 石首 身上 实施 上述 双手 设施 事实 尚书 伸手 少数 上升
 ssa	孙少安
 ssai	栓塞
 ssan	十三 松散 四散 疏散 失散 色散
@@ -21852,7 +22165,7 @@ sshengfengchanlin	速生丰产林
 sshengzi	私生子
 sshenzong	宋神宗
 sshetou	伸舌头
-sshi	实施 设施 事实 算是 损失 上市 随时 收拾 丧失 逝世 硕士 沙市
+sshi	试试 实施 设施 事实 算是 损失 上市 随时 收拾 丧失 逝世 硕士
 sshiba	四十八
 sshibajin	四十八斤
 sshibiya	莎士比亚
@@ -22339,6 +22652,8 @@ syitu	示意图
 syiwanji	数以万计
 syiwu	十一五
 syiwushounian	十一五首年
+syix	试一下
+syixia	试一下
 syiyuan	上议院
 syiyue	十一月
 syj	十一届 收音机
@@ -22394,7 +22709,8 @@ syuzhao	十余招
 syw	是因为 十一五 十余万 所有物
 sywj	数以万计
 sywsn	十一五首年
-syx	适应性 沙洋县 上御玺 孙玉玺 商业性 实用性
+syx	试一下 适应性 沙洋县 上御玺 孙玉玺 商业性 实用性
+syxia	试一下
 syy	十一月 上议院 沈玉英
 syyx	商业银行
 syz	所有者 所有制 私有制 使用者 十余丈 十余招
@@ -23822,12 +24138,15 @@ waizum	外祖母
 waj	挖掘 瓦解
 wak	瓦块 挖苦
 waluoj	瓦罗加
-wan	我爱你 晚安 万安
+wan	晚安 我爱你 万安
 wana	晚安 万安
 wanb	完毕 完备 晚辈 晚报 万镑
 wanc	完成 晚餐
 wanchengl	完成率
 wand	万吨 豌豆 万多 完蛋
+wandianl	晚点聊
+wandl	晚点聊
+wandliao	晚点聊
 wandunj	万吨级
 wanduogongl	万多公里
 wanduom	万多亩
@@ -24072,19 +24391,25 @@ wcs	文昌市
 wcun	温存
 wcy	武昌鱼 汪潮涌 吴承瑛
 wcz	武昌站
-wd	稳定 问道 万吨 伟大 温度 味道 舞蹈 五代 屋顶 外地 温带 豌豆
+wd	文档 稳定 问道 万吨 伟大 温度 味道 舞蹈 五代 屋顶 外地 温带
 wda	伟大 五大 武大 问答
 wdafu	王大夫
 wdai	五代 温带
 wdan	完蛋
-wdang	武当 文档 我党
+wdang	文档 武当 我党
 wdangshan	武当山
 wdao	问道 味道 舞蹈 闻到 五道 王道 误导 无道
 wdaol	我到了
 wdaole	我到了
+wdaolem	我到了吗
+wdaolema	我到了吗
+wdaolm	我到了吗
+wdaolma	我到了吗
 wdaoxing	误导性
 wde	外地 洼地
 wdemala	危地马拉
+wdengn	我等你
+wdengni	我等你
 wderen	外地人
 wdeshi	为的是
 wdexin	吴德馨
@@ -24092,6 +24417,8 @@ wdf	王大夫 吴定富
 wdgl	万多公里
 wdi	无敌 文帝 外敌
 wdian	网点 外电 五点
+wdianl	晚点聊
+wdianliao	晚点聊
 wdianzi	微电子
 wdiao	忘掉
 wding	稳定 屋顶 未定 武丁 无定
@@ -24102,11 +24429,18 @@ wdkey	我都可以
 wdkeyi	我都可以
 wdky	我都可以
 wdkyi	我都可以
-wdl	我到了
+wdl	我到了 晚点聊
 wdle	我到了
+wdlem	我到了吗
+wdlema	我到了吗
+wdliao	晚点聊
+wdlm	我到了吗
+wdlma	我到了吗
 wdly	维多利亚
 wdm	万多亩
 wdml	危地马拉
+wdn	我等你
+wdni	我等你
 wdong	舞动
 wdongsheng	王冬生
 wdongwu	文东武
@@ -24226,7 +24560,7 @@ weizhongx	魏忠贤
 wenb	稳步 文本 温饱 文笔
 wenc	温差 文昌 汶川 文臣 文成 温存 文采
 wenchangs	文昌市
-wend	稳定 问道 温度 温带 闻到 文帝 文档 问答
+wend	文档 稳定 问道 温度 温带 闻到 文帝 问答
 wendingx	稳定性
 wendongw	文东武
 wenduj	温度计
@@ -24384,6 +24718,10 @@ whj	文化局 文化界
 whjy	文化教育
 whks	无话可说
 whl	文化路
+whlail	我回来了
+whlaile	我回来了
+whll	我回来了
+whlle	我回来了
 whongwen	王洪文
 whou	往后 问候 午后 王侯 王后 屋后
 whs	武汉市 文化史
@@ -24405,19 +24743,24 @@ whualu	文化路
 whuan	乌桓
 whuashi	文化史
 whui	外汇 我会 晚会 误会 挽回 往回 文汇 污秽 舞会
+whuilail	我回来了
+whuilaile	我回来了
+whuill	我回来了
+whuille	我回来了
 whun	完婚 未婚
 whw	王洪文 威海卫
 why	王怀远
 whz	我还在 武汉站
 whzai	我还在
-wj	外交 危机 文件 忘记 我军 外界 位居 危急 我家 五间 万家 物价
+wj	文件 外交 危机 忘记 我军 外界 位居 危急 我家 五间 万家 物价
 wja	王建安
 wjb	外交部 温家宝
 wjbd	武警部队
 wjbz	外交部长
 wjc	吴基传
-wjd	王家墩
+wjd	我觉得 王家墩
 wjdc	外交大臣
+wjde	我觉得
 wjdl	五角大楼
 wjf	微积分
 wjg	外交官 王家岗 吴金贵
@@ -24476,6 +24819,8 @@ wjsx	武进士徐
 wju	位居 玩具 畏惧 网具 舞剧 危局
 wjuan	问卷
 wjue	挖掘 味觉
+wjued	我觉得
+wjuede	我觉得
 wjun	我军 伪军 无菌 外军
 wjw	汪精卫 无机物
 wjws	文教卫生
@@ -24492,6 +24837,8 @@ wke	无可 外科 文科 外壳
 wkehoufei	无可厚非
 wkelan	乌克兰
 wkenaihe	无可奈何
+wkey	我可以
+wkeyi	我可以
 wkhf	无可厚非
 wkl	乌克兰
 wknh	无可奈何
@@ -24505,6 +24852,8 @@ wkuaidl	我快到了
 wkuaidle	我快到了
 wkui	无愧
 wkun	围困
+wky	我可以
+wkyi	我可以
 wl	我来 为了 网络 未来 无论 物理 武林 屋里 万历 往来 威力 无力
 wlaer	乌拉尔
 wlagui	乌拉圭
@@ -24607,10 +24956,38 @@ wmeiyuan	万美元
 wmen	我们 午门 五门 屋门
 wmeng	威猛
 wmengkui	王梦奎
+wmenmingtianj	我们明天见
+wmenmingtianjian	我们明天见
+wmenmingtiankaih	我们明天开会
+wmenmingtiankaihui	我们明天开会
+wmenmingtiankh	我们明天开会
+wmenmingtiankhui	我们明天开会
+wmenmingtj	我们明天见
+wmenmingtjian	我们明天见
+wmenmingtkaih	我们明天开会
+wmenmingtkaihui	我们明天开会
+wmenmingtkh	我们明天开会
+wmenmingtkhui	我们明天开会
+wmenmtianj	我们明天见
+wmenmtianjian	我们明天见
+wmenmtiankaih	我们明天开会
+wmenmtiankaihui	我们明天开会
+wmenmtiankh	我们明天开会
+wmenmtiankhui	我们明天开会
+wmenmtj	我们明天见
+wmenmtjian	我们明天见
+wmenmtkaih	我们明天开会
+wmenmtkaihui	我们明天开会
+wmenmtkh	我们明天开会
+wmenmtkhui	我们明天开会
 wmenq	我们去
 wmenqu	我们去
+wmens	我们是
+wmenshi	我们是
+wmeny	我们用
 wmenyiq	我们一起
 wmenyiqi	我们一起
+wmenyong	我们用
 wmenyq	我们一起
 wmenyqi	我们一起
 wmgg	文明古国
@@ -24690,15 +25067,40 @@ wmingyushi	闻名于世
 wmingzhongwai	闻名中外
 wmk	王梦奎
 wml	王茂林
+wmmingtianj	我们明天见
+wmmingtianjian	我们明天见
+wmmingtiankaih	我们明天开会
+wmmingtiankaihui	我们明天开会
+wmmingtiankh	我们明天开会
+wmmingtiankhui	我们明天开会
+wmmingtj	我们明天见
+wmmingtjian	我们明天见
+wmmingtkaih	我们明天开会
+wmmingtkaihui	我们明天开会
+wmmingtkh	我们明天开会
+wmmingtkhui	我们明天开会
+wmmtianj	我们明天见
+wmmtianjian	我们明天见
+wmmtiankaih	我们明天开会
+wmmtiankaihui	我们明天开会
+wmmtiankh	我们明天开会
+wmmtiankhui	我们明天开会
+wmmtj	我们明天见
+wmmtjian	我们明天见
+wmmtkaih	我们明天开会
+wmmtkaihui	我们明天开会
+wmmtkh	我们明天开会
+wmmtkhui	我们明天开会
 wmoxi	吴摩西
 wmq	我们去
 wmqu	我们去
 wmr	王茂润
-wms	文明史
+wms	我们是 文明史
 wmsd	我马上到
 wmsdao	我马上到
 wmshangd	我马上到
 wmshangdao	我马上到
+wmshi	我们是
 wmtianxiangqtsg	我明天想去图书馆
 wmtianxiangqtsguan	我明天想去图书馆
 wmtianxiangqtshug	我明天想去图书馆
@@ -24766,9 +25168,10 @@ wmtxqutushuguan	我明天想去图书馆
 wmu	万亩 帷幕
 wmuxin	尉沐昕
 wmx	吴摩西 尉沐昕 王梅祥
-wmy	万美元 王满银
+wmy	我们用 万美元 王满银
 wmyiq	我们一起
 wmyiqi	我们一起
+wmyong	我们用
 wmyq	我们一起
 wmyqi	我们一起
 wmys	闻名于世
@@ -24812,12 +25215,22 @@ wochidl	我迟到了
 wochidle	我迟到了
 wod	我党
 wodaol	我到了
+wodaolem	我到了吗
+wodaolm	我到了吗
+wodaolma	我到了吗
+wodengn	我等你
 wodkey	我都可以
 wodkeyi	我都可以
 wodky	我都可以
 wodkyi	我都可以
 wodl	我到了
 wodle	我到了
+wodlem	我到了吗
+wodlema	我到了吗
+wodlm	我到了吗
+wodlma	我到了吗
+wodn	我等你
+wodni	我等你
 wodoukey	我都可以
 wodouky	我都可以
 wodoukyi	我都可以
@@ -24826,17 +25239,30 @@ wof	我方 卧房
 wog	我国
 woh	我会
 wohaiz	我还在
+wohlail	我回来了
+wohlaile	我回来了
+wohll	我回来了
+wohlle	我回来了
+wohuilail	我回来了
+wohuill	我回来了
+wohuille	我回来了
 wohz	我还在
 wohzai	我还在
 woj	我军 我家
+wojd	我觉得
+wojde	我觉得
+wojued	我觉得
 wok	倭寇
 wokdaol	我快到了
 wokdaole	我快到了
 wokdl	我快到了
 wokdle	我快到了
+wokey	我可以
 wokuaidaol	我快到了
 wokuaidl	我快到了
 wokuaidle	我快到了
+woky	我可以
+wokyi	我可以
 wol	我来 涡轮 卧龙 我俩
 wolaib	我来吧
 wolaichul	我来处理
@@ -24852,7 +25278,31 @@ wom	我们
 womasd	我马上到
 womasdao	我马上到
 womashangd	我马上到
+womenmingtianj	我们明天见
+womenmingtiankaih	我们明天开会
+womenmingtiankh	我们明天开会
+womenmingtiankhui	我们明天开会
+womenmingtj	我们明天见
+womenmingtjian	我们明天见
+womenmingtkaih	我们明天开会
+womenmingtkaihui	我们明天开会
+womenmingtkh	我们明天开会
+womenmingtkhui	我们明天开会
+womenmtianj	我们明天见
+womenmtianjian	我们明天见
+womenmtiankaih	我们明天开会
+womenmtiankaihui	我们明天开会
+womenmtiankh	我们明天开会
+womenmtiankhui	我们明天开会
+womenmtj	我们明天见
+womenmtjian	我们明天见
+womenmtkaih	我们明天开会
+womenmtkaihui	我们明天开会
+womenmtkh	我们明天开会
+womenmtkhui	我们明天开会
 womenq	我们去
+womens	我们是
+womeny	我们用
 womenyiq	我们一起
 womenyq	我们一起
 womenyqi	我们一起
@@ -24919,12 +25369,38 @@ womingtxqutusg	我明天想去图书馆
 womingtxqutusguan	我明天想去图书馆
 womingtxqutushug	我明天想去图书馆
 womingtxqutushuguan	我明天想去图书馆
+wommingtianj	我们明天见
+wommingtianjian	我们明天见
+wommingtiankaih	我们明天开会
+wommingtiankaihui	我们明天开会
+wommingtiankh	我们明天开会
+wommingtiankhui	我们明天开会
+wommingtj	我们明天见
+wommingtjian	我们明天见
+wommingtkaih	我们明天开会
+wommingtkaihui	我们明天开会
+wommingtkh	我们明天开会
+wommingtkhui	我们明天开会
+wommtianj	我们明天见
+wommtianjian	我们明天见
+wommtiankaih	我们明天开会
+wommtiankaihui	我们明天开会
+wommtiankh	我们明天开会
+wommtiankhui	我们明天开会
+wommtj	我们明天见
+wommtjian	我们明天见
+wommtkaih	我们明天开会
+wommtkaihui	我们明天开会
+wommtkh	我们明天开会
+wommtkhui	我们明天开会
 womq	我们去
 womqu	我们去
+woms	我们是
 womsd	我马上到
 womsdao	我马上到
 womshangd	我马上到
 womshangdao	我马上到
+womshi	我们是
 womtianxiangqtsg	我明天想去图书馆
 womtianxiangqtsguan	我明天想去图书馆
 womtianxiangqtshug	我明天想去图书馆
@@ -24989,14 +25465,16 @@ womtxqutusg	我明天想去图书馆
 womtxqutusguan	我明天想去图书馆
 womtxqutushug	我明天想去图书馆
 womtxqutushuguan	我明天想去图书馆
+womy	我们用
 womyiq	我们一起
 womyiqi	我们一起
+womyong	我们用
 womyq	我们一起
 womyqi	我们一起
 won	窝囊 蜗牛
 wop	窝棚
 woq	我去 我请
-wos	卧室 我省 握手 我市
+wos	我是 卧室 我省 握手 我市
 wotaih	渥太华
 wowandd	我晚点到
 wowanddao	我晚点到
@@ -25068,6 +25546,7 @@ woxiangqutshuguan	我想去图书馆
 woxiangqutusg	我想去图书馆
 woxiangqutusguan	我想去图书馆
 woxiangqutushug	我想去图书馆
+woxiangy	我想要
 woxianl	我先来
 woxianzl	我先走了
 woxianzle	我先走了
@@ -25122,15 +25601,35 @@ woxqutusg	我想去图书馆
 woxqutusguan	我想去图书馆
 woxqutushug	我想去图书馆
 woxqutushuguan	我想去图书馆
+woxuy	我需要
+woxy	我想要 我需要
+woxyao	我想要 我需要
 woxzl	我先走了
 woxzle	我先走了
 woxzoul	我先走了
 woxzoule	我先走了
-woy	握有
+woy	我用 我有 我要 握有
+woyain	我也爱你
+woyaini	我也爱你
+woyan	我也爱你
+woyani	我也爱你
 woyaoq	我要去
+woyaoy	我要用
+woyeain	我也爱你
+woyean	我也爱你
+woyeani	我也爱你
+woyexiangn	我也想你
+woyexn	我也想你
+woyexni	我也想你
 woyq	我要去
 woyqu	我要去
-woz	握住
+woyxiangn	我也想你
+woyxiangni	我也想你
+woyxn	我也想你
+woyxni	我也想你
+woyy	我要用
+woyyong	我要用
+woz	我在 握住
 wozailshangl	我在路上了
 wozailshangle	我在路上了
 wozailsl	我在路上了
@@ -25145,6 +25644,7 @@ wozdaole	我知道了
 wozdl	我知道了
 wozdle	我知道了
 wozheb	我这边
+wozhengz	我正在
 wozhidaol	我知道了
 wozhidl	我知道了
 wozhidle	我知道了
@@ -25156,6 +25656,8 @@ wozlushangl	我在路上了
 wozlushangle	我在路上了
 wozlusl	我在路上了
 wozlusle	我在路上了
+wozz	我正在
+wozzai	我正在
 wp	物品 外皮 委派 文凭 王平 外婆 危品 顽皮 五品 王牌 窝棚 瓦片
 wpai	委派 王牌 五派
 wpeifu	吴佩孚
@@ -25233,7 +25735,7 @@ wruyi	吴汝义
 wrw	污染物 误认为
 wry	吴汝义 污染源
 wrz	王任重
-ws	完善 晚上 卫生 万岁 网上 无数 为首 武士 文书 武松 王室 外商
+ws	我是 完善 晚上 卫生 万岁 网上 无数 为首 武士 文书 武松 王室
 wsangui	吴三桂
 wsantong	武三通
 wsayundong	五卅运动
@@ -25266,7 +25768,7 @@ wshengwuxi	无声无息
 wshengyuan	卫生院
 wshenm	为什么
 wshenme	为什么
-wshi	武士 王室 问世 外事 往事 卫士 五十 务实 卧室 纹饰 物事 万世
+wshi	我是 武士 王室 问世 外事 往事 卫士 五十 务实 卧室 纹饰 物事
 wshiliang	五十两
 wshinian	五十年
 wshisui	五十岁
@@ -25657,6 +26159,8 @@ wxiangqutushuguan	我想去图书馆
 wxiangxi	王祥喜
 wxiangxiang	吴香香
 wxiangxing	外向型
+wxiangy	我想要
+wxiangyao	我想要
 wxiangzhu	韦香主
 wxianl	我先来
 wxianlai	我先来
@@ -25762,34 +26266,50 @@ wxueshi	文学史 武穴市
 wxuewen	万学文
 wxueyuan	万学远 文学院
 wxun	闻讯
+wxuy	我需要
+wxuyao	我需要
 wxw	武修文 万学文
 wxx	外向型 吴香香 王祥喜 危险性
 wxxs	武侠小说
-wxy	万学远 文学院
+wxy	我想要 我需要 万学远 文学院
+wxyao	我想要 我需要
 wxz	韦香主 无形中 王羲之
 wxzl	我先走了
 wxzle	我先走了
 wxzoul	我先走了
 wxzoule	我先走了
 wxzy	唯心主义
-wy	位于 委员 万元 唯一 网页 文艺 五一 无疑 网友 王爷 万一 五月
+wy	我用 我有 我要 位于 委员 万元 唯一 网页 文艺 五一 无疑 网友
 wya	乌鸦 文雅
-wyan	蜿蜒 威严 呜咽 无言 屋檐 外延 文言 围堰 完颜
+wyain	我也爱你
+wyaini	我也爱你
+wyan	我也爱你 蜿蜒 威严 呜咽 无言 屋檐 外延 文言 围堰 完颜
 wyanan	王亚南
 wyang	汪洋 喂养 无恙
+wyani	我也爱你
 wyankang	完颜康
 wyanliuse	五颜六色
 wyanping	完颜萍
 wyansheng	吴燕生
 wyanzhangqi	乌烟瘴气
-wyao	弯腰 丸药
+wyao	我要 弯腰 丸药
 wyaoq	我要去
 wyaoqu	我要去
+wyaoy	我要用
+wyaoyong	我要用
 wyb	万英镑
 wyd	闻一多 武英殿
 wye	网页 王爷 玩意儿 物业 午夜 玩艺儿
+wyeain	我也爱你
+wyeaini	我也爱你
+wyean	我也爱你
+wyeani	我也爱你
 wyena	维也纳
 wyeqiu	王冶秋
+wyexiangn	我也想你
+wyexiangni	我也想你
+wyexn	我也想你
+wyexni	我也想你
 wyf	王英凡 王伊锋
 wyfx	文艺复兴
 wyg	文渊阁
@@ -25823,9 +26343,9 @@ wyls	五颜六色
 wylw	无一例外
 wym	王以铭
 wyn	维也纳 王亚南
-wyong	无用 外用 吴用
+wyong	我用 无用 外用 吴用
 wyongyan	王永炎
-wyou	网友 唯有 惟有 未有 无忧 握有 网游
+wyou	我有 网友 唯有 惟有 未有 无忧 握有 网游
 wyouwu	文右武
 wyouwulv	无忧无虑
 wyouyinli	万有引力
@@ -25855,11 +26375,17 @@ wywg	无缘无故
 wywl	无忧无虑
 wywz	无影无踪
 wyx	吴应熊 韦一笑
-wyy	王永炎 无异于
+wyxiangn	我也想你
+wyxiangni	我也想你
+wyxn	我也想你
+wyxni	我也想你
+wyy	我要用 王永炎 无异于
 wyyl	万有引力
+wyyong	我要用
 wyz	委员长 王玉珍 王元章
 wyzq	乌烟瘴气
-wz	为主 物质 位置 文章 网站 文字 武装 完整 外资 物资 为止 屋子
+wz	我在 为主 物质 位置 文章 网站 文字 武装 完整 外资 物资 为止
+wzai	我在
 wzailshangl	我在路上了
 wzailshangle	我在路上了
 wzailsl	我在路上了
@@ -25898,6 +26424,8 @@ wzhen	威震 乌镇
 wzheng	完整 为政
 wzhengfuzhuyi	无政府主义
 wzhengxing	完整性
+wzhengz	我正在
+wzhengzai	我正在
 wzhenshan	万震山
 wzhi	物质 位置 为止 未知 无知 网址 文职 五指 武职
 wzhidaol	我知道了
@@ -25957,7 +26485,8 @@ wzuxun	王祖训
 wzwm	物质文明
 wzx	魏忠贤 伍子胥 王祖训 完整性
 wzy	王重阳
-wzz	王治郅
+wzz	我正在 王治郅
+wzzai	我正在
 wzzf	文责自负
 xa	西安 喜爱 西岸 心爱 狭隘 性爱 酰胺 相爱 巡按 兴安 香案
 xag	谢爱光
@@ -26422,7 +26951,7 @@ xianp	鲜品
 xianq	先前 掀起 先驱 先秦 先期 限期 仙器 线圈 险情 嫌弃
 xianr	显然 陷入 现任 仙人 先人 闲人
 xianrenz	仙人掌
-xians	先生 显示 现实 县市 先是 线索 娴熟 献身 现身 先师 现时 县上
+xians	线上 先生 显示 现实 县市 先是 线索 娴熟 献身 现身 先师 现时
 xianshib	西安事变
 xianship	显示屏
 xianshiq	显示器 县市区
@@ -26435,7 +26964,7 @@ xianw	纤维 县委
 xianweib	纤维板
 xianweij	显微镜
 xianweis	纤维素
-xianx	现象 鲜血 现行 先行 闲暇 险些 线性 显现 纤细 献血 嫌隙
+xianx	线下 现象 鲜血 现行 先行 闲暇 险些 线性 显现 纤细 献血 嫌隙
 xianxuelinl	鲜血淋漓
 xiany	现有 现已 限于 现役 陷于 鲜艳 咸阳 嫌疑 险要 鲜有 县域 先于
 xianyir	嫌疑人
@@ -26531,13 +27060,20 @@ xiaw	下午 下文
 xiaweiy	夏威夷
 xiawh	下午好
 xiawhao	下午好
+xiawkaih	下午开会
+xiawkaihui	下午开会
+xiawkh	下午开会
+xiawkhui	下午开会
 xiawuh	下午好
+xiawukaih	下午开会
+xiawukh	下午开会
+xiawukhui	下午开会
 xiax	下辖 下旬 下乡 狭小 下行 下雪 下限
 xiay	下游 下雨 狭义 下院 侠义 下狱 下腰
 xiayid	下一代
 xiayis	下意识
 xiayul	夏玉莲
-xiaz	下周 下载 狭窄 瞎子 狭长 虾子 匣子 夏至 下肢 下葬
+xiaz	下载 下周 狭窄 瞎子 狭长 虾子 匣子 夏至 下肢 下葬
 xiazanz	夏赞忠
 xiazhangd	狭长的
 xiazuoq	夏佐全
@@ -27214,7 +27750,7 @@ xruoping	谢若萍
 xrx	虚荣心
 xrz	仙人掌
 xrzq	血肉之躯
-xs	学生 形式 先生 迅速 小时 显示 销售 行使 形势 小说 现实 吸收
+xs	线上 学生 形式 先生 迅速 小时 显示 销售 行使 形势 小说 现实
 xsa	潇洒
 xsaishan	西塞山
 xsaishanqu	西塞山区
@@ -27228,7 +27764,7 @@ xse	销售额 血色 新生儿 羞涩 喜色 逊色
 xsh	小时候 性生活 徐寿辉
 xsha	新沙 西沙
 xshan	修缮 雪山 下山 西山 香山 象山 兴山 小山
-xshang	欣赏 协商 心上 向上 县上 献上
+xshang	线上 欣赏 协商 心上 向上 县上 献上
 xshangren	心上人
 xshangzhou	夏商周
 xshanxian	兴山县
@@ -27539,17 +28075,25 @@ xwhao	下午好
 xwhyd	新文化运动
 xwj	新闻界 显微镜
 xwjz	新闻记者
+xwkaih	下午开会
+xwkaihui	下午开会
+xwkh	下午开会
+xwkhui	下午开会
 xwm	宣武门
 xwo	旋涡 漩涡 心窝
 xws	纤维素 新闻司 新闻社 响尾蛇
 xwu	下午 小屋 醒悟 玄武 宣武 学武 虚无 血污
 xwuh	下午好
 xwuhao	下午好
+xwukaih	下午开会
+xwukaihui	下午开会
+xwukh	下午开会
+xwukhui	下午开会
 xwumen	宣武门
 xwuyan	玄武岩
 xww	新闻网
 xwy	夏威夷 玄武岩
-xx	谢谢 学校 学习 信息 消息 现象 心想 相信 形象 休息 新型 小学
+xx	谢谢 线下 学校 学习 信息 消息 现象 心想 相信 形象 休息 新型
 xxaq	信息安全
 xxb	血小板
 xxbb	信心百倍 雄心勃勃
@@ -27564,7 +28108,7 @@ xxg	心血管
 xxh	信息化 肖像画
 xxhh	嘻嘻哈哈
 xxi	学习 信息 消息 休息 详细 星系 细细 湘西 讯息 欣喜 歇息 修习
-xxia	下辖 西夏 写下 闲暇 向下 乡下 卸下 许下
+xxia	线下 下辖 西夏 写下 闲暇 向下 乡下 卸下 许下
 xxiake	徐霞客
 xxian	新鲜 休闲 凶险 显现 西线 性腺 下限 雪线
 xxiang	现象 心想 形象 想象 想想 潇湘 选项 想像 下乡 肖像 小巷 休想
@@ -27731,9 +28275,9 @@ xywz	信以为真
 xyx	襄渝线 徐以显
 xyy	笑吟吟
 xyz	徐有贞
-xz	下周 现在 行政 心中 选择 性质 限制 象征 学者 行者 寻找 校长
+xz	下载 下周 现在 行政 心中 选择 性质 限制 象征 学者 行者 寻找
 xza	修正案
-xzai	现在 下载
+xzai	下载 现在
 xzailehuo	幸灾乐祸
 xzang	心脏 殉葬 玄奘 下葬
 xzangbing	心脏病
@@ -28718,11 +29262,18 @@ yip	一片 一批 一派 一篇 一旁 一匹 一品 一排 一瞥 一盘 一瓶
 yipianp	一片片
 yipinh	一品红
 yiq	一切 一起 以前 一齐 一群 仪器 一拳 一圈 以求 一期 一千 一枪
+yiqcf	一起吃饭
+yiqcfan	一起吃饭
+yiqchif	一起吃饭
+yiqchifan	一起吃饭
 yiqiand	一千多
 yiqianduon	一千多年
 yiqianl	一千两
 yiqianwas	亿千瓦时
 yiqiaobut	一窍不通
+yiqicf	一起吃饭
+yiqicfan	一起吃饭
+yiqichif	一起吃饭
 yiqieq	益切钦
 yiqingerc	一清二楚
 yiqiq	一起去
@@ -28816,7 +29367,7 @@ yizhiy	以至于
 yizhongquanh	一中全会
 yizhoun	一周年
 yizipaik	一字排开
-yj	已经 研究 以及 眼睛 意见 一句 一件 一级 一家 依据 眼见 预计
+yj	邮件 已经 研究 以及 眼睛 意见 一句 一件 一级 一家 依据 眼见
 yjb	喻家碑
 yjc	养鸡场
 yjca	冤假错案
@@ -28831,7 +29382,7 @@ yjia	一家 一架 余家 御驾 愈加 岳家 油价 严加 有加 冤家 瑜�
 yjiabei	喻家碑
 yjiacuoan	冤假错案
 yjiada	雅加达
-yjian	意见 一件 眼见 夜间 一间 一剑 腰间 硬件 营建 遇见 邮件 元件
+yjian	邮件 意见 一件 眼见 夜间 一间 一剑 腰间 硬件 营建 遇见 元件
 yjiang	演讲 岩浆 沿江 银奖 银匠 诱降
 yjianhua	杨建华
 yjianshu	意见书
@@ -29128,6 +29679,9 @@ yongs	勇士 用水 庸俗 用膳
 yongt	用途
 yongx	涌现 用心 永新 用血
 yongy	拥有 用于 永远 用以 用药 用意 勇于 用油 踊跃 用语
+yongyix	用一下
+yongyx	用一下
+yongyxia	用一下
 yongz	用作 雍正 甬钟 臃肿
 youa	友爱 右岸 幽暗
 youb	右边 右臂 邮编 有别 有变
@@ -29154,7 +29708,7 @@ youf	诱发 有方
 youg	有关 有功 油锅 油工
 youguoyoum	忧国忧民
 youh	友好 优惠 有害 优化 油画 诱惑 忧患 黝黑 优厚
-youj	悠久 有机 邮件 游击 游记 油价 有加 右脚 游街 邮局 幽静 有假
+youj	邮件 悠久 有机 游击 游记 油价 有加 右脚 游街 邮局 幽静 有假
 youjiazhengq	有价证券
 youjid	游击队
 youjihuax	有机化学
@@ -29253,6 +29807,10 @@ ypz	应聘者
 ypzz	鸦片战争
 yq	要求 一切 一起 引起 以前 尤其 眼前 邀请 一齐 与其 有权 一群
 yqbt	一窍不通
+yqcf	一起吃饭
+yqcfan	一起吃饭
+yqchif	一起吃饭
+yqchifan	一起吃饭
 yqd	一千多
 yqdn	一千多年
 yqec	一清二楚
@@ -29268,6 +29826,10 @@ yqianyoushi	有钱有势
 yqiao	引桥 堰桥
 yqiaobutong	一窍不通
 yqiaohu	杨桥湖
+yqicf	一起吃饭
+yqicfan	一起吃饭
+yqichif	一起吃饭
+yqichifan	一起吃饭
 yqie	一切
 yqieqin	益切钦
 yqijian	元器件
@@ -29946,6 +30508,8 @@ yyiqing	杨一清
 yyishi	有意识
 yyisi	有意思
 yyiwuyi	有意无意
+yyix	用一下
+yyixia	用一下
 yyixun	严义埙
 yyiyu	有益于
 yyj	义勇军 一夜间
@@ -29988,7 +30552,8 @@ yyunersheng	应运而生
 yyunhui	亚运会
 yyuzheng	抑郁症
 yywy	有意无意
-yyx	语言学 严义埙 优越性 于雅先
+yyx	用一下 语言学 严义埙 优越性 于雅先
+yyxia	用一下
 yyy	有益于 营业员 油页岩
 yyyl	愈演愈烈
 yyys	跃跃欲试
@@ -30122,7 +30687,14 @@ zaik	载客
 zailing	张爱玲
 zails	在路上
 zailshang	在路上
+zailshangl	在路上了
+zailshangle	在路上了
+zailsl	在路上了
+zailsle	在路上了
 zailus	在路上
+zailushangl	在路上了
+zailusl	在路上了
+zailusle	在路上了
 zaim	在吗 灾民
 zain	在内 灾难
 zainal	在哪里
@@ -31793,6 +32365,10 @@ zlp	战利品
 zlq	正蓝旗 占领区 专利权
 zls	在路上 总领事 自来水 赵良嗣
 zlshang	在路上
+zlshangl	在路上了
+zlshangle	在路上了
+zlsl	在路上了
+zlsle	在路上了
 zlu	中路 走路 着陆 指路 著录 左路 摘录
 zluan	战乱 杂乱
 zlun	争论
@@ -31800,6 +32376,10 @@ zluo	坐落 张罗 坠落 着落 涨落
 zluoji	侏罗纪
 zlus	在路上
 zlushang	在路上
+zlushangl	在路上了
+zlushangle	在路上了
+zlusl	在路上了
+zlusle	在路上了
 zluxian	总路线
 zlv	自律 棕榈 中旅 直率
 zlve	战略

@@ -35,6 +35,17 @@ Tools/check-pinyin.sh
 
 在开发 Mac 上，每组运行三次，每次 7,800 次查询。取各指标中位数。全拼查询 P50 为 2.62 微秒、P95 为 19.12 微秒、P99 为 28.04 微秒。开启辅助后分别为 6.96、27.75、34.42 微秒。进程峰值约从 7.11 MiB 增至 10.20 MiB。脚本的 parse_ms 仅测基础索引。查询计时不含视图渲染、系统文本代理和持久化选词记录，也不代表真机触摸延迟。
 
+## 0.10.0 九宫格和混输
+
+数字索引包含 26,030 个全拼拼写、5,744 个简拼拼写、64,265 个英文查询词形。它们映射到 79,943 行分组数据，多个拼写可能使用相同数字串。输入测例包括中英文混输、长句、简拼、歧义读音和英文单词。运行 [KeypadBenchmark](../Tools/KeypadBenchmark.swift) 可复现。
+
+```sh
+swiftc -O Core/{Pinyin,PinyinAssist,MixedInput,NineKey}.swift Tools/KeypadBenchmark.swift -o /tmp/yanwai-keypad
+/usr/bin/time -l /tmp/yanwai-keypad
+```
+
+两种键盘分别测 2,360 次前缀查询。开发 Mac 上一次运行的 26 键 P50 与 P95 为 13.33 和 58.75 微秒，九宫格为 29.21 和 71.67 微秒。进程峰值约 14.97 MiB。计时覆盖候选生成和中英合并，排除词表初始化、UI 绘制与宿主。样本不包含真实聊天，不能据此推断用户首选命中率或真机延迟。
+
 ## 真机测量方案
 
 [Apple 的响应性建议](https://developer.apple.com/documentation/xcode/improving-app-responsiveness)区分事件响应和每帧渲染成本。这里的查询只覆盖一次事件中的一部分。要单独观察启动、手指抬起到首次候选绘制、按下候选到宿主显示、翻译任务和键盘进程峰值。
