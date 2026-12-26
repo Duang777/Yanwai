@@ -21,6 +21,7 @@ python3 -m venv /tmp/yanwai-dict
 swift Tools/MakeLexicon.swift /tmp/yanwai-dict/lib/python*/site-packages/jieba/dict.txt > /tmp/Yanwai.tsv
 swift Tools/MakeLexicon.swift /tmp/yanwai-dict/lib/python*/site-packages/jieba/dict.txt --shortcuts > /tmp/YanwaiShortcuts.tsv
 cp /tmp/Yanwai.tsv Resources/Pinyin.tsv
+python3 Tools/BuildPreferenceMap.py > Resources/PreferenceMap.tsv
 cp /tmp/YanwaiShortcuts.tsv Keyboard/PinyinShortcuts.tsv
 python3 Tools/BuildKeypad.py /tmp/yanwai-dict/lib/python*/site-packages/jieba/dict.txt > /tmp/Keypad.tsv
 cp /tmp/Keypad.tsv Keyboard/Keypad.tsv
@@ -28,6 +29,8 @@ swift Tools/BuildContext.swift /tmp/yanwai-dict/lib/python*/site-packages/jieba/
 cp /tmp/Context.tsv Keyboard/Context.tsv
 swift test
 ```
+
+0.14 的 [词语读音](../Resources/Readings.tsv) 供全拼、简拼、长句及手动新增词条共用。九宫格和滑行使用更新后的全拼。生成升级映射需本地含有 a99fcd5。改动词典后请检查映射与新版本兼容性。
 
 当前约 4.4 万条拼音与字词的对应关系。精确拼音索引和动态规划结合，优先分词数更少的组合，再列出可部分上屏的前缀。每次最多处理 160 个拼音按键。整句按离线词类和搭配重排，自动转写有多音字误差。请用实际输入任务衡量候选质量，不能用词条数推算首选命中率。
 
@@ -40,11 +43,12 @@ swift test
 | 九宫格同一串按键 | [0.13 构建 13](screens/v14/before.png) | [0.14 构建 14](screens/v14/after.png) 首选「能不能晚半个小时」 |
 | 中文滑行后点候选 | [松手预览](screens/v14/glide.png) | [上屏并显示英语音标](screens/v14/learn.png) |
 | 英文滑行后按空格 | [松手预览](screens/v14/english.png) | [上屏并显示汉语拼音](screens/v14/englishLearn.png) |
+| 0.14 多音字 | [连滑 ditie](screens/v14/metro.png) | [九宫格 34843](screens/v14/metro9.png) 也将「地铁」排在首位 |
 | 0.14 本机搭配 | [我 → 想、要、在](screens/v14/wo.png) | [点两次后「在」排首位](screens/v14/pair.png) |
 
 [常用搭配](screens/v14/prefs2.png)默认关闭。临时打开后检查了[一条记录](screens/v14/reset.png)，测试结束关闭并清除。确认过短的滑行会[提示重试](screens/v14/retry.png)，英文滑行候选期间按退格会保留已有文字。快速滑动中有过识别失败，模拟器路径由脚本产生，真机手感待测。
 
-本地执行 6 项 XCTest 和 107 项 Swift Testing 测试。严格格式检查、Release 未签名构建、扩展嵌入与 SQLite 完整性均通过。没有进行真机或云端模型复测。
+本地执行 6 项 XCTest 和 109 项 Swift Testing 测试。严格格式检查、Release 未签名构建、扩展嵌入与 SQLite 完整性均通过。没有进行真机或云端模型复测。
 
 ## 0.13.0 个人词库与单处错拼验收
 

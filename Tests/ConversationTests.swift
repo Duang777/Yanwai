@@ -492,4 +492,52 @@ struct ConversationTests {
       #expect(host == "hello world 你好")
     }
   }
+
+  @Test func phrasesUseTheSameReviewedReadingsOnBothLayouts() throws {
+    let matcher = GlideMatcher(
+      language: .pinyin, dictionary: Self.dictionary, index: Self.index, model: Self.context)
+    let layout = GlideLayout(width: 396)
+    let reviewed = String(decoding: Self.resource("Resources/Readings.tsv"), as: UTF8.self)
+    #expect(reviewed.split(separator: "\n").count >= 40)
+    for line in reviewed.split(separator: "\n") {
+      let fields = line.split(separator: "\t")
+      let key = fields[1].replacingOccurrences(of: " ", with: "")
+      let word = String(fields[0])
+      #expect(Self.dictionary.direct(key, limit: 128).contains(word), "\(key) \(word)")
+      #expect(Self.index.words("p" + KeypadIndex.code(key)).contains(key))
+    }
+    try session { typing, _ in
+      for (key, word) in [
+        ("ditie", "地铁"), ("yinhang", "银行"), ("chuchai", "出差"), ("changsha", "长沙"), ("dizhi", "地址"),
+        ("yinyue", "音乐"),
+      ] {
+        for input in [key, KeypadIndex.code(key)] {
+          typing.clear()
+          typing.type(input, composing: true)
+          #expect(typing.choices.first?.text == word, "\(input) \(typing.choices.prefix(2))")
+        }
+        #expect(
+          matcher.choices(for: layout.path(key), width: 396).contains(where: { $0.text == word }),
+          "\(key)")
+      }
+    }
+  }
+
+  @Test func dictionaryUpgradePreservesUnchangedChoicesAndSkipsReorderedRows() throws {
+    try session { _, defaults in
+      let map = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .deletingLastPathComponent().appendingPathComponent("Resources/PreferenceMap.tsv")
+      // Offsets for shi and dizhi in a99fcd5. The latter now starts with 地址.
+      let data = Data(
+        #"[{"row":326561,"column":1,"repeated":true},{"row":80511,"column":1,"repeated":true}]"#
+          .utf8)
+      defaults.set(data, forKey: "pinyinColumns-v10")
+      let memory = CandidateMemory(defaults: defaults, migration: map)
+      #expect(memory.count == 1)
+      #expect(memory.preferred(for: "shi", in: Self.dictionary) == Self.dictionary.direct("shi")[1])
+      #expect(memory.preferred(for: "dizhi", in: Self.dictionary) == nil)
+      #expect(defaults.data(forKey: "pinyinColumns-v10") == nil)
+      #expect(CandidateMemory(defaults: defaults).count == 1)
+    }
+  }
 }

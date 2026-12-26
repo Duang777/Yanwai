@@ -32,9 +32,21 @@ struct PersonalTerm: Codable, Equatable, Identifiable, Sendable {
     value.lowercased().replacingOccurrences(of: "ü", with: "v").filter { !$0.isWhitespace }
   }
 
+  private static let readings: [String: String] = {
+    guard let url = Bundle.main.url(forResource: "Readings", withExtension: "tsv"),
+      let text = try? String(contentsOf: url, encoding: .utf8)
+    else { return [:] }
+    var result = [String: String]()
+    for line in text.split(separator: "\n") {
+      let fields = line.split(separator: "\t")
+      if fields.count == 2 { result[String(fields[0])] = String(fields[1]) }
+    }
+    return result
+  }()
+
   static func suggested(_ text: String, kind: Kind = .expression) -> Self {
     guard text.count <= 24 else { return Self(text: text, spelling: "", shortcut: "", kind: kind) }
-    let roman = text.applyingTransform(.mandarinToLatin, reverse: false) ?? ""
+    let roman = readings[text] ?? text.applyingTransform(.mandarinToLatin, reverse: false) ?? ""
     let plain = roman.replacingOccurrences(of: "[üǖǘǚǜ]", with: "v", options: .regularExpression)
       .folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX"))
     let tokens = plain.split(whereSeparator: \.isWhitespace)

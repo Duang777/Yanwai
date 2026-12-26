@@ -7,12 +7,17 @@ func lines(_ path: String) throws -> [Substring] {
   }
 }
 
+let readings = Dictionary(
+  uniqueKeysWithValues: try lines("Resources/Readings.tsv").map { line in
+    let fields = line.split(separator: "\t")
+    return (String(fields[0]), String(fields[1]))
+  })
 for line in try lines("Tools/Conversation.txt") {
   let parts = line.split(separator: " ")
   let entries = parts.dropFirst(2).map { entry -> String in
     let pair = entry.split(separator: "/")
     let word = String(pair[0])
-    let roman = word.applyingTransform(.mandarinToLatin, reverse: false) ?? ""
+    let roman = readings[word] ?? word.applyingTransform(.mandarinToLatin, reverse: false) ?? ""
     let pinyin =
       pair.count == 2
       ? String(pair[1])

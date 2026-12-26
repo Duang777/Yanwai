@@ -136,16 +136,45 @@ struct CandidateMemory {
     let column: Int
     let repeated: Bool
   }
-  private static let key = "pinyinColumns-v10"
+  private static let key = "pinyinColumns-v14"
   private let defaults: UserDefaults
   private var picks: [Pick]
 
-  init(defaults: UserDefaults) {
+  private static let legacyKey = "pinyinColumns-v10"
+
+  init(
+    defaults: UserDefaults,
+    migration: URL? = Bundle.main.url(forResource: "PreferenceMap", withExtension: "tsv")
+  ) {
     self.defaults = defaults
-    if let data = defaults.data(forKey: Self.key),
-      let loaded = try? JSONDecoder().decode([Pick].self, from: data), loaded.count <= 128
+    func load(_ key: String) -> [Pick]? {
+      guard let data = defaults.data(forKey: key),
+        let loaded = try? JSONDecoder().decode([Pick].self, from: data), loaded.count <= 128
+      else { return nil }
+      return loaded
+    }
+    if let current = load(Self.key) {
+      picks = current
+    } else if let legacy = load(Self.legacyKey), let migration,
+      let table = try? String(contentsOf: migration, encoding: .utf8)
     {
-      picks = loaded
+      // Only migrate unchanged candidate lists. A changed column could otherwise
+      // silently promote a word that was never chosen.
+      let ranges = table.split(separator: "\n").compactMap { line -> (Int, Int?)? in
+        let pair = line.split(separator: "\t")
+        guard pair.count == 2, let start = Int(pair[0]) else { return nil }
+        return (start, Int(pair[1]))
+      }
+      picks = legacy.compactMap { pick in
+        guard let delta = ranges.last(where: { $0.0 <= pick.row })?.1 else { return nil }
+        let (row, overflow) = pick.row.addingReportingOverflow(delta)
+        guard !overflow, row >= 0 else { return nil }
+        return Pick(row: row, column: pick.column, repeated: pick.repeated)
+      }
+      if let data = try? JSONEncoder().encode(picks) {
+        defaults.set(data, forKey: Self.key)
+        defaults.removeObject(forKey: Self.legacyKey)
+      }
     } else {
       picks = []
     }
@@ -178,5 +207,6 @@ struct CandidateMemory {
   mutating func clear() {
     picks.removeAll()
     defaults.removeObject(forKey: Self.key)
+    defaults.removeObject(forKey: Self.legacyKey)
   }
 }

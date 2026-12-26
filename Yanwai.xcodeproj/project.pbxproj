@@ -49,6 +49,7 @@
 		6D2EFCDDBE98F11D5FE091B8 /* RepairPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23561E3EE02BFF6CA0ABDB19 /* RepairPanel.swift */; };
 		6DAA83304EEA5B837AC8E64A /* EverydaySentence.swift in Sources */ = {isa = PBXBuildFile; fileRef = F37193A03730978BC7E4ACA9 /* EverydaySentence.swift */; };
 		6EE558202C7F896D01F2CD16 /* AITranslation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6199A022DC7F77AC08653CC /* AITranslation.swift */; };
+		6F29D72D52D73C016D643192 /* PreferenceMap.tsv in Resources */ = {isa = PBXBuildFile; fileRef = C11017299AA469D91A94001A /* PreferenceMap.tsv */; };
 		6FF4AA41847AEDB7EA9D5DCE /* MixedInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDCCFDD42CC1564B41996E41 /* MixedInput.swift */; };
 		711A29510F9BE5F61425FF75 /* TutorPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FBAD80AE1EC2BA8AFDE25F7 /* TutorPanel.swift */; };
 		73838A2300D7ABF94465F12D /* KeyboardDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = E584DB209871F1A084F3114F /* KeyboardDesign.swift */; };
@@ -87,8 +88,10 @@
 		CA069EE4A001DB9A55DEF51A /* NotebookInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8A445ACA748A6645D832D9A /* NotebookInbox.swift */; };
 		CCC76C2F5155DD34E25CBB42 /* KeyboardStudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E2621CD8CDD3FF3E68010A0 /* KeyboardStudio.swift */; };
 		CE8190C35CCB567AD501B5C1 /* YanwaiKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2A1D0A6DA6D03272A696307D /* YanwaiKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		CF55AF43DB5E5DD02C958FCE /* Readings.tsv in Resources */ = {isa = PBXBuildFile; fileRef = BC0E1C0400CF471ABD8792A6 /* Readings.tsv */; };
 		D0BDFBBB2FBF1972FF2C391F /* ECDICT-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 5764217A0EBCCAD4D630E7D2 /* ECDICT-LICENSE.txt */; };
 		D83114AD3208DFC8B05C6FF4 /* MixedInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDCCFDD42CC1564B41996E41 /* MixedInput.swift */; };
+		D9D66A31BF764B712321CC2D /* Readings.tsv in Resources */ = {isa = PBXBuildFile; fileRef = BC0E1C0400CF471ABD8792A6 /* Readings.tsv */; };
 		DA3149A4CB6584A3848C6F5B /* PersonalLesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = A802BF1B6F4B10F0C8158D53 /* PersonalLesson.swift */; };
 		DA455F3C5875A52DA09A4203 /* Pronunciation.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA0925B74A4CD4952FFA6EB1 /* Pronunciation.swift */; };
 		DD018274AEE6FC6F5F99E35C /* KeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E0D42289A48EB923576F920 /* KeyboardView.swift */; };
@@ -97,6 +100,7 @@
 		DE842CAA12D0A59E7414C99C /* TypoRepair.swift in Sources */ = {isa = PBXBuildFile; fileRef = E51B649FE45BCF664C1CD567 /* TypoRepair.swift */; };
 		E088E092F9C69C2BF5FD2012 /* FocusPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38DD0E3F59D1B6688362FFD5 /* FocusPicker.swift */; };
 		E2EA2F06679C4FE8F59C24AB /* ListeningStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E78DA65955D22A4BD07A513 /* ListeningStrip.swift */; };
+		E4D1E94BADCA033699063EB6 /* PreferenceMap.tsv in Resources */ = {isa = PBXBuildFile; fileRef = C11017299AA469D91A94001A /* PreferenceMap.tsv */; };
 		E557F018138F3AF36E96AE00 /* NineKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E32BE4A4CC394F96E87957B /* NineKey.swift */; };
 		E69271E1E7A70077F5D42802 /* ECDICT-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 5764217A0EBCCAD4D630E7D2 /* ECDICT-LICENSE.txt */; };
 		E6A2ACF633455581EEF663D3 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A825C1D087ABCF202A6A456 /* Theme.swift */; };
@@ -196,9 +200,11 @@
 		AC9F9095D66357B8F9BFAC97 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B2A9EA5C1D70BB99F6A3819C /* Jieba-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Jieba-LICENSE.txt"; sourceTree = "<group>"; };
 		B67698ABA0C486CF9B2C589C /* PredictionDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PredictionDraft.swift; sourceTree = "<group>"; };
+		BC0E1C0400CF471ABD8792A6 /* Readings.tsv */ = {isa = PBXFileReference; path = Readings.tsv; sourceTree = "<group>"; };
 		BCEFA2E28C1227D9AD688037 /* LiveStudy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveStudy.swift; sourceTree = "<group>"; };
 		BF292A3599DB851E6616BB59 /* Brand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Brand.swift; sourceTree = "<group>"; };
 		C0EE373B20C7B89CFC9F4687 /* SentenceEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SentenceEditor.swift; sourceTree = "<group>"; };
+		C11017299AA469D91A94001A /* PreferenceMap.tsv */ = {isa = PBXFileReference; path = PreferenceMap.tsv; sourceTree = "<group>"; };
 		D0DEB640538EE0D1EC9861F6 /* KeyboardController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardController.swift; sourceTree = "<group>"; };
 		D3380014B224B78AFD02E389 /* Yanwai.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Yanwai.entitlements; sourceTree = "<group>"; };
 		D892D895BF443D61B9E7A07F /* Glide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glide.swift; sourceTree = "<group>"; };
@@ -283,7 +289,9 @@
 				5764217A0EBCCAD4D630E7D2 /* ECDICT-LICENSE.txt */,
 				B2A9EA5C1D70BB99F6A3819C /* Jieba-LICENSE.txt */,
 				EAC9C8BE20D48618AE11470D /* Pinyin.tsv */,
+				C11017299AA469D91A94001A /* PreferenceMap.tsv */,
 				E95AE60C7C8045FD71A2950F /* PrivacyInfo.xcprivacy */,
+				BC0E1C0400CF471ABD8792A6 /* Readings.tsv */,
 				7961AD1EF65324F6ADD3F2B4 /* Words.sqlite */,
 			);
 			path = Resources;
@@ -436,7 +444,9 @@
 				E69271E1E7A70077F5D42802 /* ECDICT-LICENSE.txt in Resources */,
 				0DB16E4A05602E5A127D7769 /* Jieba-LICENSE.txt in Resources */,
 				EB6B2E8F711121C7EBF372CF /* Pinyin.tsv in Resources */,
+				E4D1E94BADCA033699063EB6 /* PreferenceMap.tsv in Resources */,
 				90DBDB6A035B191FA11AADFD /* PrivacyInfo.xcprivacy in Resources */,
+				CF55AF43DB5E5DD02C958FCE /* Readings.tsv in Resources */,
 				872363D8D1075B1FCF8710EF /* Words.sqlite in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -452,7 +462,9 @@
 				0E6D8A86AF4589D4CF8CF495 /* Keypad.tsv in Resources */,
 				6100C2021F90737991DFBE0B /* Pinyin.tsv in Resources */,
 				865EDD3C723DFD0733D5E0BB /* PinyinShortcuts.tsv in Resources */,
+				6F29D72D52D73C016D643192 /* PreferenceMap.tsv in Resources */,
 				6C3E0BF141D73DF7DBC7CB61 /* PrivacyInfo.xcprivacy in Resources */,
+				D9D66A31BF764B712321CC2D /* Readings.tsv in Resources */,
 				1DA6D6F6A81D00100AFD0709 /* Words.sqlite in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

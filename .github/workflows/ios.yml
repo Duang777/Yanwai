@@ -29,6 +29,8 @@ jobs:
           test -s "$extension/Keypad.tsv"
           test -s "$extension/Context.tsv"
           for bundle in "$app" "$extension"; do
+            test -s "$bundle/Readings.tsv"
+            test -s "$bundle/PreferenceMap.tsv"
             test -s "$bundle/Words.sqlite"
             test -s "$bundle/ECDICT-LICENSE.txt"
             test -s "$bundle/CMUdict-LICENSE.txt"

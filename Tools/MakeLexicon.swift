@@ -21,12 +21,24 @@ let chat =
   "你好 为什么 谢谢 我知道了 我在路上了 我想去博物馆 我想去公园 我想去图书馆 我想喝咖啡 帮我开窗 没问题 我马上到 我快到了 今天有空吗 啥时候 什么时候 你在干嘛 在干嘛 干什么 怎么办 怎么了 不知道 对不起 没关系 不客气 谢谢你 辛苦了 可以吗 我爱你 我想你 明天见 下次见 等一下 等等我 不好意思 打电话 回头聊 回头见 马上到 到家了 早点休息 晚安 早上好 好的 收到 好久不见 你在哪 我到了 你好吗 周末愉快 新年快乐 生日快乐 我来吧 我都可以 我先走了 稍等一下 稍等 我明天想去图书馆 我用 我在 我有 你用 我们用 帮我看 我是 我们是 我要 我想要 我正在 你是 你会 我觉得 我可以 我要用 我需要 可以用 用一下 看看 给你发 明天上午 明天下午 开始 出发 我们明天见 我们明天开会 一起吃饭 去吃饭 去吃饭吗 去公园 去公司 我爱你 我也爱你 我也想你 我等你 发个 发我 传个 传给我 传给你 发给他 开个 开个会 明天开会 明天见面 今天开会 今天下午开会 下午开会 开会时间 九点开会 我到了吗 我回来了 待会见 刚到家 路上堵车 晚点聊 到哪了 马上回来 去公司 见面 打开 下载 安装 更新 查看 回复 查收 文件 文档 邮件 报告 版本 链接 会议 线上 线下 问题 手机 电脑 试试 试一下 请问 麻烦发一下 在路上了"
   .split(separator: " ")
 for (i, word) in chat.enumerated() { words[String(word)] = 2_000_000 - i }
+// Apply word readings before generating either full spellings or abbreviations.
+var readings = [String: String]()
+for line in try String(contentsOfFile: "Resources/Readings.tsv", encoding: .utf8).split(
+  separator: "\n")
+{
+  let pair = line.split(separator: "\t")
+  precondition(pair.count == 2 && pair[1].split(separator: " ").count == pair[0].count)
+  let text = String(pair[0])
+  readings[text] = String(pair[1])
+  if words[text] == nil { words[text] = 100 }
+}
 var shortcuts = [String: [String]]()
 let buildShortcuts = CommandLine.arguments.dropFirst(2).first == "--shortcuts"
 var index = [String: [String]]()
 for (word, _) in words.sorted(by: { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value })
 {
-  guard let latin = word.applyingTransform(.mandarinToLatin, reverse: false) else { continue }
+  guard let latin = readings[word] ?? word.applyingTransform(.mandarinToLatin, reverse: false)
+  else { continue }
   let romanized = latin.replacingOccurrences(of: "[üǖǘǚǜ]", with: "v", options: .regularExpression)
     .folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX"))
     .lowercased()
@@ -55,6 +67,8 @@ for (word, _) in words.sorted(by: { $0.value == $1.value ? $0.key < $1.key : $0.
   if !py.isEmpty { index[py, default: []].append(word) }
 }
 for (py, word) in [
+  "dizhi": "地址", "difang": "地方", "yinhang": "银行", "ditie": "地铁", "ditiezhan": "地铁站",
+  "liaojie": "了解",
   "bang": "帮", "xiang": "想", "ke": "可", "ni": "你", "hai": "还", "huan": "还", "xing": "行",
   "hang": "行", "de": "的", "le": "了", "ma": "吗", "shi": "是",
   "ta": "他", "na": "那", "zai": "在", "wo": "我", "lv": "绿", "nv": "女", "bu": "不",
