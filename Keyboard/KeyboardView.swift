@@ -25,6 +25,9 @@ struct KeyboardView: View {
   @State private var resolved: Request?
   @State private var reviewing: Card?
   @State private var confirmSave = false
+  @State private var copyToApp = false
+  @State private var copyFailed = false
+  @State private var copiedID: String?
   @State private var masked = true
   @AppStorage("practiceSaved") private var practiceSaved = false
   @State private var revealed = false
@@ -32,7 +35,7 @@ struct KeyboardView: View {
   private var shouldRecall: Bool {
     if let quiz { return !quiz.solved }
     guard practiceSaved, !revealed, let lesson else { return false }
-    return store.saved(lesson)
+    return store.existing(lesson)?.shouldPrompt(at: .now) ?? false
   }
   private var source: Language { store.source }
   private var target: Language { store.target }
@@ -92,24 +95,38 @@ struct KeyboardView: View {
           letters
         } else if panel == .note, confirmSave, let lesson {
           VStack(alignment: .leading, spacing: 10) {
-            Text("保存在本机键盘").font(.headline)
+            Text(reviewing == nil ? "收藏这条表达" : "复制到本机表达本").font(.headline)
             ScrollView {
-              Text(lesson.text(source) + "\n" + lesson.text(target)).frame(
-                maxWidth: .infinity, alignment: .leading)
+              Text(lesson.text(reviewing?.from ?? source) + "\n" + lesson.text(learningLanguage))
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            if reviewing == nil {
+              Toggle("同时加入表达本", isOn: $copyToApp).font(.subheadline.weight(.medium))
+            }
+            Text(
+              copyFailed
+                ? "暂时无法复制，请稍后重试。" : copyToApp ? "仅复制上面的内容到本机 App，两边独立复习。" : "只保存在键盘，随时可以移除。"
+            )
+            .font(.caption)
             HStack {
               Button {
-                confirmSave = false
-                panel = .keys
+                panel = reviewing == nil ? .keys : .cards
               } label: {
-                Text("取消").pill()
+                Text("取消").pill(height: 44)
               }
               Button {
-                if !store.saved(lesson) { store.toggle(lesson) }
-                confirmSave = false
-                panel = .keys
+                if copyToApp {
+                  let card = Card(lesson, from: reviewing?.from ?? source, to: learningLanguage)
+                  guard NotebookInbox.enqueue(card) else {
+                    copyFailed = true
+                    return
+                  }
+                  copiedID = card.id
+                }
+                if reviewing == nil && !store.saved(lesson) { store.toggle(lesson) }
+                panel = reviewing == nil ? .keys : .cards
               } label: {
-                Text("确认收藏").pill(true)
+                Text(reviewing == nil ? "确认收藏" : "确认复制").pill(true, height: 44)
               }
             }
           }.padding()
@@ -165,14 +182,13 @@ struct KeyboardView: View {
         : field.appearance ?? scheme
     )
     .onDisappear {
+      copiedID = nil
       ai.cancel()
       speaker.stop()
     }
-    .onChange(of: quiz?.solved) { _, solved in
-      guard solved == true, let quiz, let lesson,
-        let saved = reviewing ?? store.existing(lesson)
-      else { return }
-      store.review(saved, recalled: !quiz.revealed && !quiz.hadMistake)
+    .onChange(of: quiz?.firstOutcome) { _, outcome in
+      guard let outcome, let lesson, let saved = reviewing ?? store.existing(lesson) else { return }
+      store.record(outcome, for: saved)
     }
     .onChange(of: panel) { _, newPanel in
       if newPanel != .ai { ai.cancel() }
@@ -245,7 +261,8 @@ struct KeyboardView: View {
                 .symbolEffect(.variableColor, isActive: speaker.speaking)
               Text(
                 confirmSave
-                  ? "收藏到键盘" : quiz != nil ? "遮词练习" : "听读" + (lesson.map { " · " + $0.intent } ?? "")
+                  ? (reviewing == nil ? "收藏到键盘" : "加入表达本")
+                  : quiz != nil ? "遮词练习" : "听读" + (lesson.map { " · " + $0.intent } ?? "")
               )
               .font(.subheadline.weight(.medium))
             }
@@ -310,7 +327,9 @@ struct KeyboardView: View {
     if let lesson, !disabled, typing.pinyin.isEmpty, quiz == nil, reviewing == nil, !confirmSave {
       Button {
         revealed = true
-        if lesson.personal != nil && !store.saved(lesson) {
+        if !store.saved(lesson) {
+          copyToApp = false
+          copyFailed = false
           confirmSave = true
           panel = .note
         } else {
@@ -514,7 +533,7 @@ struct KeyboardView: View {
             if unavailable {
               Text("在言外的 AI 设置中配置整句翻译。").font(.caption)
             }
-            Toggle("再遇到收藏时，先遮住重点", isOn: $practiceSaved)
+            Toggle("到期时，先遮住收藏的重点", isOn: $practiceSaved)
               .font(.subheadline).tint(Color.ink).padding(.horizontal, 4)
             HStack {
               Button {
@@ -533,7 +552,7 @@ struct KeyboardView: View {
             }.font(.subheadline)
           } else if panel == .cards {
             if store.cards.isEmpty { Text("还没有收藏。看到喜欢的表达时，点右边的书签。") }
-            ForEach(store.cards.sorted { $0.due < $1.due }) { card in
+            ForEach(Card.prioritized(store.cards, at: .now)) { card in
               if let item = card.lesson {
                 HStack {
                   Button {
@@ -542,13 +561,34 @@ struct KeyboardView: View {
                     panel = .note
                   } label: {
                     VStack(alignment: .leading) {
-                      Text(item.text(card.from) + " · " + card.to.name).font(.caption)
-                        .foregroundStyle(colors.ink.opacity(0.8))
+                      Text(item.text(card.from) + " · " + card.to.name + " · " + card.status).font(
+                        .caption
+                      )
+                      .foregroundStyle(colors.ink.opacity(0.8))
                       Phrase(lesson: item, lang: card.to, hidden: masked, marker: colors.marker)
                         .lineLimit(2)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                   }
                   Spacer()
+                  Button {
+                    reviewing = card
+                    revealed = true
+                    quiz = RecallQuiz(item, from: card.from, to: card.to)
+                    panel = .note
+                  } label: {
+                    Image(systemName: "play.circle").frame(width: 44, height: 44)
+                  }.accessibilityLabel("练习这条")
+                  Button {
+                    reviewing = card
+                    copyToApp = true
+                    confirmSave = true
+                    copyFailed = false
+                    panel = .note
+                  } label: {
+                    Image(
+                      systemName: copiedID == card.id ? "checkmark.circle.fill" : "books.vertical"
+                    ).frame(width: 44, height: 44)
+                  }.accessibilityLabel(copiedID == card.id ? "已复制到表达本" : "加入表达本")
                   Button {
                     store.remove(card)
                   } label: {

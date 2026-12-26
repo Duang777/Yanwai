@@ -1,3 +1,5 @@
+import Foundation
+
 /// A small cloze task. Only the quiz changes when a learner taps a choice.
 struct RecallQuiz {
   struct Option: Identifiable {
@@ -13,6 +15,22 @@ struct RecallQuiz {
   private(set) var mistake: Option?
   private(set) var solved = false
   private(set) var hadMistake = false
+  private(set) var firstOutcome: AnswerOutcome?
+
+  private(set) var hint: String?
+
+  mutating func submit(_ text: String, mode: PracticeMode) {
+    guard !solved, mode != .choice, !WrittenAnswer.comparable(text).isEmpty else { return }
+    let expected = mode == .listening ? lesson.text(target) : answer
+    hint = WrittenAnswer.hint(for: text, expected: expected, language: target)
+    evaluate(hint == nil)
+  }
+
+  private mutating func evaluate(_ correct: Bool) {
+    if firstOutcome == nil { firstOutcome = correct ? .correct : .missed }
+    solved = correct
+    if !correct { hadMistake = true }
+  }
 
   init(_ original: Lesson, from: Language, to: Language) {
     let item = original.practiceExample(from: from)
@@ -52,6 +70,7 @@ struct RecallQuiz {
   private(set) var revealed = false
   mutating func reveal() {
     guard !solved else { return }
+    if firstOutcome == nil { firstOutcome = .revealed }
     revealed = true
     solved = true
     mistake = nil
@@ -59,8 +78,7 @@ struct RecallQuiz {
 
   mutating func choose(_ option: Option) {
     guard !solved, let choice = options.first(where: { $0.id == option.id }) else { return }
-    solved = choice.text == answer
-    if !solved { hadMistake = true }
+    evaluate(choice.text == answer)
     mistake = solved ? nil : choice
   }
 }

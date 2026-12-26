@@ -1,6 +1,6 @@
 # 言外 iOS 技术架构与决策记录
 
-本文描述 0.5.0 的实现和取舍。对照 [工程验收](Engineering.md)、[可复现实验](Performance.md) 与 [产品假设](Product.md)。文中的设备预算是后续验收目标，测量值单独标出。
+本文描述 0.6.0 的实现和取舍。对照 [工程验收](Engineering.md)、[可复现实验](Performance.md) 与 [产品假设](Product.md)。文中的设备预算是后续验收目标，测量值单独标出。
 
 ## 1. 谁负责输入，谁负责教学
 
@@ -30,6 +30,7 @@ flowchart TB
     Session -->|已确认的片段| Engine["LearningEngine · 分词和本地查词"]
     Engine --> Catalog
   end
+  Local -.->|逐条确认| Inbox["本机钥匙串 · 待导入收藏"]
   Controller <-->|UITextDocumentProxy| Field
   subgraph Container["Yanwai 主 App 进程"]
     Main["LearnView / Notebook / Setup"]
@@ -38,6 +39,7 @@ flowchart TB
     Main --> Records
     Main --> Coach
   end
+  Inbox -.->|激活或打开表达本时去重导入| Records
   Keys -.->|逐句确认| Translate["设备端模型或自选 AI 服务"]
   Translate -.->|校验版本后展示| Hint
   Main <-->|逐句确认| Translate
@@ -120,6 +122,13 @@ Xcode 将 Core 和 Shared 源文件分别编译进两个 target。SwiftPM 使用
 - [练习逻辑](../Core/RecallQuiz.swift)使用预设对比组，重排三项并区分选错、答对和揭晓。只有中文「买单」使用咖啡场景迁移，其余先练当前句。题目只存在于键盘本地会话，不持有宿主插入或删除回调。选择练习的判定仅比较预设选项，不判断自由表达是否自然。
 - 语音内容有待母语者试听校对。参考 [Cambridge 美式发音示例](https://dictionary.cambridge.org/pronunciation/english/care)和[韩国国立国语院对语尾紧音化的说明](https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=&pageIndex=1&qna_seq=317027)。Apple 的系统语音可能与所示读音存在差异。
 
+### 从输入到复习
+
+- [NotebookInbox](../Shared/NotebookInbox.swift) 实现单向复制。新收藏的选项默认关闭，已有收藏可点书本图标确认。扩展只为所选词对或句对创建一张新卡，不复制历史答题记录。每次请求写入单独的、仅本机解锁可读的钥匙串条目。若写入失败，用户可重试或只在键盘保存。
+- 主 App 激活或进入表达本时，按语言方向、义项或原文与译文及重点去重。已有卡片保留原进度。读取并处理后删除对应的待导入项。该机制没有双向同步，移除键盘收藏不会撤销已确认的复制。两个 target 必须具有相同的钥匙串访问组。
+- [Review](../Core/Review.swift) 只记录每题的第一次有效作答。答错后再选对仍保留首次结果，直接点看答案单独计数。错误与揭晓均重置间隔，10 分钟后再检验；到期答对按 1、3、7、14、30 天递进，提前刷题不推进。待巩固项目须等到期后独立答对才移出。键盘遮词仅在用户开启并且题目已到期时生效。
+- [Practice](../App/Practice.swift) 使用练习开始时的快照。拼写核对重点，听写核对完整译文，首个分歧点只提示位置。同一题的首次填写仅用于本轮订正，不写进卡片。每轮结束按首次结果生成重练列表。筛选与摘要来自真实收藏记录，没有模拟统计。
+
 ## 5. 数据与权限决策
 
 | 数据 | 位置与保留 | 使用目的 |
@@ -129,7 +138,7 @@ Xcode 将 Core 和 Shared 源文件分别编译进两个 target。SwiftPM 使用
 | 收藏 | 例句 ID、源语和目标语组成身份，另存答对次数与下次时间 | 买单和担责独立复习，自定义收藏会保存所选原文、译文和重点。不自动保存其他输入 |
 | 可选语言模型 | 设备端模型或用户自选服务 | 仅主动确认翻译时发送预览文本，详见 AI 文档 |
 
-按 [Apple 开放访问文档](https://developer.apple.com/documentation/uikit/configuring-open-access-for-a-custom-keyboard)，默认沙盒不能联网或写共享容器。本版声明可选完全访问，用于键盘调用外部模型服务。默认离线输入可用，仍不共享学习原文或收藏。连接配置和自定义样式分别存放于共享钥匙串。应用内按次确认分享的文字与目标主机。[审核指南 4.4.1 与 5.1.2](https://developer.apple.com/app-store/review/guidelines/)
+按 [Apple 开放访问文档](https://developer.apple.com/documentation/uikit/configuring-open-access-for-a-custom-keyboard)，默认沙盒不能联网或写共享容器。本版声明可选完全访问，用于键盘调用外部模型服务。默认离线输入可用。仅在用户主动选择时，扩展通过本机共享钥匙串向主 App 复制指定收藏。连接配置和自定义样式分别存放于共享钥匙串。应用内按次确认分享的文字与目标主机。[审核指南 4.4.1 与 5.1.2](https://developer.apple.com/app-store/review/guidelines/)
 
 对系统标注的敏感字段停用学习。另对含数字、@ 或协议前缀的片段隐藏键盘 AI 入口。这是降低误触的启发式措施，不保证能识别姓名、地址或所有隐私文本。输入内容本身仍会传给当前宿主。当前预览版建议敏感场景使用系统键盘。
 

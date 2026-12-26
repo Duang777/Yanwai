@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct YanwaiApp: App {
+  @Environment(\.scenePhase) private var phase
   @State private var store = StudyStore()
   @State private var tab = Section.learn
   @AppStorage("appLook") private var look = AppLook.voice
@@ -20,6 +21,9 @@ struct YanwaiApp: App {
         Tab("键盘", systemImage: "keyboard", value: Section.keyboard) { Setup() }
       }.tint(look.tint).foregroundStyle(Color.ink).environment(\.appLook, look)
         .preferredColorScheme(look == .library ? .dark : .light)
+        .onChange(of: phase, initial: true) { _, current in
+          if current == .active { NotebookInbox.receive(into: store) }
+        }
     }
   }
 }

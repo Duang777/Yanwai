@@ -17,6 +17,7 @@ final class Pronouncer: NSObject, AVSpeechSynthesizerDelegate {
     }
   }
 
+  var completionMessage = "跟着说一遍，再试试遮住重点。"
   private(set) var mode: Mode?
   private(set) var feedback: String?
   private(set) var speaking = false
@@ -103,7 +104,7 @@ final class Pronouncer: NSObject, AVSpeechSynthesizerDelegate {
       self.current = nil
       self.mode = nil
       self.speaking = false
-      self.feedback = cancelled ? "朗读已中断" : "跟着说一遍，再试试遮住重点。"
+      self.feedback = cancelled ? "朗读已中断" : self.completionMessage
     }
   }
 }

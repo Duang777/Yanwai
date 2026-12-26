@@ -167,6 +167,7 @@ struct Card: Codable, Identifiable, Equatable {
   }
   var from: Language { Language(rawValue: source) ?? .zh }
   var to: Language { Language(rawValue: target) ?? .en }
+  var history: ReviewHistory?
   var successes = 0
   var due = Date.distantPast
 

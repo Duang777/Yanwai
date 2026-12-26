@@ -6,17 +6,22 @@ import Security
 enum SharedVault: String {
   case model = "translator-v1"
   case appearance = "keyboard-design-v1"
-  private var query: [String: Any] {
+  static func lookup(service: String) -> [String: Any] {
     var attributes: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: "yanwai.ai",
-      kSecAttrAccount as String: rawValue,
+      kSecAttrService as String: service,
     ]
     if let group = Bundle.main.object(forInfoDictionaryKey: "AIKeychainGroup") as? String,
       !group.isEmpty
     {
       attributes[kSecAttrAccessGroup as String] = group
     }
+    return attributes
+  }
+
+  private var query: [String: Any] {
+    var attributes = Self.lookup(service: "yanwai.ai")
+    attributes[kSecAttrAccount as String] = rawValue
     return attributes
   }
 

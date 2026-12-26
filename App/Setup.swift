@@ -37,7 +37,7 @@ struct Setup: View {
           VStack(alignment: .leading, spacing: 10) {
             Text("你的输入").font(.headline)
             Text("日常输入和查词无需完全访问。选择联网模型后，键盘需要完全访问，且只会在你逐次确认时发送预览文字。")
-            Text("主 App 与键盘各自保存收藏和学习记录，只通过钥匙串共享模型配置。密码和敏感信息请使用系统键盘。")
+            Text("收藏默认只留在键盘里。勾选「同时加入表达本」，会在本机复制该条，之后两边分别记录复习进度。敏感信息请使用系统键盘。")
           }.font(.subheadline).foregroundStyle(Color.muted)
           NavigationLink("词库与许可") {
             ScrollView {

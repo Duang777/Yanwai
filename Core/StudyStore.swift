@@ -38,22 +38,23 @@ final class StudyStore {
     }
     var seen = Set<String>()
     cards = decoded.filter { card in
-      guard card.lesson != nil, let from = Language(rawValue: card.source),
-        from == .en || from == .zh, let to = Language(rawValue: card.target), from != to
-      else { return false }
+      guard Self.isValid(card) else { return false }
       return seen.insert(card.id).inserted
     }
   }
 
-  func existing(_ lesson: Lesson) -> Card? {
+  private func matching(_ lesson: Lesson, from: Language, to: Language) -> Card? {
     cards.first { card in
-      guard card.from == source, card.to == target else { return false }
-      if let pair = lesson.personal, let stored = card.personal {
-        return pair.original == stored.original && pair.translated == stored.translated
-          && pair.focus == stored.focus
-      }
-      return card.lessonID == lesson.id
+      guard card.from == from, card.to == to else { return false }
+      if card.lessonID == lesson.id { return true }
+      guard let pair = lesson.personal, let stored = card.personal else { return false }
+      return pair.original == stored.original && pair.translated == stored.translated
+        && pair.focus == stored.focus
     }
+  }
+
+  func existing(_ lesson: Lesson) -> Card? {
+    matching(lesson, from: source, to: target)
   }
 
   /// Reuse only an exact, explicitly saved pair in its original direction.
@@ -85,9 +86,29 @@ final class StudyStore {
     }
   }
 
+  static func isValid(_ card: Card) -> Bool {
+    guard let from = Language(rawValue: card.source), from == .zh || from == .en,
+      let to = Language(rawValue: card.target), from != to, card.lesson != nil
+    else { return false }
+    return true
+  }
+
+  @discardableResult
+  func addCopy(_ card: Card) -> Bool {
+    guard Self.isValid(card), let lesson = card.lesson,
+      matching(lesson, from: card.from, to: card.to) == nil
+    else { return false }
+    cards.insert(card, at: 0)
+    return true
+  }
+
+  func record(_ outcome: AnswerOutcome, for card: Card, now: Date = .now) {
+    guard let i = cards.firstIndex(where: { $0.id == card.id }) else { return }
+    cards[i].record(outcome, at: now)
+  }
+
   func remove(_ card: Card) { cards.removeAll { $0.id == card.id } }
   func review(_ card: Card, recalled: Bool) {
-    guard let i = cards.firstIndex(where: { $0.id == card.id }) else { return }
-    cards[i].review(recalled: recalled)
+    record(recalled ? .correct : .missed, for: card)
   }
 }
