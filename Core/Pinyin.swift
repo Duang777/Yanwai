@@ -58,7 +58,7 @@ struct Pinyin {
     }
   }
 
-  func candidates(_ input: String) -> [Candidate] {
+  func candidates(_ input: String, decoded: String? = nil) -> [Candidate] {
     let keys = Array(input.utf8)
     let count = keys.count
     guard (1...Self.maxInput).contains(count), longest > 0,
@@ -69,7 +69,10 @@ struct Pinyin {
     var best = [(text: String, cost: Int)?](repeating: nil, count: count + 1)
     best[count] = ("", 0)
     var groups = [[Candidate]]()
-    for start in (0..<count).reversed() {
+    // The sentence decoder already found a complete path. Still return all prefix
+    // groups, but don't run a second suffix search on the same spelling.
+    let reuse = decoded != nil && rows[input] == nil
+    for start in (0..<(reuse ? 1 : count)).reversed() {
       for end in (start + 1...min(count, start + longest)).reversed() {
         let rest = best[end]
         let improves = rest.map { $0.cost + 1 < (best[start]?.cost ?? Int.max) } ?? false
@@ -91,7 +94,7 @@ struct Pinyin {
     }
 
     // Surface partial matches before the long tail of homophones.
-    let full = best[0].map { Candidate(text: $0.text, consumed: count) }
+    let full = (reuse ? decoded : best[0]?.text).map { Candidate(text: $0, consumed: count) }
     var result = full.map { [$0] } ?? []
     for group in groups { result.append(contentsOf: group.prefix(6).filter { $0 != full }) }
     for group in groups { result.append(contentsOf: group.dropFirst(6).filter { $0 != full }) }

@@ -4,6 +4,7 @@ import Security
 
 /// Never put a provider token in the app bundle, defaults, or a URL.
 enum SharedVault: String {
+  case dictionary = "personal-terms-v1"
   case model = "translator-v1"
   case appearance = "keyboard-design-v1"
   static func lookup(service: String) -> [String: Any] {

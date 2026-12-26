@@ -8,7 +8,8 @@ struct QuickTools: View {
   let close: () -> Void
 
   private enum Section: String, CaseIterable {
-    case replies = "快捷回复"
+    case replies = "回复"
+    case dictionary = "词库"
     case pinned = "常用语"
     case emoji = "表情"
     case punctuation = "符号"
@@ -16,6 +17,7 @@ struct QuickTools: View {
   @State private var tab = Section.replies
   @State private var language: Language
   @State private var editing = false
+  @State private var feedback: String?
 
   init(
     typing: InputSession, colors: KeyColors, source: Language, settings: @escaping () -> Void,
@@ -87,6 +89,7 @@ struct QuickTools: View {
             }
           }
         case .pinned: pinned
+        case .dictionary: dictionary
         case .emoji, .punctuation:
           let emoji = tab == .emoji
           let symbols =
@@ -120,6 +123,55 @@ struct QuickTools: View {
         }
       }
     }.padding(.horizontal, 9).padding(.vertical, 6)
+  }
+
+  private var dictionary: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      if typing.disabled {
+        Text("学习暂停时不显示个人词库。")
+      } else {
+        if !typing.truncated, let recent = typing.translationInput(at: typing.revision) {
+          let term = PersonalTerm.suggested(recent)
+          if term.valid && !typing.personalDictionary.entries.contains(where: { $0.text == recent })
+          {
+            Button {
+              guard typing.matchesHost(recent) else {
+                feedback = "输入位置已变，请重试。"
+                return
+              }
+              do {
+                let updated = try DictionaryVault.edit { try $0.save(term) }
+                typing.reloadTerms(updated)
+                feedback = "已加入本机词库。"
+              } catch { feedback = error.localizedDescription }
+            } label: {
+              VStack(alignment: .leading, spacing: 4) {
+                Label("加入词库 · " + term.text, systemImage: "plus.circle.fill").font(
+                  .subheadline.bold())
+                Text(
+                  [term.spelling, term.shortcut].filter { !$0.isEmpty }.joined(separator: " · ")
+                ).font(.caption.monospaced())
+              }.frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            }
+          }
+        }
+        if let feedback { Text(feedback).font(.footnote) }
+        Text("在言外 App 的「键盘 → 个人词库」中添加、改读音或删除。").font(.caption).opacity(0.82)
+        ForEach(typing.personalDictionary.entries) { word in
+          Button {
+            enter(word.text)
+          } label: {
+            HStack {
+              Text(word.text).font(.headline)
+              Spacer()
+              Text(word.shortcut.isEmpty ? word.spelling : word.shortcut).font(
+                .caption.monospaced())
+            }.padding(.horizontal, 12).frame(minHeight: 42).background(
+              colors.cap, in: RoundedRectangle(cornerRadius: 11))
+          }
+        }
+      }
+    }.frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private var pinned: some View {

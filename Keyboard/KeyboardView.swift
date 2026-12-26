@@ -2,7 +2,7 @@ import SwiftUI
 
 private enum Panel {
   case keys, languages, cards, note, style, ai, focus, tutor, tools, expanded, typingOptions,
-    sentence, chain
+    sentence, chain, repair
 }
 private struct Request: Equatable {
   let revision: Int
@@ -26,6 +26,7 @@ struct KeyboardView: View {
   @State private var cursorSteps = 0
   @State private var scrubbing = false
   @State private var dismissedPredictions: Int?
+  @State private var repairs = [RepairSuggestion]()
   @State private var completions: [String] = []
   @State private var tutorInput: LearningRequest?
   @State private var savedFocus: String?
@@ -82,7 +83,12 @@ struct KeyboardView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      if panel == .chain, let draft = typing.predictionDraft() {
+      if panel == .repair {
+        RepairPanel(options: repairs, colors: colors, cancel: { panel = .keys }) { option in
+          typing.applyRepair(option)
+          panel = .keys
+        }
+      } else if panel == .chain, let draft = typing.predictionDraft() {
         PredictionPanel(draft: draft, typing: typing, colors: colors) { panel = .keys }
       } else if panel == .sentence, let path = typing.sentence {
         SentenceEditor(path: path, typing: typing, colors: colors) { panel = .keys }
@@ -257,6 +263,7 @@ struct KeyboardView: View {
     )
     .onDisappear {
       copiedID = nil
+      repairs = []
       inlineEnglish = false
       ai.cancel()
       speaker.stop()
@@ -288,6 +295,7 @@ struct KeyboardView: View {
       reviewing = nil
       confirmSave = false
       unavailable = false
+      repairs = []
       completions = []
       if panel != .tools { panel = .keys }
       revealed = false
@@ -301,6 +309,13 @@ struct KeyboardView: View {
       speaker.stop()
     }
     .task(id: token) { await refresh() }
+    .task(id: typing.revision) {
+      guard let query = typing.repairQuery() else { return }
+      do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
+      let results = await RepairWorker.shared.suggestions(query)
+      guard !Task.isCancelled, typing.repairQuery() == query else { return }
+      repairs = results
+    }
     .task(id: deleting) {
       guard deleting else { return }
       try? await Task.sleep(for: .milliseconds(450))
@@ -440,11 +455,27 @@ struct KeyboardView: View {
             .frame(width: 36, height: 44)
         }.accessibilityLabel("切换到九宫格")
       }
-      Button {
-        panel = panel == .style ? .keys : .style
-      } label: {
-        Image(systemName: "paintpalette").font(.system(size: 19)).frame(width: 42, height: 48)
-      }.accessibilityLabel("键盘样式")
+      if panel == .keys && typing.undoSpelling != nil {
+        Button {
+          typing.undoRepair()
+        } label: {
+          Image(systemName: "arrow.uturn.backward.circle.fill").font(.title2).frame(
+            width: 42, height: 44)
+        }.accessibilityLabel("撤销纠错")
+      } else if panel == .keys && !repairs.isEmpty {
+        Button {
+          panel = .repair
+        } label: {
+          Text("纠错").font(.subheadline.bold()).frame(width: 50, height: 31)
+            .background(colors.cap, in: Capsule()).frame(height: 44)
+        }.accessibilityLabel("查看纠错建议")
+      } else {
+        Button {
+          panel = panel == .style ? .keys : .style
+        } label: {
+          Image(systemName: "paintpalette").font(.system(size: 19)).frame(width: 42, height: 48)
+        }.accessibilityLabel("键盘样式")
+      }
     }
     .padding(.leading, 9).padding(.trailing, 2)
     .frame(height: 48)

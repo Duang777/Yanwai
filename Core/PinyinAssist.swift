@@ -6,6 +6,7 @@ struct PinyinSuggestions {
     case correction(String)
     case fuzzy(String)
     case sentence
+    case personal
     case preferred
     case english, mixed, completion
     var title: String {
@@ -14,6 +15,7 @@ struct PinyinSuggestions {
       case .correction(let key): "纠错 · " + key
       case .fuzzy(let key): "模糊 · " + key
       case .sentence: "整句"
+      case .personal: "词库"
       case .preferred: "常选"
       case .english: "英文"
       case .mixed: "混输"
@@ -33,11 +35,14 @@ struct PinyinSuggestions {
 
   init() {}
 
-  init(input: String, dictionary: Pinyin, shortcuts: Pinyin?, fuzzy: Bool, preferred: String?) {
+  init(
+    input: String, dictionary: Pinyin, shortcuts: Pinyin?, fuzzy: Bool, preferred: String?,
+    decoded: String? = nil
+  ) {
     let count = input.utf8.count
     guard (1...Pinyin.maxInput).contains(count), input.utf8.allSatisfy({ (97...122).contains($0) })
     else { return }
-    let base = dictionary.candidates(input)
+    let base = dictionary.candidates(input, decoded: decoded)
     // A correction and an abbreviated prefix may render the same word. Keep the higher-ranked match.
     var seen = Set<String>()
     func append(_ candidate: Candidate, _ hint: Hint? = nil) {

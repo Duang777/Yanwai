@@ -75,6 +75,7 @@ final class KeyboardController: UIInputViewController {
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
     wardrobe.reload()
+    typing.reloadTerms((try? DictionaryVault.load()) ?? PersonalDictionary())
     if needsInputModeSwitchKey {
       typing.advance = { [weak self] in self?.advanceToNextInputMode() }
     } else {

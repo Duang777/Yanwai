@@ -48,7 +48,79 @@ final class InputSession {
     refreshChoices()
     revision += 1
   }
+  private(set) var undoSpelling: String?
+  private var originalCaret = 0
+  var repairEnabled: Bool {
+    didSet {
+      defaults.set(repairEnabled, forKey: "repairEnabled")
+      revision += 1
+    }
+  }
+  func repairQuery() -> RepairQuery? {
+    guard !disabled, repairEnabled, undoSpelling == nil, pinyin.count >= 9, !englishOnly,
+      chosenReading == nil, lockedWords.isEmpty, !pinyin.contains(where: \.isUppercase),
+      !containsDigits || pinyin.allSatisfy(\.isNumber)
+    else { return nil }
+    if let first = choices.first, first.consumed == pinyin.count, let hint = hints[first],
+      hint != .sentence
+    {
+      return nil
+    }
+    if let sentence, sentence.parts.contains(where: { personalizedTexts.contains($0.text) }) {
+      return nil
+    }
+    return RepairQuery(
+      raw: pinyin, revision: revision,
+      previousWord: predictionsEnabled ? conversation.previousWord(recent) : "")
+  }
+
+  func applyRepair(_ suggestion: RepairSuggestion) {
+    guard repairQuery() == suggestion.query, suggestion.path.consumed == suggestion.corrected.count,
+      suggestion.corrected.count <= Pinyin.maxInput, suggestion.corrected != pinyin
+    else { return }
+    let original = pinyin
+    originalCaret = caret
+    compose(suggestion.corrected)
+    undoSpelling = original
+    let path = suggestion.path
+    let choice = Candidate(text: path.text, consumed: path.consumed)
+    suggestions.choices.removeAll { $0.text == choice.text }
+    suggestions.choices.insert(choice, at: 0)
+    suggestions.hints[choice] = .sentence
+    sentence = path
+    wordSwitches = conversation.switches(for: path, mask: pinyin)
+    bestReading = path.parts.map(\.spelling).joined(separator: " ")
+  }
+
+  func undoRepair() {
+    if let original = undoSpelling { compose(original, caret: originalCaret) }
+  }
+
   private let conversation: Conversation
+  private(set) var personalDictionary = PersonalDictionary()
+  private var personalizedTexts = Set<String>()
+  @ObservationIgnored private var personalized: Conversation?
+  private var activeModel: Conversation { disabled ? conversation : personalized ?? conversation }
+  func reloadTerms(_ terms: PersonalDictionary) {
+    guard personalDictionary != terms else { return }
+    personalDictionary = terms
+    personalizedTexts = Set(terms.entries.map(\.text))
+    personalized = terms.entries.isEmpty ? nil : terms.augment(conversation)
+    decoder = SentenceDecoder()
+    refreshChoices()
+    revision += 1
+  }
+
+  private func offerPersonalTerms(_ code: String) {
+    guard !disabled, !englishOnly, chosenReading == nil, lockedWords.isEmpty else { return }
+    for value in personalDictionary.matches(code).reversed() {
+      let candidate = Candidate(text: value, consumed: code.count)
+      suggestions.choices.removeAll { $0.text == value }
+      suggestions.choices.insert(candidate, at: 0)
+      suggestions.hints[candidate] = .personal
+      if containsDigits { bestReading = value }
+    }
+  }
   @ObservationIgnored private var decoder = SentenceDecoder()
   private(set) var sentence: SentencePath?
   private(set) var wordSwitches: [WordSwitch] = []
@@ -119,7 +191,7 @@ final class InputSession {
       }
     }
     for spelling in readings.prefix(8) {
-      words += (conversation.readings[spelling] ?? []).map(\.text)
+      words += (activeModel.readings[spelling] ?? []).map(\.text)
       words += dictionary().direct(spelling, limit: 24)
     }
     var seen = Set<String>()
@@ -182,6 +254,7 @@ final class InputSession {
       defaults.set(paused, forKey: "paused")
       recent = ""
       truncated = false
+      decoder = SentenceDecoder()
       refreshChoices()
       revision += 1
     }
@@ -256,6 +329,7 @@ final class InputSession {
   ) {
     self.defaults = defaults
     self.conversation = conversation
+    repairEnabled = defaults.object(forKey: "repairEnabled") as? Bool ?? true
     predictionsEnabled = defaults.object(forKey: "predictionsEnabled") as? Bool ?? true
     personalSuggestions = defaults.bool(forKey: "personalSuggestions")
     self.keypadIndex = keypadIndex
@@ -316,7 +390,8 @@ final class InputSession {
 
   func select(_ choice: Candidate, explicit: Bool = true) {
     guard choices.contains(choice) else { return }
-    if explicit, rememberChoices, !disabled, hints[choice]?.needsConfirmation != true,
+    if explicit, rememberChoices, !disabled, hints[choice] != .personal,
+      hints[choice]?.needsConfirmation != true,
       choice.text.first.map(MixedInput.isHan) == true
     {
       let key = spellings[choice] ?? pinyin.lowercased()
@@ -395,6 +470,7 @@ final class InputSession {
 
   private func compose(_ newValue: String, caret: Int? = nil) {
     guard pinyin != newValue else { return }
+    undoSpelling = nil
     chosenReading = nil
     englishOnly = false
     if !lockedWords.isEmpty {
@@ -425,16 +501,24 @@ final class InputSession {
     }
     let lower = pinyin.lowercased()
     let context = !disabled && predictionsEnabled ? recent : ""
+    defer { offerPersonalTerms(lower) }
     let paths = decoder.paths(
-      input: lower, context: context, model: conversation, dictionary: lexicon,
+      input: lower, context: context, model: activeModel, dictionary: lexicon,
       index: keypadIndex ?? .shared, pinned: lockedWords)
     let long = pinyin.count > 48
     let lookup = long ? String(lower.prefix(24)) : lower
+    let decoded = paths.first.flatMap { path -> String? in
+      guard !long, lower.count >= 9, path.consumed == lower.count, path.parts.count > 1,
+        lower == pinyin, !englishOnly, chosenReading == nil
+      else { return nil }
+      return path.text
+    }
     var keypad: NineKey?
     if containsDigits {
       let engine = NineKey(index: keypadIndex ?? .shared, dictionary: lexicon, shortcuts: shortcuts)
       keypad = engine
-      let result = engine.resolve(lookup, filter: chosenReading, preferred: preferred)
+      let result = engine.resolve(
+        lookup, filter: chosenReading, preferred: preferred, decoded: decoded)
       suggestions = result.suggestions
       readings = result.readings
       bestReading = result.bestReading
@@ -442,7 +526,7 @@ final class InputSession {
     } else {
       suggestions = PinyinSuggestions(
         input: lookup, dictionary: lexicon, shortcuts: shortcuts, fuzzy: fuzzy,
-        preferred: preferred(lookup))
+        preferred: preferred(lookup), decoded: decoded)
     }
     guard chosenReading == nil else { return }
     if mixedInput && !long {

@@ -66,6 +66,19 @@ struct Setup: View {
               }.foregroundStyle(.white).padding(18)
                 .background(Color.brand, in: RoundedRectangle(cornerRadius: 19))
             }
+            NavigationLink {
+              WordBook()
+            } label: {
+              HStack(spacing: 12) {
+                Image(systemName: "character.book.closed").font(.title2)
+                VStack(alignment: .leading, spacing: 4) {
+                  Text("个人词库").font(.headline)
+                  Text("人名、地点和自定义短码").font(.subheadline).foregroundStyle(Color.muted)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+              }.foregroundStyle(Color.ink).paperCard()
+            }
             VStack(alignment: .leading, spacing: 17) {
               step("1", "添加键盘", "设置 → 通用 → 键盘 → 键盘 → 添加新键盘 → 言外。")
               step("2", "切换到言外", "在输入框里长按地球键，选择「言外」。")

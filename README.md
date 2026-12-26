@@ -2,11 +2,13 @@
 
 输入自己想说的话，挑出一个词，听它怎么读，再试着把它放回句子。可直接在 iPhone 的第三方键盘中使用，学习和答题不会替换正在编辑的原文。
 
-**0.12.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
+**0.13.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
 
-<img src="docs/screens/v12/smart.png" width="30%" alt="九宫格切换七点半或四点半"> <img src="docs/screens/v12/morning.png" width="30%" alt="预览联想接龙"> <img src="docs/screens/v12/translated.png" width="30%" alt="整句上屏后学习英文时间表达">
+<img src="docs/screens/v13/editfull.png" width="30%" alt="编辑个人词条的全拼与短码"> <img src="docs/screens/v13/personal.png" width="30%" alt="九宫格长句中使用个人地名"> <img src="docs/screens/v13/repair.png" width="30%" alt="明天少敲了一个字母，纠错面板保留原拼对照">
 
-iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启完全访问，没有发送消息。
+iPhone 17 Pro 模拟器（iOS 26.5）主 App 和「信息」搜索框实测。没有开启完全访问，没有发送消息。
+
+[全键盘短码](docs/screens/v13/short.png) · [九宫格短码](docs/screens/v13/num.png) · [键盘添加词条](docs/screens/v13/addquick.png) · [九宫格纠错](docs/screens/v13/fixedchoices.png)
 
 [同码词切换](docs/screens/v12/four.png) · [同时修改时段和时间](docs/screens/v12/change2.png) · [追加前预览](docs/screens/v12/meeting.png) · [英语听读](docs/screens/v12/learn.png) · [日语](docs/screens/v12/japanese.png) · [韩语](docs/screens/v12/korean.png)
 
@@ -36,6 +38,14 @@ iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启�
 4. 点「主题」选择主界面或键盘。主界面有[声纹留白](docs/screens/v5/voice.png)、[夜读书房](docs/screens/v5/library.png)、[旅行邮局](docs/screens/v5/post.png)、[柠檬海报](docs/screens/v5/lemon.png)。键盘可选 12 套预设和 3 个自定义保存位。点「自己设计」设置底色、键帽、强调色、RGB、字形、字号、圆角和阴影。键盘右上角调色板也可打开编辑器。
 5. 输入 `woxiangqubowuguan` 并选「我想去博物馆」。点译文 → 荧光笔 → want → go → 应用重点。现在可以单独听 want to go，或做遮词练习。选重点只改变当前学习卡，宿主里的中文保持原样。
 6. 点书签收藏。想在主 App 练习，可勾选「同时加入表达本」。已有的键盘收藏也能点书本图标，核对内容后选择「确认复制」。从键盘学习设置开启「到期时，先遮住收藏的重点」，到期前照常显示译文。
+
+## 个人词库与长句纠错
+
+在「键盘 → 个人词库」点添加，选人名、地点或常用词。输入「星河书屋」后可核对并修改全拼 `xingheshuwu` 和短码 `xhsw`。重新调出键盘后，输入 `xhsw` 或九宫格 `9479` 即可点选这个地名。键盘四格工具里的「词库」也可以手动保存当前输入。点主 App 中的词条可编辑，点垃圾桶并确认可删除。
+
+词库最多 100 条，仅保存在本机共享钥匙串中。全拼不超过 20 键的纯汉字词条还会参与长句组词。敏感输入框及学习暂停时不使用个人词库。不会自动收录聊天记录。请避免保存敏感信息。
+
+把 `mingtianshangwujiudianzaigongsikaihui` 中的 `mingtian` 漏打成 `mingtan`。如果看见[纠错按钮](docs/screens/v13/typo.png)，点开[对照建议](docs/screens/v13/repair.png)，选一项[修正组词区](docs/screens/v13/repaired.png)。点回转箭头可撤销本次修正，确认候选后才写入当前 App。支持一处漏按、多按、相邻按键换序或邻键误触。默认开启，可在「拼音偏好」关闭。建议仅来自本机日常词表，不能覆盖所有人名、混输、简拼或多处错误。
 
 ## 长句与智能联想
 

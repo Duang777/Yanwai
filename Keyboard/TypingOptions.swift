@@ -19,6 +19,7 @@ struct TypingOptions: View {
             Text("26 键全拼").tag(false)
             Text("九宫格").tag(true)
           }.pickerStyle(.segmented)
+          row("长句纠错", "停顿时检查一处漏键、多键、按反或邻键错误。", $typing.repairEnabled)
           row("智能联想", "按本次输入给出后续词句，点选才写入。", $typing.predictionsEnabled)
           if typing.predictionsEnabled {
             row("联想常用语", "输入开头时提示已保存的常用语，仅在本机使用。", $typing.personalSuggestions)

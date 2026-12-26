@@ -68,7 +68,9 @@ struct NineKey {
       }
   }
 
-  func resolve(_ input: String, filter: String?, preferred: (String) -> String?) -> Result {
+  func resolve(
+    _ input: String, filter: String?, preferred: (String) -> String?, decoded: String? = nil
+  ) -> Result {
     let mask = input.lowercased()
     let digits = KeypadIndex.code(mask)
     let count = digits.utf8.count
@@ -115,7 +117,9 @@ struct NineKey {
       result.bestReading = first.0
       append(first.1[0], first.0)
     }
-    if exact.isEmpty, let joined = segment(mask: mask, digits: digits) {
+    if exact.isEmpty, let decoded {
+      append(decoded, mask)
+    } else if exact.isEmpty, let joined = segment(mask: mask, digits: digits) {
       result.bestReading = joined.reading
       append(joined.text, joined.key)
     }
