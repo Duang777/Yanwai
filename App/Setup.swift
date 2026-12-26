@@ -3,7 +3,8 @@ import Translation
 
 struct Setup: View {
   let store: StudyStore
-  @State private var preview = false
+  @State private var draft = ""
+  @FocusState private var focused: Bool
   @State private var config: TranslationSession.Configuration?
   @State private var status = ""
 
@@ -11,20 +12,37 @@ struct Setup: View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: 22) {
-          VStack(alignment: .leading, spacing: 18) {
-            Text("让言外陪你打字").font(.title2.bold())
-            Text("1　打开系统「设置」→「通用」→「键盘」→「键盘」。")
-            Text("2　点「添加新键盘」，选择「言外」。无需打开完全访问。")
-            Text("3　回到输入框，长按地球键切到「言外」。点译文左侧切换学习语言。")
-            Button {
-              preview = true
-            } label: {
-              Text("先试用键盘").pill(true)
-            }
-            Link(destination: URL(string: UIApplication.openSettingsURLString)!) {
-              Text("打开 App 设置").pill()
+          HStack {
+            Mark()
+            Text("言外键盘").font(.title2.bold())
+          }
+          Text("在其他 App 里打字").font(.system(size: 30, weight: .semibold))
+          VStack(alignment: .leading, spacing: 16) {
+            step("1", "添加键盘", "系统「设置」→ 通用 → 键盘 → 键盘 → 添加新键盘 → 言外。无需完全访问。")
+            step("2", "切换到言外", "在聊天、搜索或写作输入框里，长按地球键，选择「言外」。")
+            step("3", "换肤与学习语言", "点键盘右上角的调色板换肤，点左侧语言按钮切换译文。")
+            if let settings = URL(string: UIApplication.openSettingsURLString) {
+              Link(destination: settings) { Text("打开 App 设置").pill(true) }
             }
           }.paperCard()
+          VStack(alignment: .leading, spacing: 10) {
+            Text("验证系统键盘").font(.title3.bold())
+            Text("点下方输入框，切到言外，输入 wolaiba。选「我来吧」后，试试在键盘上切换语境。")
+              .foregroundStyle(Color.muted)
+            HStack {
+              TextField("在这里打字", text: $draft, axis: .vertical)
+                .lineLimit(1...3).focused($focused).autocorrectionDisabled()
+              if !draft.isEmpty {
+                Button {
+                  draft = ""
+                } label: {
+                  Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+                }.accessibilityLabel("清空测试文字")
+              }
+            }.frame(minHeight: 50).padding(.horizontal, 14).background(
+              Color.sheet, in: RoundedRectangle(cornerRadius: 16))
+            Text("密码框和部分 App 会使用系统键盘。").font(.footnote).foregroundStyle(Color.muted)
+          }
           VStack(alignment: .leading, spacing: 12) {
             Text("离线翻译").font(.title3.weight(.semibold))
             Text("在「学一句」选择方向。iOS 26 起，键盘可尝试使用已安装的系统翻译语言。没有语言包时仍可输入和查看内置例句。")
@@ -54,46 +72,26 @@ struct Setup: View {
             }.navigationTitle("词库与许可")
           }
         }.padding(20)
-      }.background(Color.paper).navigationTitle("键盘")
-        .sheet(isPresented: $preview) { TryKeyboard(store: store) }
+      }.background(Color.paper).scrollDismissesKeyboard(.interactively)
+        .toolbar {
+          ToolbarItemGroup(placement: .keyboard) {
+            Spacer()
+            Button("完成") { focused = false }
+          }
+        }
         .translationTask(config, action: TranslationWork.action { status = $0 })
     }
   }
-}
 
-struct TryKeyboard: View {
-  let store: StudyStore
-  @State private var typing = InputSession()
-  @State private var text = ""
-  @Environment(\.dismiss) private var dismiss
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 18) {
-      HStack {
-        Text("试用键盘").font(.title2.bold())
-        Spacer()
-        Button("完成") { dismiss() }
-      }.padding(.horizontal, 20)
-      Text(store.source == .zh ? "输入 wolaiba，选择「我来吧」，再切换不同场景。" : "试试输入 It’s on me 或 Hello。")
-        .foregroundStyle(Color.muted).padding(.horizontal, 20)
-      ScrollView {
-        Text(text.isEmpty ? "在下方键盘打字" : text).font(.title2)
-          .foregroundStyle(text.isEmpty ? Color.muted : .ink).paperCard().padding(.horizontal, 20)
+  private func step(_ number: String, _ title: String, _ note: String) -> some View {
+    HStack(alignment: .top, spacing: 12) {
+      Text(number).font(.system(size: 17, weight: .semibold, design: .serif))
+        .frame(width: 28, height: 28).background(Color.butter, in: Circle())
+      VStack(alignment: .leading, spacing: 4) {
+        Text(title).font(.headline)
+        Text(note).font(.subheadline).foregroundStyle(Color.muted).fixedSize(
+          horizontal: false, vertical: true)
       }
-      Button("清空") {
-        text = ""
-        typing.clear()
-      }.padding(.horizontal, 20)
-      KeyboardView(typing: typing, store: store).frame(height: 304)
-    }
-    .padding(.top, 24).background(Color.paper)
-    .onAppear {
-      typing.insert = { text += $0 }
-      typing.delete = { if !text.isEmpty { text.removeLast() } }
-    }
-    .onDisappear {
-      typing.insert = { _ in }
-      typing.delete = {}
     }
   }
 }

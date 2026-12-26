@@ -34,11 +34,12 @@ struct Phrase: View {
   let lesson: Lesson
   let lang: Language
   var hidden = false
+  var marker: Color = .butter
 
   var body: some View {
     let parts = lesson.segments(lang)
     var focus = AttributedString(hidden ? "____" : parts.1)
-    focus.backgroundColor = .butter
+    focus.backgroundColor = marker
     return Text(AttributedString(parts.0) + focus + AttributedString(parts.2))
       .fontDesign(lang == .en ? .serif : .default)
   }

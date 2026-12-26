@@ -5,13 +5,17 @@ import Translation
 @main
 struct YanwaiApp: App {
   @State private var store = StudyStore()
+  @State private var tab = Section.keyboard
+  enum Section { case keyboard, learn, notebook }
 
   var body: some Scene {
     WindowGroup {
-      TabView {
-        Tab("学一句", systemImage: "text.bubble") { LearnView(store: store) }
-        Tab("表达本", systemImage: "bookmark") { Notebook(store: store) }
-        Tab("键盘", systemImage: "keyboard") { Setup(store: store) }
+      TabView(selection: $tab) {
+        Tab("键盘", systemImage: "keyboard", value: Section.keyboard) { Setup(store: store) }
+        Tab("学一句", systemImage: "text.bubble", value: Section.learn) {
+          LearnView(store: store) { tab = .keyboard }
+        }
+        Tab("表达本", systemImage: "bookmark", value: Section.notebook) { Notebook(store: store) }
       }.tint(Color.ink).foregroundStyle(Color.ink)
     }
   }
@@ -22,7 +26,7 @@ struct LearnView: View {
   @State private var draft = ""
   @State private var selectedID: String?
   @State private var sample = 0
-  @State private var preview = false
+  let showSetup: () -> Void
   @State private var showCoach = false
   @State private var speech = AVSpeechSynthesizer()
   @State private var config: TranslationSession.Configuration?
@@ -44,9 +48,9 @@ struct LearnView: View {
           Text("言外").font(.system(size: 22, weight: .semibold))
           Spacer()
           Button {
-            preview = true
+            showSetup()
           } label: {
-            Label("试用键盘", systemImage: "keyboard").font(.subheadline.weight(.medium))
+            Label("设置键盘", systemImage: "keyboard").font(.subheadline.weight(.medium))
               .padding(.horizontal, 14).frame(height: 44).background(Color.sheet, in: Capsule())
           }
         }
@@ -148,7 +152,6 @@ struct LearnView: View {
       if !matches.contains(where: { $0.id == selectedID }) { selectedID = nil }
     }
     .onChange(of: selectedID) { _, _ in speech.stopSpeaking(at: .immediate) }
-    .sheet(isPresented: $preview) { TryKeyboard(store: store) }
     .sheet(isPresented: $showCoach) {
       Coach(input: draft, target: store.target, lesson: active)
         .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)

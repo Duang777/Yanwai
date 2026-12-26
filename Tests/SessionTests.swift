@@ -13,6 +13,53 @@ struct SessionTests {
     try body(InputSession(defaults: defaults) { dictionary }, defaults)
   }
 
+  @Test func composingPreviewsOnlyCompleteCandidatesWithoutEditingTheHost() throws {
+    try withSession { session, _ in
+      var host = ""
+      session.insert = { host += $0 }
+      for key in "wolaib" { session.type(String(key), composing: true) }
+      #expect(session.suggestions(from: .zh).isEmpty)
+      session.type("a", composing: true)
+      let preview = session.suggestions(from: .zh)
+      #expect(preview.map(\.id) == ["bill", "task", "first"])
+      #expect(preview.first?.text(.en) == "It’s on me.")
+      #expect(session.translationInput(at: session.revision) == nil)
+      #expect(session.pinyin == "wolaiba")
+      #expect(host.isEmpty)
+      session.space()
+      #expect(host == "我来吧")
+      #expect(session.suggestions(from: .zh).map(\.id) == preview.map(\.id))
+    }
+  }
+
+  @Test func previewsNeverCrossFieldOrPrivacyBoundaries() throws {
+    try withSession { session, _ in
+      session.paused = true
+      session.type("wolaiba", composing: true)
+      #expect(session.suggestions(from: .zh).isEmpty)
+      session.paused = false
+      session.clear(restricted: true)
+      session.type("wolaiba", composing: true)
+      #expect(session.suggestions(from: .zh).isEmpty)
+      session.clear(restricted: false)
+      #expect(session.pinyin.isEmpty)
+      #expect(session.suggestions(from: .zh).isEmpty)
+    }
+  }
+
+  @Test func latestClauseUpdatesWithoutDiscardingOriginalText() throws {
+    try withSession { session, _ in
+      session.type("你好，我来吧。", composing: false)
+      #expect(session.suggestions(from: .zh).first?.id == "bill")
+      #expect(session.recent == "你好，我来吧。")
+      session.clear()
+      session.type("All good. It's on me!", composing: false)
+      #expect(session.suggestions(from: .en).map(\.id) == ["bill", "fault"])
+      session.type(" Something else", composing: false)
+      #expect(session.suggestions(from: .en).isEmpty)
+    }
+  }
+
   @Test func partialSelectionAndDeletion() throws {
     try withSession { session, _ in
       var host = ""

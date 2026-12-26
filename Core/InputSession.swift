@@ -29,6 +29,19 @@ final class InputSession {
     paused = defaults.bool(forKey: "paused")
   }
 
+  /// Preview only a complete first candidate. Never commit a preview into the host.
+  func suggestions(from language: Language) -> [Lesson] {
+    guard !disabled else { return [] }
+    var text = recent
+    if !pinyin.isEmpty {
+      guard let first = choices.first, first.consumed == pinyin.count else { return [] }
+      text += first.text
+    }
+    let fragments = text.split { "，。！？；,.!?;".contains($0) }
+    guard let last = fragments.last(where: { !$0.allSatisfy(\.isWhitespace) }) else { return [] }
+    return Lesson.find(String(last), from: language)
+  }
+
   func type(_ character: String, composing: Bool) {
     if composing {
       guard pinyin.count < Pinyin.maxInput else { return }

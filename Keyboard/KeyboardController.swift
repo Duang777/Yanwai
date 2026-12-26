@@ -1,8 +1,35 @@
 import SwiftUI
 import UIKit
 
+@MainActor @Observable
+final class KeyboardField {
+  var returnTitle = "换行"
+  var appearance: ColorScheme?
+
+  func update(from proxy: UITextDocumentProxy) {
+    appearance =
+      switch proxy.keyboardAppearance {
+      case .dark: .dark
+      case .light: .light
+      default: nil
+      }
+    returnTitle =
+      switch proxy.returnKeyType {
+      case .search, .google, .yahoo: "搜索"
+      case .send: "发送"
+      case .done: "完成"
+      case .go: "前往"
+      case .next: "下一项"
+      case .join: "加入"
+      case .continue: "继续"
+      default: "换行"
+      }
+  }
+}
+
 final class KeyboardController: UIInputViewController {
   private let typing = InputSession()
+  private let field = KeyboardField()
   private let study = StudyStore()
 
   override func viewDidLoad() {
@@ -10,7 +37,8 @@ final class KeyboardController: UIInputViewController {
     typing.insert = { [weak self] text in self?.textDocumentProxy.insertText(text) }
     typing.delete = { [weak self] in self?.textDocumentProxy.deleteBackward() }
 
-    let host = UIHostingController(rootView: KeyboardView(typing: typing, store: study))
+    let host = UIHostingController(
+      rootView: KeyboardView(typing: typing, store: study, field: field))
     host.sizingOptions = []
     addChild(host)
     view.addSubview(host.view)
@@ -47,6 +75,7 @@ final class KeyboardController: UIInputViewController {
   private func resetField() {
     let proxy = textDocumentProxy
     fieldID = proxy.documentIdentifier
+    field.update(from: proxy)
     let restricted =
       proxy.isSecureTextEntry == true
       || [.oneTimeCode, .password, .newPassword, .creditCardNumber].contains(proxy.textContentType)
