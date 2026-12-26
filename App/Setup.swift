@@ -63,7 +63,7 @@ struct Setup: View {
 
 struct TryKeyboard: View {
   let store: StudyStore
-  @State private var typing = Typing()
+  @State private var typing = InputSession()
   @State private var text = ""
   @Environment(\.dismiss) private var dismiss
 

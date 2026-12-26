@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 final class KeyboardController: UIInputViewController {
-  private let typing = Typing()
+  private let typing = InputSession()
   private let study = StudyStore()
 
   override func viewDidLoad() {
@@ -45,18 +45,27 @@ final class KeyboardController: UIInputViewController {
   private var fieldID: UUID?
 
   private func resetField() {
-    typing.clear()
     let proxy = textDocumentProxy
     fieldID = proxy.documentIdentifier
-    typing.restricted =
+    let restricted =
       proxy.isSecureTextEntry == true
       || [.oneTimeCode, .password, .newPassword, .creditCardNumber].contains(proxy.textContentType)
       || [.emailAddress, .URL, .numberPad, .phonePad, .asciiCapableNumberPad, .decimalPad].contains(
         proxy.keyboardType)
+    typing.clear(restricted: restricted)
+  }
+
+  override func selectionDidChange(_ textInput: UITextInput?) {
+    super.selectionDidChange(textInput)
+    reconcileField()
   }
 
   override func textDidChange(_ textInput: UITextInput?) {
     super.textDidChange(textInput)
+    reconcileField()
+  }
+
+  private func reconcileField() {
     // Only match a suffix typed by this keyboard. Never import surrounding chat.
     if fieldID != textDocumentProxy.documentIdentifier
       || (!typing.recent.isEmpty

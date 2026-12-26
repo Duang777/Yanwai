@@ -132,11 +132,18 @@ struct Lesson: Identifiable {
     text.lowercased().filter { !$0.isWhitespace && !$0.isPunctuation }
   }
 
+  private static let index = Dictionary(
+    uniqueKeysWithValues: Language.allCases.map { lang in
+      (lang, Dictionary(grouping: all) { normalize($0.text(lang)) })
+    })
+  private static let aliases = [
+    "谢谢你": "谢谢", "早安": "早上好", "hi": "hello", "thanks": "thankyou", "快到了": "我快到了",
+  ]
+
   static func find(_ input: String, from source: Language) -> [Lesson] {
     let key = normalize(input)
     guard !key.isEmpty else { return [] }
-    let aliases = ["谢谢你": "谢谢", "早安": "早上好", "hi": "hello", "thanks": "thankyou", "快到了": "我快到了"]
-    return all.filter { normalize($0.text(source)) == (aliases[key] ?? key) }
+    return index[source]?[aliases[key] ?? key] ?? []
   }
 }
 
@@ -158,8 +165,9 @@ struct Card: Codable, Identifiable, Equatable {
 
   mutating func review(recalled: Bool, now: Date = .now) {
     let days = [1, 3, 7, 14, 30]
-    let interval = recalled ? Double(days[min(successes, days.count - 1)]) * 86400 : 600
-    successes = recalled ? min(successes + 1, days.count) : 0
+    let level = min(max(0, successes), days.count - 1)
+    let interval = recalled ? Double(days[level]) * 86400 : 600
+    successes = recalled ? level + 1 : 0
     due = now.addingTimeInterval(interval)
   }
 }

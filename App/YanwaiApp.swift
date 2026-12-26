@@ -20,7 +20,7 @@ struct YanwaiApp: App {
 struct LearnView: View {
   let store: StudyStore
   @State private var draft = ""
-  @State private var current = 0
+  @State private var selectedID: String?
   @State private var sample = 0
   @State private var preview = false
   @State private var showCoach = false
@@ -32,7 +32,7 @@ struct LearnView: View {
 
   private var matches: [Lesson] { Lesson.find(draft, from: store.source) }
   private var active: Lesson? {
-    matches.indices.contains(current) ? matches[current] : matches.first
+    matches.first { $0.id == selectedID } ?? matches.first
   }
   private var requestID: String { store.source.id + store.target.id + draft }
 
@@ -56,10 +56,7 @@ struct LearnView: View {
           Menu {
             ForEach([Language.zh, .en]) { lang in
               Button(lang.name) {
-                guard lang != store.source else { return }
-                let translated = active?.text(lang)
                 store.source = lang
-                if let translated { draft = translated }
               }
             }
           } label: {
@@ -100,14 +97,14 @@ struct LearnView: View {
         if let lesson = active {
           if matches.count > 1 {
             HStack(spacing: 4) {
-              ForEach(Array(matches.enumerated()), id: \.element.id) { i, item in
+              ForEach(matches) { item in
                 Button {
-                  current = i
+                  selectedID = item.id
                   focused = false
                 } label: {
                   Text(item.intent).font(.subheadline.weight(.medium))
                     .frame(maxWidth: .infinity, minHeight: 42)
-                    .background(i == current ? Color.sheet : .clear, in: Capsule())
+                    .background(item.id == active?.id ? Color.sheet : .clear, in: Capsule())
                 }
               }
             }.padding(4).background(Color.fog, in: Capsule())
@@ -140,18 +137,29 @@ struct LearnView: View {
       result = ""
       speech.stopSpeaking(at: .immediate)
     }
-    .onChange(of: draft) { _, _ in current = 0 }
-    .onChange(of: current) { _, _ in speech.stopSpeaking(at: .immediate) }
+    .onChange(of: store.source) { previous, next in
+      let old = Lesson.find(draft, from: previous)
+      if let entry = old.first(where: { $0.id == selectedID }) ?? old.first {
+        selectedID = entry.id
+        draft = entry.text(next)
+      }
+    }
+    .onChange(of: draft) { _, _ in
+      if !matches.contains(where: { $0.id == selectedID }) { selectedID = nil }
+    }
+    .onChange(of: selectedID) { _, _ in speech.stopSpeaking(at: .immediate) }
     .sheet(isPresented: $preview) { TryKeyboard(store: store) }
     .sheet(isPresented: $showCoach) {
       Coach(input: draft, target: store.target, lesson: active)
         .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
     }
-    .translationTask(config, action: TranslationWork.action(text: draft) { [id = requestID] message in
-      guard !Task.isCancelled, id == requestID else { return }
-      result = message
-      working = false
-    })
+    .translationTask(
+      config,
+      action: TranslationWork.action(text: draft) { [id = requestID] message in
+        guard !Task.isCancelled, id == requestID else { return }
+        result = message
+        working = false
+      })
   }
 
   private func language(_ lang: Language) -> some View {

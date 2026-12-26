@@ -1,49 +1,19 @@
 import SwiftUI
 import Translation
 
-@Observable final class Typing {
-  var recent = ""
-  var paused = UserDefaults.standard.bool(forKey: "paused") {
-    didSet {
-      UserDefaults.standard.set(paused, forKey: "paused")
-      if paused { recent = "" }
-    }
-  }
-  var pinyin = ""
-  var restricted = false
-  var insert: (String) -> Void = { _ in }
-  var delete: () -> Void = {}
-  var advance: (() -> Void)?
-
-  func commit(_ text: String) {
-    if !paused && !restricted {
-      recent = text.contains("\n") ? "" : String((recent + text).suffix(80))
-    }
-    insert(text)
-  }
-
-  func backspace() {
-    if !pinyin.isEmpty {
-      pinyin.removeLast()
-      return
-    }
-    if !recent.isEmpty { recent.removeLast() }
-    delete()
-  }
-
-  func clear() {
-    recent = ""
-    pinyin = ""
-  }
+private enum Panel { case keys, languages, cards, note }
+private struct Request: Equatable {
+  let revision: Int
+  let source, target: Language
 }
 
 struct KeyboardView: View {
-  let typing: Typing
+  let typing: InputSession
   let store: StudyStore
   @State private var shift = false
   @State private var symbols = false
   @State private var selected = 0
-  @State private var panel = ""
+  @State private var panel = Panel.keys
   @State private var translated = ""
   @State private var masked = true
   @AppStorage("practiceSaved") private var practiceSaved = false
@@ -59,9 +29,8 @@ struct KeyboardView: View {
   private var lesson: Lesson? {
     lessons.indices.contains(selected) ? lessons[selected] : lessons.first
   }
-  private var disabled: Bool { typing.paused || typing.restricted }
-  private var choices: [Candidate] { Pinyin.bundled.candidates(typing.pinyin) }
-  private var token: String { source.id + target.id + typing.recent + "|" + typing.pinyin }
+  private var disabled: Bool { typing.disabled }
+  private var token: Request { Request(revision: typing.revision, source: source, target: target) }
   private var guide: String {
     if typing.restricted { return "隐私输入 · 学习已暂停" }
     if disabled { return "学习已暂停" }
@@ -73,7 +42,7 @@ struct KeyboardView: View {
   var body: some View {
     VStack(spacing: 0) {
       if typing.pinyin.isEmpty { strip } else { candidates }
-      if panel.isEmpty {
+      if panel == .keys {
         HStack(spacing: 0) {
           if !disabled && typing.pinyin.isEmpty && lessons.count > 1 {
             ForEach(Array(lessons.enumerated()), id: \.element.id) { i, entry in
@@ -86,7 +55,7 @@ struct KeyboardView: View {
             }
           } else {
             Button {
-              panel = "cards"
+              panel = .cards
               masked = true
             } label: {
               Label("收藏", systemImage: "bookmark").frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -99,7 +68,7 @@ struct KeyboardView: View {
             }.disabled(typing.restricted)
           }
           Button {
-            panel = "languages"
+            panel = .languages
           } label: {
             Image(systemName: "slider.horizontal.3").frame(width: 48, height: 36)
           }.accessibilityLabel("键盘设置")
@@ -118,34 +87,21 @@ struct KeyboardView: View {
         }.frame(width: 49)
         key(source == .zh ? "英" : "中") {
           if !typing.pinyin.isEmpty {
-            typing.commit(typing.pinyin)
-            typing.pinyin = ""
+            typing.confirmLiteral()
           }
           store.source = source.other
           typing.clear()
           shift = false
           symbols = false
-          panel = ""
+          panel = .keys
         }.frame(width: 46)
         key(source == .zh ? "空格" : "space", plain: true) {
-          if let first = choices.first {
-            choose(first)
-          } else if !typing.pinyin.isEmpty {
-            typing.commit(typing.pinyin)
-            typing.pinyin = ""
-          } else {
-            typing.commit(" ")
-          }
-          panel = ""
+          typing.space()
+          panel = .keys
         }
         key("换行") {
-          if typing.pinyin.isEmpty {
-            typing.commit("\n")
-          } else {
-            typing.commit(typing.pinyin)
-            typing.pinyin = ""
-          }
-          panel = ""
+          typing.confirmLiteral()
+          panel = .keys
         }.frame(width: 72)
       }.frame(height: 51)
     }
@@ -154,7 +110,7 @@ struct KeyboardView: View {
     .dynamicTypeSize(.medium ... .large)
     .onChange(of: token) { _, _ in
       translated = ""
-      panel = ""
+      panel = .keys
       revealed = false
     }
     .onChange(of: typing.recent) { _, _ in selected = 0 }
@@ -173,7 +129,7 @@ struct KeyboardView: View {
   private var strip: some View {
     HStack(spacing: 0) {
       Button {
-        panel = panel == "languages" ? "" : "languages"
+        panel = panel == .languages ? .keys : .languages
       } label: {
         HStack(spacing: 3) {
           Text(String(target.name.prefix(1)))
@@ -184,9 +140,9 @@ struct KeyboardView: View {
         if shouldRecall {
           revealed = true
         } else if !disabled && (lesson != nil || !translated.isEmpty) {
-          panel = panel == "note" ? "" : "note"
+          panel = panel == .note ? .keys : .note
         } else {
-          panel = "languages"
+          panel = .languages
         }
       } label: {
         Group {
@@ -213,8 +169,7 @@ struct KeyboardView: View {
   private var candidates: some View {
     HStack(spacing: 4) {
       Button {
-        typing.commit(typing.pinyin)
-        typing.pinyin = ""
+        typing.confirmLiteral()
       } label: {
         Text(typing.pinyin).lineLimit(1).truncationMode(.head).foregroundStyle(Color.muted).padding(
           .leading, 8)
@@ -222,9 +177,9 @@ struct KeyboardView: View {
       Divider()
       ScrollView(.horizontal, showsIndicators: false) {
         LazyHStack(spacing: 0) {
-          ForEach(choices, id: \.self) { candidate in
+          ForEach(typing.choices, id: \.self) { candidate in
             Button {
-              choose(candidate)
+              typing.select(candidate)
             } label: {
               Text(candidate.text).font(.system(size: 19)).padding(.horizontal, 10)
                 .frame(minWidth: 44, minHeight: 48)
@@ -233,11 +188,6 @@ struct KeyboardView: View {
         }
       }.id(typing.pinyin)
     }.frame(height: 52).background(Color.sheet)
-  }
-
-  private func choose(_ candidate: Candidate) {
-    typing.commit(candidate.text)
-    typing.pinyin = String(typing.pinyin.dropFirst(candidate.consumed))
   }
 
   private var letters: some View {
@@ -259,15 +209,7 @@ struct KeyboardView: View {
           ForEach(Array(rows[i]), id: \.self) { char in
             let letter = shift ? String(char).uppercased() : String(char)
             key(letter, plain: true) {
-              if source == .zh && !symbols && !shift {
-                if typing.pinyin.count < 48 { typing.pinyin += letter }
-              } else {
-                if !typing.pinyin.isEmpty {
-                  typing.commit(choices.first?.text ?? typing.pinyin)
-                  typing.pinyin = ""
-                }
-                typing.commit(letter)
-              }
+              typing.type(letter, composing: source == .zh && !symbols && !shift)
               shift = false
             }
           }
@@ -306,12 +248,12 @@ struct KeyboardView: View {
     VStack(spacing: 8) {
       ScrollView {
         VStack(alignment: .leading, spacing: 5) {
-          if panel == "languages" {
+          if panel == .languages {
             HStack {
               ForEach(Language.allCases.filter { $0 != source }) { lang in
                 Button {
                   store.target = lang
-                  panel = ""
+                  panel = .keys
                 } label: {
                   Text(lang.name).pill(target == lang, height: 42)
                 }
@@ -322,19 +264,19 @@ struct KeyboardView: View {
             HStack {
               Button {
                 typing.paused.toggle()
-                panel = ""
+                panel = .keys
               } label: {
                 Text(typing.restricted ? "隐私输入" : disabled ? "恢复学习" : "暂停学习")
                   .frame(maxWidth: .infinity, minHeight: 40)
               }.disabled(typing.restricted)
               Button {
-                panel = "cards"
+                panel = .cards
                 masked = true
               } label: {
                 Text("键盘收藏 · \(store.cards.count)").frame(maxWidth: .infinity, minHeight: 40)
               }
             }.font(.subheadline)
-          } else if panel == "cards" {
+          } else if panel == .cards {
             if store.cards.isEmpty { Text("还没有收藏。看到喜欢的表达时，点右边的书签。") }
             ForEach(store.cards) { card in
               if let item = card.lesson {
@@ -361,26 +303,26 @@ struct KeyboardView: View {
           }
         }.frame(maxWidth: .infinity, alignment: .leading)
       }
-      Button("返回键盘") { panel = "" }.pill(true, height: 40)
+      Button("返回键盘") { panel = .keys }.pill(true, height: 40)
     }.padding(.horizontal, 10).padding(.vertical, 4)
   }
 
   @MainActor private func refresh() async {
-    let input = typing.recent.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard #available(iOS 26, *), !disabled, lesson == nil, typing.pinyin.isEmpty,
-      input.count > 1, !input.contains(where: { $0.isNumber }), !input.contains("@"),
-      !input.contains("://")
-    else { return }
     let id = token
+    guard #available(iOS 26, *), lesson == nil,
+      let input = typing.translationInput(at: id.revision)
+    else { return }
     do {
       try await Task.sleep(for: .milliseconds(420))
+      guard token == id, !Task.isCancelled else { return }
       let session = TranslationSession(
-        installedSource: .init(identifier: source.id),
-        target: .init(identifier: target.id))
+        installedSource: .init(identifier: id.source.id), target: .init(identifier: id.target.id))
       let result = try await session.translate(input)
       guard !Task.isCancelled, token == id, !disabled else { return }
       translated = result.targetText
-    } catch { /* Installed languages are optional. Never block input or request downloads here. */
+    } catch {
+      // A missing language pack must never block input or prompt from a keyboard.
+      return
     }
   }
 }
