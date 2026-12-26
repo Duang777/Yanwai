@@ -43,7 +43,7 @@ struct Notebook: View {
           title: "我的表达本",
           detail: store.cards.isEmpty ? "留住想再说一遍的话。" : "收藏了 \(store.cards.count) 条表达"
         )
-        .padding(.horizontal, -18).padding(.bottom, -32)
+
         HStack {
           Image(systemName: "magnifyingglass").foregroundStyle(Color.muted)
           TextField("搜索原句或译文", text: $query).autocorrectionDisabled()
@@ -103,11 +103,7 @@ struct Notebook: View {
         Text("在其他 App 收藏的内容，请从言外键盘的学习设置中查看。")
           .font(.footnote).foregroundStyle(Color.muted).padding(.vertical, 8)
       }.padding(.horizontal, 18).padding(.bottom, 32)
-    }.background(
-      LinearGradient(
-        colors: [Color.sky, Color.paper, Color.paper], startPoint: .top, endPoint: .bottom
-      ).ignoresSafeArea()
-    ).scrollDismissesKeyboard(.interactively)
+    }.background(Mist()).scrollDismissesKeyboard(.interactively)
       .sheet(item: $round) { Practice(store: store, items: $0.cards) }
       .confirmationDialog(
         "管理收藏", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
@@ -164,7 +160,7 @@ private struct Exercise: View {
       HStack {
         Text(quiz.solved ? (quiz.revealed ? "参考答案" : "答对了") : "先自己说一遍").font(.title2.bold())
         Spacer()
-        Finch().frame(width: 72, height: 72)
+        Image(systemName: "waveform").font(.title2).foregroundStyle(Color.deep)
       }
       VStack(alignment: .leading, spacing: 16) {
         Text(quiz.lesson.text(card.from)).font(.title3.weight(.semibold))
@@ -185,7 +181,7 @@ private struct Exercise: View {
               .frame(maxWidth: .infinity, minHeight: 52)
               .background(
                 quiz.mistake?.id == option.id ? Color.butter : Color.sheet,
-                in: RoundedRectangle(cornerRadius: 18))
+                in: RoundedRectangle(cornerRadius: 12))
           }
         }
         Button("看答案") { quiz.reveal() }.frame(maxWidth: .infinity, minHeight: 44)

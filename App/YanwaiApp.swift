@@ -1,11 +1,11 @@
 import SwiftUI
-import Translation
 
 @main
 struct YanwaiApp: App {
   @State private var store = StudyStore()
   @State private var tab = Section.learn
-  enum Section { case keyboard, learn, notebook }
+  @AppStorage("appLook") private var look = AppLook.voice
+  enum Section { case keyboard, learn, notebook, themes }
 
   var body: some Scene {
     WindowGroup {
@@ -16,13 +16,16 @@ struct YanwaiApp: App {
         Tab("表达本", systemImage: "books.vertical.fill", value: Section.notebook) {
           Notebook(store: store)
         }
-        Tab("键盘", systemImage: "keyboard", value: Section.keyboard) { Setup(store: store) }
-      }.tint(Color.deep).foregroundStyle(Color.ink).fontDesign(.rounded)
+        Tab("主题", systemImage: "paintpalette", value: Section.themes) { ThemeHub(look: $look) }
+        Tab("键盘", systemImage: "keyboard", value: Section.keyboard) { Setup() }
+      }.tint(look.tint).foregroundStyle(Color.ink).environment(\.appLook, look)
+        .preferredColorScheme(look == .library ? .dark : .light)
     }
   }
 }
 
 struct LearnView: View {
+  @Environment(\.appLook) private var look
   let store: StudyStore
   let showSetup: () -> Void
   @State private var draft = ""
@@ -34,84 +37,70 @@ struct LearnView: View {
   @State private var generated = [Lesson]()
   @State private var pending = false
   @State private var notice = ""
-  @State private var config: TranslationSession.Configuration?
   @State private var generation = 0
   @FocusState private var focused: Bool
   private var request: LearningRequest {
     LearningRequest(draft, from: store.source, to: store.target)
   }
   private var known: [Lesson] { Lesson.find(draft, from: store.source) }
-  private var matches: [Lesson] { known.isEmpty ? generated : known }
+  private var matches: [Lesson] { generated.isEmpty ? known : generated }
   private var active: Lesson? { matches.first { $0.id == selectedID } ?? matches.first }
-  private var examples: [(String, String)] {
-    store.source == .zh
-      ? [("books.vertical", "我明天想去图书馆"), ("cup.and.saucer", "咖啡我请"), ("tram", "我在路上了")]
-      : [
-        ("books.vertical", "I want to go to the library tomorrow."),
-        ("cup.and.saucer", "Coffee’s on me."), ("tram", "I’m on my way."),
-      ]
-  }
+  @State private var ai = TranslationJob()
+  @State private var aiSettings = false
+  @State private var aiPreview = false
 
   var body: some View {
     ScrollView {
-      VStack(spacing: 0) {
-        if !focused && draft.isEmpty {
-          Masthead(title: "今天想说什么？", detail: "把刚刚想到的话，变成练习。")
-        }
-        VStack(alignment: .leading, spacing: 16) {
-          if !focused && !draft.isEmpty {
-            HStack {
-              Text("学一句").font(.system(size: 28, weight: .heavy, design: .rounded))
-              Spacer()
-              Finch().frame(width: 62, height: 62)
+      VStack(alignment: .leading, spacing: 20) {
+        if !focused {
+          HStack {
+            Wordmark()
+            Spacer()
+            Button {
+              aiSettings = true
+            } label: {
+              Label("AI 设置", systemImage: "slider.horizontal.3")
+                .font(.subheadline.weight(.medium)).foregroundStyle(Color.ink)
+                .padding(.horizontal, 14).frame(height: 40).background(Color.sheet, in: Capsule())
             }
           }
-          editor
-          if request.text.isEmpty {
-            suggestions
+        }
+        if draft.isEmpty && !focused {
+          LookBanner(look: look, title: "想说什么？")
+        }
+        editor
+        if request.text.isEmpty {
+          suggestions
+        } else {
+          if let lesson = active {
+            resultCard(lesson)
+          } else if pending {
+            ProgressView("正在查词…").frame(maxWidth: .infinity)
           } else {
-            if let lesson = active {
-              resultCard(lesson)
-            } else if pending {
-              ProgressView("查找表达中…").frame(maxWidth: .infinity)
-            } else {
-              Text("这句话暂时没有离线结果，可以准备系统语言包，或填入你知道的译文。")
-                .font(.callout).foregroundStyle(Color.muted)
+            Text("暂时没有本地词义。点「AI 翻译」获取整句，或自填译文。")
+              .font(.callout).foregroundStyle(Color.muted)
+          }
+          if !notice.isEmpty { Text(notice).font(.footnote).foregroundStyle(Color.muted) }
+          HStack {
+            Button {
+              manual = active?.personal?.kind == .word ? "" : active?.text(store.target) ?? ""
+              focused = false
+              editing = true
+            } label: {
+              Label("自填译文", systemImage: "pencil")
             }
-            if !notice.isEmpty { Text(notice).font(.footnote).foregroundStyle(Color.muted) }
-            if known.isEmpty {
-              HStack(spacing: 12) {
-                Button {
-                  translate()
-                } label: {
-                  Label("整句翻译", systemImage: "translate").pill(active == nil)
-                }.disabled(pending)
-                Button {
-                  manual = active?.personal?.kind == .word ? "" : active?.text(store.target) ?? ""
-                  focused = false
-                  editing = true
-                } label: {
-                  Label("自填译文", systemImage: "pencil").pill()
-                }
-              }
-            }
+            Spacer()
             Button {
               focused = false
               showCoach = true
             } label: {
-              Label("用 AI 练不同场合的说法", systemImage: "quote.bubble")
-                .font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 44)
+              Label("语气和用法", systemImage: "quote.bubble")
             }
-          }
-        }.padding(.horizontal, 18).padding(.bottom, 30).padding(.top, focused ? 14 : 0)
-          .offset(y: focused || !draft.isEmpty ? 0 : -22)
-      }
+          }.font(.subheadline.weight(.medium)).padding(.horizontal, 5).frame(minHeight: 44)
+        }
+      }.padding(.horizontal, 21).padding(.top, focused ? 6 : 13).padding(.bottom, 55)
     }
-    .background(
-      LinearGradient(
-        colors: [Color.sky, Color.paper, Color.paper], startPoint: .top, endPoint: .bottom
-      ).ignoresSafeArea()
-    ).scrollDismissesKeyboard(.interactively)
+    .background(Mist()).scrollDismissesKeyboard(.interactively)
     .toolbar {
       ToolbarItemGroup(placement: .keyboard) {
         Spacer()
@@ -119,12 +108,17 @@ struct LearnView: View {
       }
     }
     .onChange(of: request) { _, _ in
-      config = nil
+      ai.cancel()
+      aiPreview = false
       notice = ""
       generated = []
       pending = false
       generation += 1
       if !known.contains(where: { $0.id == selectedID }) { selectedID = nil }
+    }
+    .onDisappear {
+      ai.cancel()
+      aiPreview = false
     }
     .task(id: request) {
       let current = request
@@ -142,29 +136,42 @@ struct LearnView: View {
         .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
     }
     .sheet(isPresented: $editing) { editTranslation }
-    .translationTask(
-      config,
-      action: TranslationWork.action(text: draft) { [current = request] message, success in
-        guard current == request else { return }
-        if success {
-          setPair(message, kind: .system)
-        } else {
+    .sheet(isPresented: $aiSettings) { ModelSettings() }
+    .sheet(isPresented: $aiPreview, onDismiss: ai.cancel) {
+      TranslationPreview(job: ai) {
+        let current = request
+        ai.confirm(current, networkAllowed: true) { items in
+          guard request == current else { return }
+          generation += 1
+          generated = items
+          selectedID = nil
           pending = false
-          notice = message
+          notice = ""
+          aiPreview = false
         }
-      })
+      } cancel: {
+        aiPreview = false
+      } settings: {
+        aiPreview = false
+        aiSettings = true
+      }
+      .padding(22).presentationDetents([.height(290), .medium, .large]).presentationDragIndicator(
+        .visible
+      )
+      .interactiveDismissDisabled(ai.busy)
+    }
   }
 
   private var editor: some View {
-    VStack(spacing: 13) {
-      HStack(spacing: 12) {
+    VStack(spacing: 12) {
+      HStack {
         Menu {
           ForEach([Language.zh, .en]) { lang in
             Button(lang.name) {
-              guard lang != store.source else { return }
+              guard store.source != lang else { return }
               if let lesson = active, lesson.personal == nil {
-                selectedID = lesson.id
                 draft = lesson.text(lang)
+                selectedID = lesson.id
               }
               store.source = lang
             }
@@ -172,7 +179,8 @@ struct LearnView: View {
         } label: {
           menuLabel(store.source)
         }
-        Image(systemName: "arrow.right").font(.footnote.weight(.bold)).foregroundStyle(Color.muted)
+        Image(systemName: "arrow.right").font(.footnote.weight(.semibold)).foregroundStyle(
+          Color.muted)
         Menu {
           ForEach(Language.allCases.filter { $0 != store.source }) { lang in
             Button(lang.name) { store.target = lang }
@@ -181,20 +189,14 @@ struct LearnView: View {
           menuLabel(store.target)
         }
         Spacer()
-        Button {
-          showSetup()
-        } label: {
-          Image(systemName: "keyboard").font(.system(size: 20)).frame(width: 44, height: 44)
-        }.accessibilityLabel("设置键盘")
-      }
-      HStack(alignment: .top) {
-        TextField(
-          store.source == .zh ? "输入你想说的话…" : "Type something…", text: $draft, axis: .vertical
-        )
-        .font(.system(size: 23, weight: .semibold, design: .rounded))
-        .lineLimit(1...5).focused($focused).autocorrectionDisabled()
-        .onChange(of: draft) { _, value in
-          if value.count > 300 { draft = String(value.prefix(300)) }
+        if generated.first?.personal?.kind == .ai && !focused {
+          Button {
+            ai.prepare(request, networkAllowed: true)
+            aiPreview = true
+          } label: {
+            Image(systemName: "arrow.clockwise").frame(width: 36, height: 40)
+          }
+          .accessibilityLabel("重新翻译")
         }
         if !draft.isEmpty {
           Button {
@@ -202,11 +204,22 @@ struct LearnView: View {
             focused = true
           } label: {
             Image(systemName: "xmark.circle.fill").foregroundStyle(Color.muted).frame(
-              width: 36, height: 36)
+              width: 36, height: 40)
           }.accessibilityLabel("清空")
         }
       }
-      if draft.isEmpty || focused {
+      TextField(store.source == .zh ? "输入要翻译的句子" : "Type a sentence", text: $draft, axis: .vertical)
+        .font(
+          .system(
+            size: look == .lemon ? 27 : 23, weight: look == .lemon ? .heavy : .medium,
+            design: look.font)
+        ).lineSpacing(4)
+        .lineLimit(1...5).focused($focused).autocorrectionDisabled()
+        .frame(minHeight: draft.isEmpty ? 78 : 42, alignment: .topLeading)
+        .onChange(of: draft) { _, value in
+          if value.count > 300 { draft = String(value.prefix(300)) }
+        }
+      if generated.first?.personal?.kind != .ai || focused {
         HStack {
           Button {
             focused = false
@@ -219,62 +232,90 @@ struct LearnView: View {
               }
             }
           } label: {
-            Label("换个例句", systemImage: "shuffle").font(.subheadline.weight(.semibold))
+            Label("换一句", systemImage: "shuffle").foregroundStyle(Color.muted).font(
+              .subheadline.weight(.medium)
+            ).frame(height: 44)
           }
           Spacer()
           Button {
-            if draft.isEmpty { focused = true } else { focused = false }
+            if request.text.isEmpty {
+              focused = true
+              return
+            }
+            focused = false
+            ai.prepare(request, networkAllowed: true)
+            aiPreview = true
           } label: {
-            HStack(spacing: 7) {
-              Text(draft.isEmpty ? "开始输入" : "学这句")
-              Image(systemName: "arrow.right")
-            }.font(.system(size: 16, weight: .bold)).padding(.horizontal, 19).frame(height: 44)
-              .background(Color.brand, in: Capsule()).foregroundStyle(.white)
+            HStack(spacing: 10) {
+              Text("AI 翻译")
+              Image(systemName: "arrow.up.right")
+            }.font(.system(size: 16, weight: .semibold)).padding(.horizontal, 20).frame(height: 46)
+              .background(look.tint, in: Capsule()).foregroundStyle(look.foreground)
           }
         }
       }
-    }.paperCard()
+    }.padding(18).background(
+      look == .library ? Color(rgb: 0x123E3A) : Color.sheet,
+      in: RoundedRectangle(cornerRadius: look == .lemon ? 9 : 20)
+    )
+    .shadow(color: Color.black.opacity(look == .voice ? 0.045 : 0.015), radius: 14, y: 4)
   }
 
   private func menuLabel(_ language: Language) -> some View {
     HStack(spacing: 6) {
-      Text(language.name).font(.system(size: 16, weight: .bold))
+      Text(language.name).font(.system(size: 16, weight: .semibold))
       Image(systemName: "chevron.down").font(.caption2.weight(.bold))
-    }.frame(height: 36).padding(.horizontal, 13).background(Color.fog, in: Capsule())
+    }.foregroundStyle(Color.ink).frame(minHeight: 40).padding(.horizontal, 9)
   }
 
   private var suggestions: some View {
-    VStack(alignment: .leading, spacing: 13) {
-      Text("试试这些话").font(.title3.bold())
-      ForEach(examples, id: \.1) { icon, text in
+    VStack(alignment: .leading, spacing: 11) {
+      HStack {
+        Text("日常表达").font(.headline)
+        Spacer()
         Button {
-          draft = text
-          focused = false
+          showSetup()
         } label: {
-          HStack(spacing: 14) {
-            Image(systemName: icon).font(.system(size: 20, weight: .medium)).frame(width: 26)
-            Text(text).multilineTextAlignment(.leading).font(.body.weight(.semibold))
-              .foregroundStyle(Color.ink)
-            Spacer()
-            Image(systemName: "arrow.up.left").font(.footnote.bold())
-          }.padding(.horizontal, 18).frame(minHeight: 60).background(
-            Color.sheet, in: RoundedRectangle(cornerRadius: 20))
+          Label("设置键盘", systemImage: "keyboard").font(.subheadline.weight(.medium)).frame(
+            height: 40)
         }
       }
-      Button {
-        showSetup()
-      } label: {
-        Label("在其他 App 里使用言外", systemImage: "keyboard").font(.subheadline.bold())
-          .frame(maxWidth: .infinity, minHeight: 46)
+      if let featured = Lesson.all.first(where: { $0.id == "near" }) {
+        ListeningStrip(lesson: featured, source: store.source, target: store.target) {
+          draft = featured.text(store.source)
+          focused = false
+        }
+      }
+      ForEach(["bill", "slow"], id: \.self) { id in
+        if let item = Lesson.all.first(where: { $0.id == id }) {
+          Button {
+            draft = item.text(store.source)
+            focused = false
+          } label: {
+            HStack(spacing: 9) {
+              if look == .lemon {
+                Circle().fill(item.id == "bill" ? Color(rgb: 0xDF281C) : look.signal).frame(
+                  width: 10, height: 10)
+              }
+              Text(item.text(store.source)).font(.body.weight(.semibold)).foregroundStyle(Color.ink)
+              Rectangle().fill(Color.muted).frame(width: 1, height: 15)
+              Text(item.text(store.target)).font(.subheadline).foregroundStyle(Color.muted)
+                .lineLimit(1)
+              Spacer(minLength: 0)
+              Image(systemName: "arrow.up.left").font(.footnote.weight(.semibold))
+            }.padding(.horizontal, 16).frame(minHeight: 56).background(
+              Color.sheet, in: RoundedRectangle(cornerRadius: 13))
+          }
+        }
       }
     }
   }
 
   private func resultCard(_ lesson: Lesson) -> some View {
-    VStack(alignment: .leading, spacing: 14) {
+    VStack(alignment: .leading, spacing: 10) {
       HStack {
         Text(lesson.personal?.kind == .word ? "从原句学词" : lesson.personal?.kind.rawValue ?? "情景表达")
-          .font(.subheadline.bold()).foregroundStyle(Color.deep)
+          .font(.subheadline.bold()).foregroundStyle(look.tint)
         Spacer()
         Button {
           store.toggle(lesson)
@@ -286,6 +327,22 @@ struct LearnView: View {
           ).font(.subheadline.bold()).frame(minHeight: 40)
         }
       }
+      if look == .post {
+        StampScene().frame(height: 54)
+          .overlay(
+            Rectangle().strokeBorder(
+              Color.white, style: StrokeStyle(lineWidth: 6, lineCap: .round, dash: [1, 8])))
+      }
+      if lesson.personal?.kind == .word {
+        Text(lesson.text(store.source)).font(.headline).foregroundStyle(Color.muted)
+      }
+      Phrase(lesson: lesson, lang: store.target, marker: look.highlight)
+        .font(
+          .system(
+            size: look == .library ? 30 : 26, weight: look == .lemon ? .black : .semibold,
+            design: look.font)
+        )
+        .fixedSize(horizontal: false, vertical: true)
       if matches.count > 1 {
         ScrollView(.horizontal, showsIndicators: false) {
           HStack {
@@ -296,23 +353,18 @@ struct LearnView: View {
               } label: {
                 Text(item.intent).font(.subheadline.bold()).lineLimit(1).padding(.horizontal, 14)
                   .frame(height: 36)
-                  .background(item.id == lesson.id ? Color.brand : .fog, in: Capsule())
-                  .foregroundStyle(item.id == lesson.id ? Color.white : .deep)
+                  .background(item.id == lesson.id ? look.tint : .fog, in: Capsule())
+                  .foregroundStyle(item.id == lesson.id ? look.foreground : look.tint)
               }
             }
           }
         }
       }
-      if lesson.personal?.kind == .word {
-        Text(lesson.text(store.source)).font(.headline).foregroundStyle(Color.muted)
-      }
-      Phrase(lesson: lesson, lang: store.target).font(
-        .system(size: 29, weight: .bold, design: .rounded)
-      )
-      .fixedSize(horizontal: false, vertical: true)
       PronunciationGuide(lesson: lesson, language: store.target)
       PracticeButton(store: store, lesson: lesson)
-    }.paperCard()
+    }.padding(18).background(
+      look == .library ? Color(rgb: 0x113F3C) : Color.sheet,
+      in: RoundedRectangle(cornerRadius: look == .lemon ? 6 : 20))
   }
 
   private var editTranslation: some View {
@@ -334,18 +386,6 @@ struct LearnView: View {
         .inline
       )
       .toolbar { Button("取消") { editing = false } }
-    }
-  }
-
-  private func translate() {
-    focused = false
-    pending = true
-    notice = ""
-    if config == nil {
-      config = .init(
-        source: .init(identifier: store.source.id), target: .init(identifier: store.target.id))
-    } else {
-      config?.invalidate()
     }
   }
 

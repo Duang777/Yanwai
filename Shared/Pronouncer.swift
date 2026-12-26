@@ -142,6 +142,7 @@ struct ListeningControls: View {
 }
 
 struct PronunciationGuide: View {
+  @Environment(\.appLook) private var look
   let lesson: Lesson
   let language: Language
   @State private var player = Pronouncer()
@@ -157,7 +158,8 @@ struct PronunciationGuide: View {
       }
       ListeningControls(
         player: player, text: lesson.text(language), language: language,
-        focus: lesson.personal?.kind == .word ? nil : lesson.segments(language).1)
+        focus: lesson.personal?.kind == .word ? nil : lesson.segments(language).1,
+        surface: look.highlight, ink: Color.ink)
       if let feedback = player.feedback {
         Text(feedback).font(.footnote).foregroundStyle(Color.muted)
       }

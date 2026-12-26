@@ -3,6 +3,7 @@ import UIKit
 
 @MainActor @Observable
 final class KeyboardField {
+  var networkAllowed = false
   var returnTitle = "换行"
   var appearance: ColorScheme?
 
@@ -28,6 +29,7 @@ final class KeyboardField {
 }
 
 final class KeyboardController: UIInputViewController {
+  private let wardrobe = KeyboardWardrobe()
   private let typing = InputSession()
   private let field = KeyboardField()
   private let study = StudyStore()
@@ -38,7 +40,7 @@ final class KeyboardController: UIInputViewController {
     typing.delete = { [weak self] in self?.textDocumentProxy.deleteBackward() }
 
     let host = UIHostingController(
-      rootView: KeyboardView(typing: typing, store: study, field: field))
+      rootView: KeyboardView(typing: typing, store: study, field: field, wardrobe: wardrobe))
     host.sizingOptions = []
     addChild(host)
     view.addSubview(host.view)
@@ -57,6 +59,7 @@ final class KeyboardController: UIInputViewController {
 
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
+    wardrobe.reload()
     if needsInputModeSwitchKey {
       typing.advance = { [weak self] in self?.advanceToNextInputMode() }
     } else {
@@ -76,6 +79,7 @@ final class KeyboardController: UIInputViewController {
     let proxy = textDocumentProxy
     fieldID = proxy.documentIdentifier
     field.update(from: proxy)
+    field.networkAllowed = hasFullAccess
     let restricted =
       proxy.isSecureTextEntry == true
       || [.oneTimeCode, .password, .newPassword, .creditCardNumber].contains(proxy.textContentType)

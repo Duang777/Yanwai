@@ -1,65 +1,44 @@
 import SwiftUI
-import Translation
 
 struct Setup: View {
-  let store: StudyStore
   @State private var draft = ""
+  @State private var settings = false
   @FocusState private var focused: Bool
-  @State private var config: TranslationSession.Configuration?
-  @State private var status = ""
 
   var body: some View {
     NavigationStack {
       ScrollView {
-        VStack(alignment: .leading, spacing: 22) {
-          Masthead(title: "键盘设置", detail: "换到哪个 App，都能边打边学。").padding(.horizontal, -20).padding(
-            .bottom, -42)
-          VStack(alignment: .leading, spacing: 16) {
-            step("1", "添加键盘", "系统「设置」→ 通用 → 键盘 → 键盘 → 添加新键盘 → 言外。无需完全访问。")
-            step("2", "切换到言外", "在聊天、搜索或写作输入框里，长按地球键，选择「言外」。")
-            step("3", "换肤与学习语言", "点调色板换肤，点左侧切换语言。轻点译文可听慢速、练重点。")
-            if let settings = URL(string: UIApplication.openSettingsURLString) {
-              Link(destination: settings) { Text("打开 App 设置").pill(true) }
-            }
-          }.paperCard()
-          VStack(alignment: .leading, spacing: 10) {
-            Text("验证系统键盘").font(.title3.bold())
-            Text("点下方输入框，切到言外，输入 wolaiba。选「我来吧」后，试试在键盘上切换语境。")
-              .foregroundStyle(Color.muted)
-            HStack {
-              TextField("在这里打字", text: $draft, axis: .vertical)
-                .lineLimit(1...3).focused($focused).autocorrectionDisabled()
-              if !draft.isEmpty {
-                Button {
-                  draft = ""
-                } label: {
-                  Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
-                }.accessibilityLabel("清空测试文字")
+        VStack(alignment: .leading, spacing: 20) {
+          Masthead(title: "键盘与翻译", detail: "在聊天和写作时，随手学一句。")
+          Button {
+            settings = true
+          } label: {
+            HStack(spacing: 14) {
+              Image(systemName: "cpu").font(.title2)
+              VStack(alignment: .leading, spacing: 4) {
+                Text("AI 翻译").font(.headline)
+                Text("设备端模型或自定义服务").font(.subheadline)
               }
-            }.frame(minHeight: 50).padding(.horizontal, 14).background(
-              Color.sheet, in: RoundedRectangle(cornerRadius: 16))
-            Text("密码框和部分 App 会使用系统键盘。").font(.footnote).foregroundStyle(Color.muted)
+              Spacer()
+              Image(systemName: "chevron.right")
+            }.foregroundStyle(.white).padding(18)
+              .background(Color.brand, in: RoundedRectangle(cornerRadius: 19))
           }
-          VStack(alignment: .leading, spacing: 12) {
-            Text("离线翻译").font(.title3.weight(.semibold))
-            Text("在「学一句」选择方向。iOS 26 起，键盘可尝试使用已安装的系统翻译语言。没有语言包时仍可输入和查看内置例句。")
-              .foregroundStyle(Color.muted)
-            Button {
-              status = "正在准备…"
-              let new = TranslationSession.Configuration(
-                source: .init(identifier: store.source.id),
-                target: .init(identifier: store.target.id))
-              if config == new { config?.invalidate() } else { config = new }
-            } label: {
-              Text("准备 \(store.source.name) → \(store.target.name)").pill()
+          VStack(alignment: .leading, spacing: 17) {
+            step("1", "添加键盘", "设置 → 通用 → 键盘 → 键盘 → 添加新键盘 → 言外。")
+            step("2", "切换到言外", "在输入框里长按地球键，选择「言外」。")
+            step("3", "翻译与练习", "输入后点 AI，确认原句和翻译方式。点译文听读或练习。")
+            if let settings = URL(string: UIApplication.openSettingsURLString) {
+              Link("打开 App 设置", destination: settings).font(.headline).frame(minHeight: 40)
             }
-            if !status.isEmpty { Text(status).font(.footnote) }
           }.paperCard()
-          Text("隐私与数据").font(.title3.bold())
-          Text(
-            "键盘只暂存本次输入的短片段，不记录完整聊天。点收藏时，内置例句只保存编号，自定义内容会在本机保存所选词对或句对。键盘与主 App 的收藏及偏好各自独立。敏感信息请使用系统键盘。"
-          )
-          .foregroundStyle(Color.muted)
+          TextField("在这里试试言外键盘", text: $draft, axis: .vertical)
+            .lineLimit(1...3).focused($focused).autocorrectionDisabled().paperCard()
+          VStack(alignment: .leading, spacing: 10) {
+            Text("你的输入").font(.headline)
+            Text("日常输入和查词无需完全访问。选择联网模型后，键盘需要完全访问，且只会在你逐次确认时发送预览文字。")
+            Text("主 App 与键盘各自保存收藏和学习记录，只通过钥匙串共享模型配置。密码和敏感信息请使用系统键盘。")
+          }.font(.subheadline).foregroundStyle(Color.muted)
           NavigationLink("词库与许可") {
             ScrollView {
               ForEach(["Jieba", "ECDICT", "CMUdict"], id: \.self) { name in
@@ -72,26 +51,21 @@ struct Setup: View {
               }
             }.navigationTitle("词库与许可")
           }
-        }.padding(.horizontal, 20).padding(.bottom, 24)
-      }.background(
-        LinearGradient(
-          colors: [Color.sky, Color.paper, Color.paper], startPoint: .top, endPoint: .bottom
-        ).ignoresSafeArea()
-      ).scrollDismissesKeyboard(.interactively)
+        }.padding(.horizontal, 22).padding(.bottom, 48)
+      }.background(Mist()).scrollDismissesKeyboard(.interactively)
+        .sheet(isPresented: $settings) { ModelSettings() }
         .toolbar {
           ToolbarItemGroup(placement: .keyboard) {
             Spacer()
             Button("完成") { focused = false }
           }
         }
-        .translationTask(config, action: TranslationWork.action { message, _ in status = message })
     }
   }
 
   private func step(_ number: String, _ title: String, _ note: String) -> some View {
-    HStack(alignment: .top, spacing: 12) {
-      Text(number).font(.system(size: 17, weight: .semibold, design: .serif))
-        .frame(width: 28, height: 28).background(Color.butter, in: Circle())
+    HStack(alignment: .top, spacing: 14) {
+      Text(number).font(.body.monospacedDigit().bold()).foregroundStyle(Color.deep)
       VStack(alignment: .leading, spacing: 4) {
         Text(title).font(.headline)
         Text(note).font(.subheadline).foregroundStyle(Color.muted).fixedSize(

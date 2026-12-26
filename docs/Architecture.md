@@ -1,6 +1,6 @@
 # 言外 iOS 技术架构与决策记录
 
-本文描述 0.4.0 的实现和取舍。对照 [工程验收](Engineering.md)、[可复现实验](Performance.md) 与 [产品假设](Product.md)。文中的设备预算是后续验收目标，测量值单独标出。
+本文描述 0.5.0 的实现和取舍。对照 [工程验收](Engineering.md)、[可复现实验](Performance.md) 与 [产品假设](Product.md)。文中的设备预算是后续验收目标，测量值单独标出。
 
 ## 1. 谁负责输入，谁负责教学
 
@@ -38,9 +38,9 @@ flowchart TB
     Main --> Records
     Main --> Coach
   end
-  Session -.->|iOS 26 已安装语言| Translate["Apple Translation"]
+  Keys -.->|逐句确认| Translate["设备端模型或自选 AI 服务"]
   Translate -.->|校验版本后展示| Hint
-  Main <-->|按需翻译或准备语言| Translate
+  Main <-->|逐句确认| Translate
   Coach <-->|设备可用时| FM["Apple Foundation Models"]
 ```
 
@@ -50,10 +50,10 @@ flowchart TB
 
 | 位置 | 拥有的状态与职责 | 禁止依赖或行为 |
 | --- | --- | --- |
-| [Core](../Core) | 输入会话、拼音、例句索引、方向偏好、复习记录。使用 Foundation、Observation、NaturalLanguage 和 SQLite3 | 不引用 UIKit、SwiftUI、网络或生成模型 |
+| [Core](../Core) | 输入会话、拼音、例句索引、方向偏好、复习记录。使用 Foundation、Observation、NaturalLanguage 和 SQLite3，另含无状态的模型请求适配 | 输入会话不调用网络 |
 | [Shared](../Shared) | 通用色彩、短语高亮、朗读控件与语音生命周期 | 不直接调用宿主代理。翻译结果只能刷新提示 |
 | [Keyboard](../Keyboard) | UIKit 控制器、焦点及输入框限制、宿主回调、键盘布局、样式与翻译任务 | 不引用主 App 模型、账号或后台服务 |
-| [App](../App) | 学习卡、收藏本、系统键盘验证、系统语言准备、朗读与模型讲解 | 不反向读取扩展草稿 |
+| [App](../App) | 学习卡、收藏本、系统键盘验证、模型配置、朗读与模型讲解 | 不反向读取扩展草稿 |
 | [Tools](../Tools) | 离线词库生成、图标绘制、微基准 | 不进入 App 或扩展编译目标 |
 
 Xcode 将 Core 和 Shared 源文件分别编译进两个 target。SwiftPM 使用同一份 Core 源文件独立跑测试。选择这一布局可避免把 SwiftUI 类型暴露给核心测试，也无需在扩展里加载额外动态框架。代价是部分重复的机器码和词库资源；若包体或 Android 复用成为瓶颈，再按实测拆分。基础设施由 [project.yml](../project.yml) 描述，手工编辑生成工程会在下一次生成时丢失。
@@ -94,9 +94,9 @@ Xcode 将 Core 和 Shared 源文件分别编译进两个 target。SwiftPM 使用
 ## 4. 异步翻译与 AI 约束
 
 1. **本地命中优先**。固定表达按输入语言、大小写和规范化文本查索引。同一句允许返回多个稳定义项。例句标记可复用的词组，讲解与练习共享同一标记。标点折叠可能混淆近似句，不能据此推断说话者真实意图。
-2. **主动准备资源**。主 App 在 iOS 18+ 使用 translationTask，在用户操作后让系统处理语言下载。扩展仅在 iOS 26+ 尝试 [TranslationSession 已安装语言初始化器](https://developer.apple.com/documentation/translation/translationsession)。资源缺失、平台不支持或取消只影响译文。系统语种可用性需按设备验证。
-3. **延迟与作废**。请求标识由输入修订号和语言对构成。每次编辑递增修订号，即使先删除再打回同一句也不会复用旧结果。[SwiftUI 的 task(id:)](https://developer.apple.com/documentation/swiftui/view/task%28id%3Aname%3Apriority%3Afile%3Aline%3A_%3A%29) 在标识改变时取消旧任务。键盘 350 毫秒静默期后、翻译返回后分别检查取消与请求标识。任务不持有写入宿主的职责。
-4. **并发隔离**。两个 target 使用 Swift 6。主 App 的 [TranslationWork](../App/TranslationWork.swift) 仅在接收会话的异步闭包内调用系统 API，交给界面的是不可变字符串。编译时对 Swift 警告按错误处理。参见 [Apple 的 Swift 并发说明](https://developer.apple.com/videos/play/wwdc2025/268/)。
+2. **翻译方式**。每次调用 [LiveStudy](../Shared/LiveStudy.swift) 都区分离线查词与主动翻译。模型配置、请求内容和停止条件见 [AI 接入](AI.md)。不使用 Apple 翻译语言包，兼容服务通过 HTTPS 连接。
+3. **结果失效**。键盘修订号随输入递增，查词等待 350 毫秒。翻译任务另有序号，确认时核对句子与语种，返回时复查原请求。取消不会撤回已发出的网络请求。
+4. **并发隔离**。两个 target 使用 Swift 6。界面在主执行器管理请求状态，词典与分词由独立 actor 处理。AI 结果只进入学习流程，不写宿主文本。
 5. **用户主动请求讲解**。[Coach](../App/Coach.swift) 检查 [SystemLanguageModel](https://developer.apple.com/documentation/foundationmodels/systemlanguagemodel) 可用性及中文、目标语支持。输入只含主 App 当前句子、所选义项与场合。每次新建会话，不带历史、无工具调用、不自动改写消息。模型生成自由文本仍会误解语义或敬语。暂不把模型输出写成正式词条，避免错误长期复习。
 
 ### 动态学习卡
@@ -107,7 +107,7 @@ Xcode 将 Core 和 Shared 源文件分别编译进两个 target。SwiftPM 使用
 
 | 场景 | 应有表现 | 仍需验证 |
 | --- | --- | --- |
-| 飞行模式、缺语言包 | 全拼、英文和内置卡片继续工作 | 系统翻译在下载中断后的提示 |
+| 无网络或缺模型 | 全拼、英文和内置卡片继续工作 | 设备端模型在不同设备上的可用性 |
 | 模型关闭、设备或区域不支持 | 显示离线说明，已知短句仍有例句 | 可用设备上的中文、日语、韩语输出 |
 | 键盘被系统回收 | 下次重新初始化，不恢复打字原文 | 冷加载和重复切换的内存峰值 |
 | App 禁止外接键盘、密码框 | 遵从系统切换决定，不尝试绕过 | 不同宿主对键盘类型的标记 |
@@ -125,17 +125,17 @@ Xcode 将 Core 和 Shared 源文件分别编译进两个 target。SwiftPM 使用
 | 数据 | 位置与保留 | 使用目的 |
 | --- | --- | --- |
 | 组词与最近原文 | 会话内存，拼音最多 48 键，已提交片段最多 80 个字符 | 候选与翻译。不会写入自建历史、诊断日志或埋点 |
-| 用户偏好 | 每个进程自己的 UserDefaults | 方向、目标语、暂停及遮词开关。扩展通过 AppStorage 在本机记住 keyboardSkin，无需主 App 转发 |
+| 用户偏好 | 每个进程自己的 UserDefaults | 方向、目标语、暂停及遮词开关。键盘主题额外写入共享钥匙串，使用最新时间戳恢复 |
 | 收藏 | 例句 ID、源语和目标语组成身份，另存答对次数与下次时间 | 买单和担责独立复习，自定义收藏会保存所选原文、译文和重点。不自动保存其他输入 |
-| 可选语言模型 | 由系统管理 | 翻译与讲解。主 App 可以触发资源下载，不能据此承诺整个系统零流量 |
+| 可选语言模型 | 设备端模型或用户自选服务 | 仅主动确认翻译时发送预览文本，详见 AI 文档 |
 
-按 [Apple 开放访问文档](https://developer.apple.com/documentation/uikit/configuring-open-access-for-a-custom-keyboard)，默认沙盒不能联网或写共享容器。当前不启用 App Group，不请求完全访问，应用与扩展的收藏互相不可见。未来若仅需主 App 下发配置，可先评估只读共享。需要反向同步时再评估权限、冲突和删除策略。任何外部模型都会改变数据边界，须另行设计同意、预览与删除机制。[审核指南 4.4.1 与 5.1.2](https://developer.apple.com/app-store/review/guidelines/)
+按 [Apple 开放访问文档](https://developer.apple.com/documentation/uikit/configuring-open-access-for-a-custom-keyboard)，默认沙盒不能联网或写共享容器。本版声明可选完全访问，用于键盘调用外部模型服务。默认离线输入可用，仍不共享学习原文或收藏。连接配置和自定义样式分别存放于共享钥匙串。应用内按次确认分享的文字与目标主机。[审核指南 4.4.1 与 5.1.2](https://developer.apple.com/app-store/review/guidelines/)
 
-对系统标注的敏感字段停用学习。另对含数字、@ 或协议前缀的片段跳过自动翻译。这是降低误触的启发式措施，不保证能识别姓名、地址或所有隐私文本。输入内容本身仍会传给当前宿主。当前预览版建议敏感场景使用系统键盘。
+对系统标注的敏感字段停用学习。另对含数字、@ 或协议前缀的片段隐藏键盘 AI 入口。这是降低误触的启发式措施，不保证能识别姓名、地址或所有隐私文本。输入内容本身仍会传给当前宿主。当前预览版建议敏感场景使用系统键盘。
 
 ## 6. 质量门槛与下一次发布
 
-- 每次提交由 [GitHub Actions](../.github/workflows/ios.yml) 在 macOS 上执行严格格式检查、核心测试、未签名 iOS Release 构建，核对嵌入的扩展可执行文件、非空拼音词典及完全访问关闭状态。测试使用独立临时偏好域，不写真实用户数据。
+- 每次提交由 [GitHub Actions](../.github/workflows/ios.yml) 在 macOS 上执行严格格式检查、核心测试、未签名 iOS Release 构建，核对嵌入的扩展可执行文件、非空拼音词典及可选开放访问声明。测试使用独立临时偏好域，不写真实用户数据。
 - 导入的词典必须通过整表首选一致性、候选唯一性及消耗范围检查。例句需同时检查四种语言标记和稳定 ID，发布前再由母语者验收。
 - 目前没有自动化的跨 App 键盘 UI 测试。必测场景为切换宿主、组词中移动光标、快捷删除、切换语言、无模型和语言包、动态字号、深色、VoiceOver、横屏和内存压力。模拟器不能替代真机签名与宿主验证。
 - 发布前的停止条件包括任何未经操作的原文改写、输入内容落盘、跨输入框显示上一条提示、拼音按键丢失、脱机不能基本输入或扩展被反复回收。出现这些情况时，优先关闭相关学习功能，保留输入并补回归测试。

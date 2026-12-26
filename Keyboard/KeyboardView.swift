@@ -1,6 +1,6 @@
 import SwiftUI
 
-private enum Panel { case keys, languages, cards, note, style }
+private enum Panel { case keys, languages, cards, note, style, ai }
 private struct Request: Equatable {
   let revision: Int
   let source, target: Language
@@ -11,11 +11,12 @@ struct KeyboardView: View {
   let store: StudyStore
   let field: KeyboardField
   @Environment(\.colorScheme) private var scheme
-  @AppStorage("keyboardSkin") private var skin = KeyboardSkin.mint
+  let wardrobe: KeyboardWardrobe
+  @State private var ai = TranslationJob()
   @State private var unavailable = false
   @State private var speaker = Pronouncer()
   @State private var quiz: RecallQuiz?
-  private var colors: KeyColors { skin.colors }
+  private var colors: KeyColors { wardrobe.colors }
   @State private var shift = false
   @State private var symbols = false
   @State private var selected = 0
@@ -36,6 +37,7 @@ struct KeyboardView: View {
   private var source: Language { store.source }
   private var target: Language { store.target }
   private var lessons: [Lesson] {
+    if resolved == token && generated.first?.personal?.kind == .ai { return generated }
     let known = typing.suggestions(from: source)
     return known.isEmpty && resolved == token ? generated : known
   }
@@ -51,91 +53,121 @@ struct KeyboardView: View {
     if disabled { return "学习已暂停" }
     if !typing.pinyin.isEmpty { return "选择下方候选词" }
 
-    if unavailable { return "暂未匹配 · 语言设置" }
+    if unavailable { return "点 AI 翻译整句" }
     if typing.translationInput(at: typing.revision) == nil {
-      return "言外  ·  " + (source == .zh ? "拼音" : "English")
+      return "言外  |  " + (source == .zh ? "拼音" : "English")
     }
     return "正在查找表达…"
   }
 
   var body: some View {
     VStack(spacing: 0) {
-      strip
-      if panel == .keys {
-        toolbar
-        letters
-      } else if panel == .note, confirmSave, let lesson {
-        VStack(alignment: .leading, spacing: 10) {
-          Text("保存在本机键盘").font(.headline)
-          ScrollView {
-            Text(lesson.text(source) + "\n" + lesson.text(target)).frame(
-              maxWidth: .infinity, alignment: .leading)
+      if panel == .style {
+        KeyboardStudio(wardrobe: wardrobe, close: { panel = .keys })
+      } else if panel == .ai {
+        TranslationPreview(job: ai) {
+          guard let input = typing.translationInput(at: typing.revision) else {
+            panel = .keys
+            return
           }
-          HStack {
-            Button {
-              confirmSave = false
-              panel = .keys
-            } label: {
-              Text("取消").pill()
-            }
-            Button {
-              if !store.saved(lesson) { store.toggle(lesson) }
-              confirmSave = false
-              panel = .keys
-            } label: {
-              Text("确认收藏").pill(true)
-            }
+          let id = token
+          let request = LearningRequest(input, from: source, to: target)
+          ai.confirm(request, networkAllowed: field.networkAllowed) { items in
+            guard token == id, !disabled, panel == .ai else { return }
+            generated = items
+            resolved = id
+            unavailable = false
+            selected = 0
+            revealed = true
+            panel = .note
           }
-        }.padding()
-      } else if panel == .note {
-        StudyPanel(
-          lesson: lesson, source: reviewing?.from ?? source, target: learningLanguage,
-          player: speaker,
-          colors: colors, quiz: $quiz
-        ) {
-          panel = reviewing == nil ? .keys : .cards
+        } cancel: {
+          panel = .keys
         }
-      } else if panel == .style {
-        KeyboardStylePicker(selection: $skin) { panel = .keys }
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(16)
       } else {
-        details.frame(maxWidth: .infinity, maxHeight: .infinity)
-      }
-      if panel != .note {
-        HStack(spacing: 0) {
-          if let advance = typing.advance {
-            key("", system: "globe", label: "下一个键盘", action: advance).frame(width: 42)
-          }
-          key(symbols ? "ABC" : "123") {
-            symbols.toggle()
-            shift = false
-          }.frame(width: 49)
-          key(source == .zh ? "英" : "中") {
-            if !typing.pinyin.isEmpty {
-              typing.confirmLiteral()
+        strip
+        if panel == .keys {
+          toolbar
+          letters
+        } else if panel == .note, confirmSave, let lesson {
+          VStack(alignment: .leading, spacing: 10) {
+            Text("保存在本机键盘").font(.headline)
+            ScrollView {
+              Text(lesson.text(source) + "\n" + lesson.text(target)).frame(
+                maxWidth: .infinity, alignment: .leading)
             }
-            store.source = source.other
-            typing.clear()
-            shift = false
-            symbols = false
-            panel = .keys
-          }.frame(width: 46)
-          key(source == .zh ? "空格" : "space", role: .space) {
-            typing.space()
-            panel = .keys
+            HStack {
+              Button {
+                confirmSave = false
+                panel = .keys
+              } label: {
+                Text("取消").pill()
+              }
+              Button {
+                if !store.saved(lesson) { store.toggle(lesson) }
+                confirmSave = false
+                panel = .keys
+              } label: {
+                Text("确认收藏").pill(true)
+              }
+            }
+          }.padding()
+        } else if panel == .note {
+          StudyPanel(
+            lesson: lesson, source: reviewing?.from ?? source, target: learningLanguage,
+            player: speaker,
+            colors: colors, quiz: $quiz
+          ) {
+            panel = reviewing == nil ? .keys : .cards
           }
-          key(typing.pinyin.isEmpty ? field.returnTitle : "拼音", role: .action) {
-            typing.confirmLiteral()
-            panel = .keys
-          }.frame(width: 72)
-        }.frame(height: 51)
+        } else {
+          details.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        if panel != .note {
+          HStack(spacing: 0) {
+            if let advance = typing.advance {
+              key("", system: "globe", label: "下一个键盘", action: advance).frame(width: 42)
+            }
+            key(symbols ? "ABC" : "123") {
+              symbols.toggle()
+              shift = false
+            }.frame(width: 49)
+            key(source == .zh ? "英" : "中") {
+              if !typing.pinyin.isEmpty {
+                typing.confirmLiteral()
+              }
+              store.source = source.other
+              typing.clear()
+              shift = false
+              symbols = false
+              panel = .keys
+            }.frame(width: 46)
+            key(source == .zh ? "空格" : "space", role: .space) {
+              typing.space()
+              panel = .keys
+            }
+            key(typing.pinyin.isEmpty ? field.returnTitle : "拼音", role: .action) {
+              typing.confirmLiteral()
+              panel = .keys
+            }.frame(width: 72)
+          }.frame(height: 51)
+        }
       }
     }
     .padding(.horizontal, 3).padding(.bottom, 4)
     .background(colors.base).foregroundStyle(colors.ink).buttonStyle(.plain)
     .dynamicTypeSize(.medium ... .large)
-    .environment(\.colorScheme, skin == .midnight ? .dark : field.appearance ?? scheme)
-    .onDisappear { speaker.stop() }
+    .environment(
+      \.colorScheme,
+      wardrobe.custom || ![KeyboardSkin.cobalt, .porcelain, .mint].contains(wardrobe.skin)
+        ? (KeyboardDesign.darkText(on: wardrobe.design.background) ? .light : .dark)
+        : field.appearance ?? scheme
+    )
+    .onDisappear {
+      ai.cancel()
+      speaker.stop()
+    }
     .onChange(of: quiz?.solved) { _, solved in
       guard solved == true, let quiz, let lesson,
         let saved = reviewing ?? store.existing(lesson)
@@ -143,6 +175,7 @@ struct KeyboardView: View {
       store.review(saved, recalled: !quiz.revealed && !quiz.hadMistake)
     }
     .onChange(of: panel) { _, newPanel in
+      if newPanel != .ai { ai.cancel() }
       if newPanel != .note {
         confirmSave = false
         reviewing = nil
@@ -151,6 +184,7 @@ struct KeyboardView: View {
       }
     }
     .onChange(of: token) { _, _ in
+      ai.cancel()
       speaker.stop()
       quiz = nil
       resolved = nil
@@ -291,6 +325,19 @@ struct KeyboardView: View {
 
   private var toolbar: some View {
     HStack(spacing: 0) {
+      if let text = typing.translationInput(at: typing.revision) {
+        Button {
+          ai.prepare(
+            LearningRequest(text, from: source, to: target), networkAllowed: field.networkAllowed)
+          panel = .ai
+        } label: {
+          Text("AI").font(.system(size: 15, weight: .bold, design: .rounded))
+            .frame(width: 39, height: 29).background(
+              colors.accent, in: RoundedRectangle(cornerRadius: 9)
+            )
+            .foregroundStyle(colors.inverse).frame(width: 45, height: 41)
+        }.accessibilityLabel("AI 翻译")
+      }
       if !typing.pinyin.isEmpty {
         candidates
       } else if shouldRecall {
@@ -443,8 +490,10 @@ struct KeyboardView: View {
           Text(text)
         }
       }
-    }.buttonStyle(KeyboardKeyStyle(role: role, colors: colors))
-      .accessibilityLabel(label ?? text)
+    }.buttonStyle(
+      KeyboardKeyStyle(design: wardrobe.design, role: role, colors: colors, custom: wardrobe.custom)
+    )
+    .accessibilityLabel(label ?? text)
   }
 
   private var details: some View {
@@ -463,7 +512,7 @@ struct KeyboardView: View {
               }
             }
             if unavailable {
-              Text("在言外 App 的「键盘」页准备离线翻译语言。").font(.caption)
+              Text("在言外的 AI 设置中配置整句翻译。").font(.caption)
             }
             Toggle("再遇到收藏时，先遮住重点", isOn: $practiceSaved)
               .font(.subheadline).tint(Color.ink).padding(.horizontal, 4)
@@ -526,6 +575,7 @@ struct KeyboardView: View {
     let request = LearningRequest(input, from: source, to: target)
     let items = await LiveStudy.resolve(request)
     guard !Task.isCancelled, token == id, !disabled else { return }
+    guard resolved != id || generated.first?.personal?.kind != .ai else { return }
     generated = store.personalized(items, for: request)
     resolved = id
     unavailable = generated.isEmpty

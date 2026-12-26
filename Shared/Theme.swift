@@ -10,20 +10,16 @@ extension Color {
           blue: CGFloat(rgb & 255) / 255, alpha: 1)
       })
   }
-  static let paper = tone(0xF2F8F6, 0x101F20)
-  static let sky = tone(0xD8F5EE, 0x173239)
-  static let haze = tone(0xEDFBF2, 0x22413F)
-  static let meadow = tone(0xA1E3C6, 0x32796B)
-  static let turf = tone(0x78D3AF, 0x286759)
-  static let deep = tone(0x0B705E, 0x85E4C7)
-  static let brand = tone(0x087564, 0x087564)
-  static let sheet = tone(0xFFFFFF, 0x1B3133)
-  static let fog = tone(0xE2F3EE, 0x294346)
-  static let rule = tone(0xD7EAE4, 0x0A181A)
-  static let ink = tone(0x12332E, 0xEDF9F3)
-  static let muted = tone(0x456961, 0xAECBC4)
-  static let butter = tone(0xC0EEDC, 0x245C50)
-  static let clay = tone(0xEB8C61, 0xF89D79)
+  static let paper = tone(0xEDF2F3, 0x10161B)
+  static let sky = tone(0xFBFBF9, 0x0E1114)
+  static let haze = tone(0xDCE8EE, 0x132029)
+  static let deep = tone(0x2157DF, 0x8CABFF)
+  static let brand = tone(0x255BEC, 0x254FD6)
+  static let sheet = tone(0xFFFFFF, 0x1B2228)
+  static let fog = tone(0xE7EEF1, 0x252E35)
+  static let ink = tone(0x0B0D12, 0xF3F5F7)
+  static let muted = tone(0x596572, 0xADB6C0)
+  static let butter = tone(0xDFEAFF, 0x233F78)
 }
 
 struct Phrase: View {
@@ -37,23 +33,18 @@ struct Phrase: View {
     var focus = AttributedString(hidden ? "____" : parts.1)
     focus.backgroundColor = marker
     return Text(AttributedString(parts.0) + focus + AttributedString(parts.2))
-      .fontDesign(.rounded)
+
   }
 }
 
 extension View {
   func paperCard() -> some View {
     self.padding(20).frame(maxWidth: .infinity, alignment: .leading)
-      .background(Color.sheet, in: RoundedRectangle(cornerRadius: 26))
-      .background(Color.rule, in: RoundedRectangle(cornerRadius: 26).offset(y: 3))
+      .background(Color.sheet, in: RoundedRectangle(cornerRadius: 20))
+
   }
 
   func pill(_ solid: Bool = false, height: CGFloat = 50) -> some View {
-    self.font(.system(size: 16, weight: .bold, design: .rounded)).frame(
-      maxWidth: .infinity, minHeight: height
-    )
-    .foregroundStyle(solid ? Color.white : .deep)
-    .background(solid ? Color.brand : .fog, in: Capsule())
-    .contentShape(Capsule())
+    modifier(LookButton(solid: solid, height: height))
   }
 }

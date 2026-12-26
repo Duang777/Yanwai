@@ -31,4 +31,4 @@ jobs:
             test -s "$bundle/CMUdict-LICENSE.txt"
             test "$(sqlite3 "$bundle/Words.sqlite" 'PRAGMA quick_check;')" = ok
           done
-          test "$(plutil -extract NSExtension.NSExtensionAttributes.RequestsOpenAccess raw "$extension/Info.plist")" = false
+          test "$(plutil -extract NSExtension.NSExtensionAttributes.RequestsOpenAccess raw "$extension/Info.plist")" = true

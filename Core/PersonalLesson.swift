@@ -4,6 +4,7 @@ import Foundation
 /// Word cards never contain the surrounding draft.
 struct PersonalLesson: Codable, Equatable {
   enum Kind: String, Codable {
+    case ai = "AI 翻译"
     case system = "系统译文"
     case pattern = "离线句型"
     case word = "词义"

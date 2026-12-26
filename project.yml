@@ -8,8 +8,8 @@ settings:
   base:
     SWIFT_VERSION: '6.0'
     SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
-    MARKETING_VERSION: 0.4.0
-    CURRENT_PROJECT_VERSION: 4
+    MARKETING_VERSION: 0.5.0
+    CURRENT_PROJECT_VERSION: 5
     CODE_SIGN_STYLE: Automatic
     SUPPORTS_MACCATALYST: NO
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -23,10 +23,16 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_BUNDLE_IDENTIFIER: com.duang777.yanwai
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    entitlements:
+      path: App/Yanwai.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)com.duang777.yanwai.ai
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: 言外
+        AIKeychainGroup: $(AppIdentifierPrefix)com.duang777.yanwai.ai
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
@@ -46,10 +52,16 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.duang777.yanwai.keyboard
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
+    entitlements:
+      path: Keyboard/Yanwai.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)com.duang777.yanwai.ai
     info:
       path: Keyboard/Info.plist
       properties:
         CFBundleDisplayName: 言外
+        AIKeychainGroup: $(AppIdentifierPrefix)com.duang777.yanwai.ai
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -59,7 +71,7 @@ targets:
             IsASCIICapable: true
             PrefersRightToLeft: false
             PrimaryLanguage: zh-Hans
-            RequestsOpenAccess: false
+            RequestsOpenAccess: true
 schemes:
   Yanwai:
     build:
