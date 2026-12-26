@@ -10,7 +10,7 @@ final class PinyinTests: XCTestCase {
     XCTAssertEqual(engine.candidates("a").map(\.text), ["啊", "阿", "呵", "锕", "吖", "嗄", "腌"])
     XCTAssertTrue(Pinyin(tsv: "").candidates("ab").isEmpty)
     XCTAssertTrue(engine.candidates("中文").isEmpty)
-    XCTAssertTrue(engine.candidates(String(repeating: "a", count: 49)).isEmpty)
+    XCTAssertTrue(engine.candidates(String(repeating: "a", count: Pinyin.maxInput + 1)).isEmpty)
   }
 
   func testAllBundledRowsKeepFirstCandidateAndValidOffsets() throws {

@@ -1,0 +1,663 @@
+who	day,now,want,go,at,verb,can,need,state,have,together,ask,when,how,work,again,prep,already,doing,soon,meet,send,see,meal,arrive,neg,from,book,remember,object,link,adverb,wait,condition,aux,thanks	我/wo 你/ni 我们/women 他/ta 她/ta 你们/nimen 大家/dajia 人/ren 他们/tamen 咱们/zanmen 自己/ziji 我俩/wolia 我爸/woba 我妈/woma 她们/tamen
+person	together,go,at,verb,can,object,send,ask,aux,neg,have,state,day,work	朋友/pengyou 同事/tongshi 家人/jiaren 爸爸/baba 妈妈/mama 老师/laoshi 孩子/haizi 同学/tongxue 客户/kehu 老板/laoban 领导/lingdao 同桌/tongzhuo 叔叔/shushu 阿姨/ayi 小朋友/xiaopengyou 小伙伴/xiaohuoban 经理/jingli 儿子/erzi 女儿/nver 老公/laogong 老婆/laopo
+day	period,clock,who,weather,at,go,want,work,can,have,together,arrive,meal,link,how,when,again,meet,need,soon,remember,ask,aux,adverb	今天/jintian 明天/mingtian 后天/houtian 昨天/zuotian 前天/qiantian 周末/zhoumo 这周末/zhezhoumo 下周/xiazhou 这周/zhezhou 本周/benzhou 这个周末/zhegezhoumo 周一/zhouyi 周二/zhouer 周三/zhousan 周四/zhousi 周五/zhouwu 周六/zhouliu 周日/zhouri 星期一/xingqiyi 星期二/xingqier 星期三/xingqisan 星期四/xingqisi 星期五/xingqiwu 星期六/xingqiliu 星期天/xingqitian 下周一/xiazhouyi 下周二/xiazhouer 下周三/xiazhousan 下周四/xiazhousi 下周五/xiazhouwu 下周六/xiazhouliu 下周日/xiazhouri 下个月/xiageyue 今年/jinnian 明年/mingnian 每天/meitian 最近/zuijin 今晚/jinwan 明晚/mingwan 昨晚/zuowan
+period	clock,who,meal,at,have,together,go,work,when,ask,link,again,can,want,need,remember,soon,weather,meet,adverb	上午/shangwu 下午/xiawu 晚上/wanshang 早上/zaoshang 早晨/zaochen 中午/zhongwu 早/zao 早一点/zaoyidian 晚上好/wanshanghao 傍晚/bangwan 早上好/zaoshanghao 凌晨/lingchen 半夜/banye 晚点/wandian 晚一点/wanyidian 一早/yizao 今早/jinzao 明早/mingzao 夜里/yeli
+clock	at,work,period,who,meet,go,arrive,together,meal,around,from,link,can,ask,again,need	一点半/yidianban 两点/liangdian 三点/sandian 四点/sidian 五点/wudian 六点/liudian 七点/qidian 八点/badian 九点/jiudian 十点/shidian 十一点/shiyidian 十二点/shierdian 两点半/liangdianban 三点半/sandianban 四点半/sidianban 五点半/wudianban 六点半/liudianban 七点半/qidianban 八点半/badianban 九点半/jiudianban 十点半/shidianban 十一点半/shiyidianban 十二点半/shierdianban 几点/jidian 几点钟/jidianzhong 一点钟/yidianzhong 两点钟/liangdianzhong 九点钟/jiudianzhong
+around	who,meet,at,go,work,arrive,can,again,need	左右/zuoyou 之前/zhiqian 以后/yihou 之后/zhihou 以前/yiqian 的时候/deshihou 到时候/daoshihou 那时候/nashihou 然后/ranhou
+now	who,at,doing,want,need,have,arrive,go,can,work,soon,adverb,neg	现在/xianzai 正好/zhenghao 刚刚/ganggang 刚才/gangcai 目前/muqian 刚/gang 这会儿/zhehuier 刚好/ganghao
+when	who,go,arrive,can,ask,meet,have,work,verb,at,see,meal,link,together,need,send,again,neg	什么时候/shenmeshihou 多久/duojiu 什么时候能/shenmeshihouneng 几号/jihao 哪天/natian 多长时间/duochangshijian 多会儿/duohuier
+at	wait,place,day,period,clock,near,city,where,who,work,doing,verb,ask,object,meal,here	在/zai 就在/jiuzai 还在/haizai 会在/huizai 到/dao 赶到/gandao 路过/luguo 跟着/genzhe
+from	place,city,near,who	从/cong 离/li
+where	end,meet,wait,meal,work,go,who,verb,doing	哪里/nali 哪儿/naer 哪边/nabian 哪/na 什么地方/shenmedefang 哪个地方/nagedefang 在哪/zaina 在哪里/zainali 在哪儿/zainaer 到哪儿/daonaer 到哪/daona
+here	meet,wait,who,go,work,verb,meal,send,at	这里/zheli 这儿/zheer 那边/nabian 那里/nali 那儿/naer 这边/zhebian
+place	again,near,meet,who,go,work,verb,wait,together,arrive,link,see,end,meal,here,around,aux,at,send	公司/gongsi 酒店/jiudian 地铁站/ditiezhan 车站/chezhan 火车站/huochezhan 高铁站/gaotiezhan 办公室/bangongshi 会议室/huiyishi 家/jia 学校/xuexiao 公园/gongyuan 咖啡馆/kafeiguan 咖啡店/kafeidian 餐厅/canting 饭店/fandian 商场/shangchang 超市/chaoshi 博物馆/bowuguan 图书馆/tushuguan 机场/jichang 医院/yiyuan 银行/yinhang 电影院/dianyingyuan 健身房/jianshenfang 小区/xiaoqu 海边/haibian 路上/lushang 地铁/ditie 公交站/gongjiaozhan 楼下/louxia 店里/dianli 外面/waimian 教室/jiaoshi 门店/mendian 书店/shudian 体育馆/tiyuguan 餐馆/canguan 车上/cheshang 家里/jiali 宿舍/sushe 朋友家/pengyoujia 楼上/loushang 家门口/jiamenkou 路口/lukou 商店/shangdian 酒吧/jiuba 停车场/tingchechang 市中心/shizhongxin 车库/cheku 游乐场/youlechang 动物园/dongwuyuan
+near	wait,meet,link,who,verb,together,around,go,have,work,here	门口/menkou 附近/fujin 旁边/pangbian 对面/duimian 出口/chukou 入口/rukou 里面/limian 外边/waibian 大厅/dating 楼下/louxia 楼上/loushang 这边/zhebian 那边/nabian 旁/pang 门外/menwai
+city	go,work,see,who,at,near,arrive,weather,link,place,verb,meet,end	北京/beijing 上海/shanghai 广州/guangzhou 深圳/shenzhen 杭州/hangzhou 成都/chengdou 重庆/chongqing 南京/nanjing 武汉/wuhan 西安/xian 苏州/suzhou 长沙/changsha 天津/tianjin 香港/xianggang 东京/dongjing 日本/riben 韩国/hanguo 中国/zhongguo 新加坡/xinjiapo 云南/yunnan 中国人/zhongguoren 外国人/waiguoren
+go	place,city,who,do,see,meal,work,verb,arrive,meet,near,where,travel,ask,link,here,end,book,send,prep	去/qu 来/lai 回/hui 到/dao 过去/guoqu 出去/chuqu 带我去/daiwoqu 出来/chulai 回去/huiqu 回来/huilai 过来/guolai 一起去/yiqiqu 先去/xianqu 再去/zaiqu 赶去/ganqu 送到/songdao 开车去/kaichequ 坐地铁去/zuodetiequ
+travel	end,around,link,who,go,meal,see,verb	旅游/lvyou 旅行/lvxing 出差/chuchai 散步/sanbu 爬山/pashan 逛街/guangjie 跑步/paobu 打球/daqiu 运动/yundong 逛逛/guangguang 骑车/qiche 看展/kanzhan 玩/wan 玩儿/waner 游泳/youyong 度假/dujia 买菜/maicai 接你/jieni 接我/jiewo 接孩子/jiehaizi 走走/zouzou 约会/yuehui
+want	go,verb,meal,see,ask,prep,travel,book,who,at,have,day,period,work,send,together,need,do,neg	想/xiang 想要/xiangyao 想去/xiangqu 想和/xianghe 想跟/xianggen 打算/dasuan 准备/zhunbei 计划/jihua 希望/xiwang 决定/jueding 想不想/xiangbuxiang 要不要/yaobuyao 想请/xiangqing 想问/xiangwen 想知道/xiangzhidao 想吃/xiangchi 想喝/xianghe 想买/xiangmai
+need	go,have,work,at,verb,do,ask,who,send,meet,see,remember,book,neg,together,prep,meal,travel,arrive	要/yao 需要/xuyao 得/dei 还要/haiyao 可能要/kenengyao 一定要/yidingyao 必须/bixu 应该/yinggai 不用/buyong 不要/buyao 要先/yaoxian
+can	go,verb,send,person,who,work,have,meet,ask,do,arrive,meal,together,prep,at,see,wait,end,again,book,remember	能/neng 可以/keyi 能不能/nengbuneng 可不可以/kebukeyi 能否/nengfou 会/hui 可以吗/keyima 可以帮/keyibang 能帮/nengbang 有没有空/youmeiyoukong 方便/fangbian 方便的话/fangbiandehua 是否可以/shifoukeyi 能够/nenggou 可能/keneng 有空/youkong
+have	object,quantity,period,when,ask,who,state,person,work,where,meal,end,what,neg,thing	有/you 没有/meiyou 还有/haiyou 有没有/youmeiyou 有点/youdian 有一点/youyidian 有个/youge 正在用/zhengzaiyong
+link	end,who,period,day,where,have,go,work,meal,ask,together,now,need,can,again,soon,verb,prep,how,meet,adverb	了/le 啦/la 的话/dehua 所以/suoyi 因为/yinwei 的时候/deshihou 后/hou 以后/yihou 之后/zhihou 完/wan 但是/danshi 不过/buguo 那/na 那就/najiu 的/de 过/guo
+prep	who,person,place,object,thing,quantity,together,period,verb,city	跟/gen 和/he 给/gei 对/dui 为/wei 把/ba 把这个/bazhege 把那个/banage 帮/bang 替/ti 让/rang 叫/jiao 等/deng 陪/pei 向/xiang 请/qing 问/wen 用/yong 关于/guanyu
+doing	work,go,verb,meal,travel,see,ask,at,object,what,do	正在/zhengzai 在忙/zaimang 还在忙/haizaimang 忙着/mangzhe 一直在/yizhizai 在做/zaizuo
+work	around,link,go,at,day,period,who,meet,verb,end,neg,together,how,object,soon,again,prep,need,can	开会/kaihui 上班/shangban 下班/xiaban 加班/jiaban 工作/gongzuo 出门/chumen 出发/chufa 学习/xuexi 上课/shangke 放学/fangxue 放假/fangjia 休息/xiuxi 回家/huijia 睡觉/shuijue 洗澡/xizao 面试/mianshi 开个会/kaigehui 去上班/qushangban 打卡/daka 忙/mang 忙完/mangwan 安排/anpai 讨论/taolun 沟通/goutong 确认/queren
+together	go,meal,travel,verb,see,work,do,meet,ask,book,prep,end	一起/yiqi 一块/yikuai 一起去/yiqiqu 一起吃/yiqichi 一起看/yiqikan 一起回/yiqihui
+meal	food,quantity,what,where,link,around,end,go,who,how,verb,together	吃/chi 喝/he 吃饭/chifan 吃个饭/chigefan 吃完饭/chiwanfan 吃了/chile 吃过/chiguo 吃点/chidian 吃完/chiwan 吃个/chige 喝点/hedian 喝杯/hebei 喝一杯/heyibei
+food	end,link,around,who,meal,go,how,verb,together	晚饭/wanfan 午饭/wufan 早饭/zaofan 早餐/zaocan 午餐/wucan 晚餐/wancan 夜宵/yexiao 火锅/huoguo 烧烤/shaokao 咖啡/kafei 奶茶/naicha 水/shui 面条/miantiao 米饭/mifan 饭/fan 菜/cai 东西/dongxi 水果/shuiguo 啤酒/pijiu 牛奶/niunai 茶/cha 汉堡/hanbao 披萨/pisa 好吃的/haochide
+quantity	object,food,person,place,thing,work,meet,verb,device	这个/zhege 那个/nage 一下/yixia 一个/yige 一点/yidian 一点儿/yidianer 一些/yixie 一份/yifen 一张/yizhang 一杯/yibei 一家/yijia 一次/yici 两个/liangge 几个/jige 两张/liangzhang 一件/yijian 一条/yitiao 一种/yizhong 这份/zhefen 这次/zheci 这些/zhexie 那些/naxie 这件/zhejian 那件/najian 一会儿/yihuier 一会/yihui 多少/duoshao
+book	quantity,place,object,food,thing,device,person,end	订/ding 预订/yuding 订了/dingle 订个/dingge 买/mai 定/ding 预约/yuyue 找/zhao 叫个/jiaoge 帮我订/bangwoding 订一张/dingyizhang 买个/maige
+object	send,verb,link,who,work,end,aux,how,need,can,have,meet,around,again,object,device	会议/huiyi 链接/lianjie 文件/wenjian 邮件/youjian 照片/zhaopian 视频/shipin 消息/xiaoxi 信息/xinxi 资料/ziliao 报告/baogao 方案/fangan 设计/sheji 项目/xiangmu 计划/jihua 地址/dizhi 定位/dingwei 电话/dianhua 订单/dingdan 机票/jipiao 车票/chepiao 房间/fangjian 酒店房间/jiudianfangjian 时间/shijian 地点/didian 数据/shuju 表格/biaoge 文档/wendang 内容/neirong 合同/hetong 版本/banben 需求/xuqiu 电影/dianying 电影票/dianyingpiao 语言/yuyan 英语/yingyu 英文/yingwen 中文/zhongwen 日语/riyu 韩语/hanyu 课/ke 钱/qian 书/shu 票/piao 代码/daima 系统/xitong 软件/ruanjian 程序/chengxu 任务/renwu 进度/jindu 情况/qingkuang 结果/jieguo 会议链接/huiyilianjie 开会时间/kaihuishijian 资料包/ziliaobao
+thing	link,end,how,who,need,can,verb,have,adverb,aux,again,soon	事情/shiqing 问题/wenti 事/shi 办法/banfa 意思/yisi 困难/kunnan 关系/guanxi 消息/xiaoxi 好消息/haoxiaoxi 事儿/shier 活动/huodong 想法/xiangfa 机会/jihui 原因/yuanyin
+device	verb,aux,link,object,send,end,adverb,need,have	手机/shouji 电脑/diannao 耳机/erji 充电器/chongdianqi 电源/dianyuan 钥匙/yaoshi 快递/kuaidi 外卖/waimai 雨伞/yusan 伞/san 衣服/yifu 行李/xingli 包/bao 身份证/shenfenzheng 护照/huzhao 公交车/gongjiaoche 高铁/gaotie 飞机/feiji 出租车/chuzuche
+verb	quantity,who,object,device,thing,link,around,go,prep,person,end,again,food,where,what,work,see,meet,send,place,travel,how,neg	带/dai 拿/na 开/kai 关/guan 放/fang 取/qu 送/song 看看/kankan 试试/shishi 查/cha 查收/chashou 带上/daishang 带伞/daisan 拿一下/nayixia 取一下/quyixia 注意/zhuyi 带着/daizhe 穿/chuan 交/jiao 提交/tijiao 安装/anzhuang 更新/gengxin 完成/wancheng 处理/chuli 修复/xiufu 解决/jiejue 修改/xiugai 使用/shiyong 下载/xiazai 测试/ceshi 做好/zuohao 整理/zhengli 准备好/zhunbeihao 看完/kanwan 做完/zuowan 弄好/nonghao 找到/zhaodao 告诉/gaosu 知道/zhidao 确定/queding 收到/shoudao 收到啦/shoudaola 收到了/shoudaole 收到过/shoudaoguo 听说/tingshuo 打开/dakai 关掉/guandiao 关门/guanmen 开窗/kaichuang 窗/chuang 关窗/guanchuang 帮忙/bangmang 看一下/kanyixia 照顾/zhaogu 小心/xiaoxin 写/xie 写完/xiewan 看过/kanguo 说/shuo 说一下/shuoyixia 聊/liao 学/xue 学会/xuehui 换/huan 了解/lejie 了解一下/lejieyixia 走/zou 找找/zhaozhao 试一下/shiyixia 想想/xiangxiang 赶紧/ganjin 买好/maihao 等一下/dengyixia 稍等一下/shaodengyixia 稍等/shaodeng 放心/fangxin 解释/jieshi 记住/jizhu 学好/xuehao 返回/fanhui 按时/anshi 到达/daoda 参加/canjia 选择/xuanze
+do	what,thing,object,food,link,around,work,who,quantity,end	做/zuo 干/gan 弄/nong 办/ban 直接做/zhijiezuo
+see	object,who,person,quantity,thing,link,end,what,how,travel,place	看/kan 看看/kankan 看到/kandao 看下/kanxia 听/ting 听听/tingting 看一看/kanyikan 见到/jiandao
+send	who,person,object,quantity,end,link,prep,thing,around,what	发/fa 发给/fagei 发给我/fageiwo 发给你/fageini 发个/fage 发一份/fayifen 回复/huifu 回个/huige 传给/chuangei 分享/fenxiang 打电话/dadianhua 打个电话/dagedianhua 回电话/huidianhua 回消息/huixiaoxi 留言/liuyan 联系/lianxi 联系一下/lianxiyixia 通知/tongzhi 转发/zhuanfa 告诉/gaosu 确认一下/querenyixia 沟通一下/goutongyixia 说一声/shuoyisheng
+ask	who,person,what,when,where,object,thing,how,go,verb,can,prep,state,end,see,need,do	请问/qingwen 问一下/wenyixia 麻烦/mafan 麻烦你/mafanni 麻烦您/mafannin 请/qing 请你/qingni 请帮我/qingbangwo 帮我/bangwo 帮忙/bangmang 请稍等/qingshaodeng
+wait	who,person,quantity,link,around,end,verb,go,meet,prep	等/deng 等等/dengdeng 等一下/dengyixia 等会/denghui 等会儿/denghuier 等一会儿/dengyihuier 等你/dengni 等我/dengwo 等着/dengzhe 等到/dengdao 稍等一下/shaodengyixia
+again	prep,send,go,verb,see,work,ask,meet,who,do,together,day,meal	再/zai 再次/zaici 再来/zailai 重新/zhongxin 回头/huitou 改天/gaitian
+already	at,go,verb,work,send,arrive,meal,see,book,prep,need,neg,link,have,doing,state	已经/yijing 都已经/douyijing 刚刚/ganggang 刚/gang 终于/zhongyu 早就/zaojiu 还没/haimei 还没有/haimeiyou
+soon	go,arrive,send,prep,meet,work,verb,who,again,can,at	马上/mashang 就/jiu 快/kuai 快要/kuaiyao 马上就/mashangjiu 立刻/like 一会儿/yihuier 稍后/shaohou 一会/yihui 等下/dengxia 等会儿/denghuier 晚点/wandian 过会儿/guohuier 很快/henkuai 先/xian 现在就/xianzaijiu
+arrive	end,link,place,near,city,around,who,when,meet,soon,send,prep	到了/daole 到家/daojia 到家了/daojiale 快到了/kuaidaole 在路上/zailushang 在路上了/zailushangle 回到/huidao 回家/huijia 到公司/daogongsi 到哪/daona 到哪里/daonali 到达/daoda 出发了/chufale
+meet	end,link,around,at,day,period,clock,go,who,place,can	见/jian 见面/jianmian 碰面/pengmian 集合/jihe 聊聊/liaoliao 见个面/jiangemian 再见/zaijian 见到/jiandao 到时见/daoshijian 见个面/jiangemian
+remember	verb,go,send,prep,work,meal,see,need,who,around	记得/jide 记得要/jideyao 别忘了/biewangle 不要忘了/buyaowangle 别忘记/biewangji 记住/jizhu 一定记得/yidingjide
+neg	verb,go,work,can,need,have,at,want,see,link,end,meet,ask,do,state,prep,meal,send	不/bu 没/mei 别/bie 不太/butai 不会/buhui 不能/buneng 不去/buqu 不想/buxiang 不好/buhao 没法/meifa 不知道/buzhidao 不是/bushi 不用/buyong 还不/haibu 还没/haimei 没有/meiyou
+adverb	state,verb,go,send,need,can,work,have,neg,meal,at,ask,meet,end,together,prep,like,soon	很/hen 太/tai 比较/bijiao 特别/tebie 非常/feichang 挺/ting 也/ye 都/dou 还是/haishi 真/zhen 真是/zhenshi 好像/haoxiang 真的/zhende 更/geng 可能/keneng 还/hai 一定/yiding 一直/yizhi 刚好/ganghao 就/jiu 先/xian 能不能/nengbuneng 怎么还/zenmehai 才/cai 要不/yaobu 应该/yinggai
+state	end,link,who,neg,thing,go,verb,can,meet,adverb,how	好/hao 好的/haode 对/dui 没问题/meiwenti 行/xing 可以/keyi 好看/haokan 不错/bucuo 好吃/haochi 忙/mang 累/lei 晚/wan 早/zao 快/kuai 开心/kaixin 高兴/gaoxing 漂亮/piaoliang 冷/leng 热/re 棒/bang 远/yuan 近/jin 方便/fangbian 合适/heshi 难/nan 重要/zhongyao 很好/henhao 谢谢你/xiexieni 太好了/taihaole 好了/haole 好多了/haoduole 不好意思/buhaoyisi 抱歉/baoqian 对不起/duibuqi
+how	end,link,verb,work,who,go,do,need,adverb,can,state,have	怎么/zenme 怎么样/zenmeyang 为什么/weishenme 怎么办/zenmeban 好不好/haobuhao 行不行/xingbuxing 如何/ruhe 多久/duojiu 多少钱/duoshaoqian
+what	object,thing,person,food,place,end,link,who,work,verb,how	什么/shenme 谁/shei 哪个/nage 怎么/zenme 哪些/naxie 这是什么/zheshishenme 有什么/youshenme
+condition	day,period,who,weather,go,at,can,work,have,need,now,neg,verb	如果/ruguo 要是/yaoshi 万一/wanyi 假如/jiaru 等到/dengdao 因为/yinwei
+weather	state,adverb,link,who,need,can,neg,remember,how,end	天气/tianqi 下雨/xiayu 下雪/xiaxue 晴天/qingtian 雨/yu 雨停了/yutingle 天气预报/tianqiyubao 下雨了/xiayule 降温/jiangwen
+aux	object,person,who,thing,what,day,weather,period,clock,food,device,place,travel,state,verb,link,end,neg	是/shi 的/de 地/de 得/de 这/zhe 那/na 还有/haiyou 就是/jiushi 是不是/shibushi 都是/doushi
+like	who,person,go,food,verb,work,see,travel,meal,object,device,end,link	喜欢/xihuan 爱/ai 想念/xiangnian 想你/xiangni 爱你/aini
+thanks	who,person,end,link,verb,prep,quantity	谢谢/xiexie 感谢/ganxie 谢谢你/xiexieni 辛苦/xinku 辛苦了/xinkule 不客气/bukeqi 你好/nihao 大家好/dajiahao 早上好/zaoshanghao 晚安/wanan 祝/zhu 恭喜/gongxi 生日快乐/shengrikuaile
+end	who,day,now	吗/ma 吧/ba 呢/ne 啊/a 了/le 哈/ha 哦/o 呀/ya 嘛/ma 啦/la 好吗/haoma 可以吗/keyima 好不好/haobuhao 好吧/haoba 行吗/xingma 对吗/duima 可以吧/keyiba 没关系/meiguanxi
+season	weather,adverb,state,link,who,go,neg,prep	春天/chuntian 夏天/xiatian 秋天/qiutian 冬天/dongtian 去年/qunian 上个月/shanggeyue 下个月/xiageyue 上周/shangzhou
+compare	day,season,who,thing,quantity,place,person	比/bi 没有那么/meiyouname 更加/gengjia
++	can	you	we	i
++	can you	help me	please	send me
++	could you	please	help me	let me know
++	good	morning	afternoon	evening	night
++	how	are you	much	long
++	how are	you	things
++	i	am	will	can	have	want
++	i am	on my way	sorry	going	ready
++	i can	help	see	do it
++	i have	a	to	been
++	i have a	meeting	question
++	i want	to	to go to	to know
++	i want to	go	see	know
++	i want to go	to the	home
++	i will	be	call you	send you
++	i would	like to	love to
++	i would like to	know	go	ask
++	let	me	us
++	let me	know	see	check
++	looking forward	to	to seeing you
++	on my	way	way home
++	please	let me know	send me	help me
++	see	you	you tomorrow	you later
++	see you	tomorrow	later	soon
++	see you at	the office	the station
++	thank	you	you so much
++	thank you	so much	for	very much
++	thanks	for	your help	a lot
++	the meeting	is	starts	will be
++	what	time	do you	is
++	would you	like to	mind	please
++	一个	个	月	多月	多
++	一时	期	间
++	一点	儿	点
++	一百	个	年
++	一起	去	吃饭	看电影	出去玩
++	一起去	吃饭	看电影	公园	逛街
++	一阵	子	阵
++	七点	在	见	半
++	万公	顷	斤	里
++	万千	瓦	米
++	万多	亩	公里
++	万学	文	远
++	万平	方米	方公里
++	万平方	米	公里
++	三十	年	多年	六
++	三点	在	开会	见	左右
++	三角	洲	形
++	上午	九点	十点	十一点
++	上半	场	年
++	上海	市	水产大学	交通大学
++	下午	三点	两点	四点	开会
++	下半	年	场	叶
++	下周	一	周一	开会	见
++	下班	了	以后	一起	回家
++	下班了	吗	再联系	回家
++	下班以后	一起	回家	记得
++	下雨	了	的话	记得带伞
++	不为	过	人知
++	不仅	仅	如此
++	不可	避免	思议	一世	不
++	不在	乎	话下
++	不好意思	打扰了	我迟到了	刚看到消息
++	不得	不	已	了
++	不由	得	自主
++	不知	不觉	所措	去向
++	不知道	怎么	为什么	是不是
++	不要	紧	脸
++	世界	杯	各地	性	观
++	东北	部	大学	地区	军
++	东南	亚	部
++	东西	方	湖区
++	两三	个	年
++	中午	一起吃饭	十二点	吃什么
++	中华	民族	门	民国	鲟
++	中华民	族	国
++	中南	部	海
++	中国	共产党	队	政府	科学院
++	中国政	府	协
++	中央	人民政府	委员会	政治局	军委
++	中央委	员会	员
++	中央政	治局	府
++	中小	学	企业	学生
++	中山	公园	堂	路
++	丹江	口	口市	口水库
++	丹江口	市	水库
++	主动	性	权
++	主席	团	台
++	义务	教育	人
++	义和	团	团运动
++	九点	在	开会	见	半
++	九点半	在	开会	见
++	二十	年	七年	四年	六年
++	二十一	条	年
++	二十七	年	日
++	交响	乐团	曲
++	交易	所	日	会
++	产业	化	资本	园	链
++	京九	铁路	线
++	京广	铁路	线
++	人大	代表	常委会
++	人民	代表大会	政府	法院	币
++	人民政	府	协
++	人民解	放军	放战争
++	人民解放	军	战争
++	什么时候	方便	到	回来	有空
++	今天	晚上	下午	上午	中午	天气
++	今天上午	九点	十点	开会
++	今天下班	一起吃饭	后	了吗
++	今天天气	怎么样	真好	不错
++	今天晚上	一起	有空吗	吃什么	几点
++	代表	团	大会	作	性
++	令狐	冲	大哥
++	价值	观	量
++	伊斯	兰教	兰	兰教协会
++	伊斯兰	教	教协会
++	会议	链接	时间	室	纪要
++	会议室	开会	见	等你
++	会议链接	发给我	发一下	发给你
++	体育	场	馆	运动
++	你	好	在吗	现在	觉得	什么时候
++	你今天	有空吗	晚上	吃什么
++	你在	哪里	干嘛	公司	吗
++	你好	请问	方便吗	在吗
++	你想	吃什么	去哪儿	做什么
++	你明天	有空吗	几点	什么时候
++	你是	不是	谁
++	你有没有	时间	空	想过
++	你现在	在哪里	有空吗	方便吗	到哪了
++	你觉得	怎么样	呢	可以吗
++	使用	者	权
++	侵略	者	军
++	信息	化	技术	网	产业部
++	修正	主义	案
++	全国	人大	政协	性	代表大会
++	全球	化	性	通
++	公众	网	股
++	公司	开会	门口	楼下
++	公孙	止	胜	谷主
++	公安	局	县	部	部队
++	公安部	队	门
++	公路	网	桥
++	共产	党	国际	主义	党员
++	共产党	员	人
++	共同	体	纲领
++	共和	国	党
++	内蒙	古	古自治区
++	军事	法院	检察院	家
++	农业	部	部渔业局	区
++	农民	起义	工
++	决不	能	会
++	准备	出发	好了	回家
++	几十	年	个	斤	万
++	几百	年	斤
++	出版	社	物
++	分析	师	家
++	刘子	华	厚
++	创造	性	力
++	到家	了	了吗	给我发消息
++	到家了	吗	记得告诉我
++	制造	业	商
++	剩余	价值	劳动	价值率	产品
++	剩余价	值	值率
++	办公	室	厅	楼
++	加速	器	度
++	动植	物	物园
++	劳动	力	者	生产率	资料
++	化学	家	工业	反应	元素
++	北京	市	大学	城	地区
++	北伐	军	战争
++	北洋	军阀	政府
++	十一	五	月	届	年
++	十三	年	个	届
++	十二	年	月	五	个
++	十五	年	大	道	日
++	十余	年	丈
++	十八	年	日	岁
++	十几	个	年	岁
++	十四	年	所	大
++	十多	年	起
++	十点	在	开会	见	半
++	半封	闭	建
++	华中	科技大学	师范大学	农业大学	地区
++	华容	县	区
++	卖国	贼	求荣
++	南京	市	长江大桥	城
++	南岳	山	尖
++	南河	头	洲
++	博物馆	看展	参观	门口
++	印度	洋	尼西亚	教	人
++	印第	安人	安
++	历史	性	学家
++	原子	弹	核	能	量
++	去	公园	公司	上班	吃饭	哪里
++	去上海	出差	旅游
++	去公园	散步	玩	吧
++	去北京	出差	旅游	玩
++	反对	派	党
++	发	给我	给你	一下
++	发个	消息	定位	文件	PDF
++	发展	中国家	观	史
++	发布	会	权	厅
++	发给	我	你	他
++	发给我	一下	吧	了吗
++	可以	吗	的	帮我	先
++	可以帮我	看一下	发一下	确认一下
++	可能	会	要	是
++	司令	部	员
++	司马	义	懿
++	吃	什么	饭	了吗
++	吃完饭	再说	去散步	了吗
++	吃饭	了吗	吧	了
++	名胜	古迹	区
++	后天	上午	下午	早上	晚上
++	周末	一起	有空吗	去	快乐
++	哈哈	大笑	哈
++	哈萨	克	克斯坦	克族
++	哈萨克	斯坦	族
++	哥伦	比亚	布
++	唐一	娜	菲
++	商品	经济	生产	房
++	喝	咖啡	奶茶	水
++	四十	年	五里
++	回复	你	我	一下
++	国务	院	委员	卿	院令
++	国家	级	机关	森林公园	计划
++	国民	党	经济	政府	革命军
++	国防	部	委员会	部长
++	国际	化	法	性	队
++	图书馆	学习	看书	见
++	土地	革命	革命战争	改革
++	土地革	命	命战争
++	土耳	其	其人
++	在	公司	家里	路上	地铁站
++	在会议室	开会	等你	集合
++	在公司	开会	上班	等你
++	在地铁站	门口	等你	附近
++	在路上	了	马上到
++	地下	水	室
++	地方	性	官
++	地铁站	门口	附近	出口
++	基本	上	工资	建设
++	基督	教	教协会
++	外交	部	部长	部新闻司	官
++	外交部	长	新闻司
++	外国	人	语
++	多一	些	点
++	多样	化	性
++	大专	学校	院校
++	大中	型	城市
++	大兴	安岭	土木
++	大大	的	小小
++	大学	生	士
++	大惊	失色	小怪
++	大理	寺	石
++	天主	教	教爱国会
++	天安	门	门广场	门城楼
++	天安门	广场	城楼
++	天文	学	学家	台
++	天气	怎么样	很好	不错
++	天津	市	队
++	太平	洋	天国
++	太阳	能	系	年
++	夫人	道	城
++	奥斯	曼帝国	卡
++	女孩	子	儿
++	奴隶	制	主
++	好不	好	容易
++	好的	谢谢	没问题	我知道了
++	如果	你	明天	可以
++	如果明天	下雨	有空	天气好
++	委员	会	长
++	委托	人	书
++	孙少	平	安
++	孝感	市	人
++	孟加	拉国	拉
++	季风	气候	性
++	学习	英语	日语	韩语	中文
++	安全	性	局
++	审判	员	权
++	审计	长	署
++	宣抚	司	使
++	对外	开放	贸易
++	封建	王朝	社会	主义	主
++	小河	口	口镇
++	尼日	利亚	尔
++	工业	化	部门	园	区
++	工人	阶级	运动
++	工作	顺利	怎么样	进度
++	工农	业	兵
++	工商	业	局
++	工程	师	学院	局
++	已经	收到	到了	开始了	完成了
++	市场	经济	化
++	师范	学院	大学	学校
++	师范学	院	校
++	帮我	看一下	发一下	带一下	订一下
++	平方	千米	公里	米	厘米
++	广东	省	核电集团
++	庹宗	华	康
++	建筑	群	业	物	师
++	建设	路	性
++	开会	了	吗	时间	结束后
++	开会时间	定在	改到	是
++	开发	区	商	型
++	开幕	式	词
++	张国	焘	光
++	张学	良	东
++	张家	口	湾
++	张昌	尔	平
++	徐天	宏	川
++	心理	学	学家
++	必要	条件	性
++	志愿	者	军
++	怎么	了	样	办
++	总产	值	量
++	总工	程师	会
++	恩施	市	州
++	悄悄	地	的
++	想吃	什么	火锅	点东西
++	慕容	复	公子
++	我	想	要	在	已经	现在	觉得
++	我们	一起	明天	今天	下次	什么时候
++	我们一起	去	吃饭	看电影	出去玩
++	我们就	一起去	不去了	明天见
++	我们明天	上午	下午	几点	见
++	我们明天上午	九点	十点	见面
++	我会	尽快回复你	准时到	记得的
++	我到了	你在哪	我在门口
++	我在	路上	公司	家里	地铁站	楼下
++	我在酒店	等你	门口	休息
++	我已经	到了	在路上了	收到了	下班了
++	我已经收到	了	你的邮件	你的消息
++	我想	去	吃	买	看	问一下	和你
++	我想去	公园	博物馆	图书馆	上海	北京	旅游
++	我正在	开会	工作	回家
++	我现在	在	正在	有点忙	马上过去
++	我用	手机	电脑	iPhone	微信
++	我要	去	上班	回家	吃饭
++	我马上	到	就到	回来	出发
++	战斗	机	力	部
++	所有	者	人	权	制
++	手工	业	业者
++	执政	府	党
++	技术	开发区	性
++	把会议	链接	纪要	时间
++	抗日	战争	救亡	救亡运动
++	抗日救	亡	亡运动
++	拉丁	美洲	文
++	招待	会	所
++	指挥	部	所	员	官
++	摇摇	头	晃晃
++	收到	了	谢谢	马上处理
++	政治	部	家	权利	局
++	政治经	济学	济
++	教育	部	厅	局
++	数十	年	个	万
++	文件	发给我	发给你	收到了吗
++	文化	大革命	路	史	教育
++	文学	史	家
++	新华	社	网	门
++	新年	快乐	好
++	新生	儿	代
++	新闻	司	界	网
++	旅游	区	业	局	者
++	旅行	社	家
++	无论	如何	是
++	日本	政府	自卫队	国会
++	早上	好	八点	九点
++	早点	休息	睡觉	回来
++	明天	上午	下午	早上	晚上	见
++	明天上午	九点	十点	九点半	开会
++	明天开会	前	记得带电脑	见
++	明天早上	九点	八点	七点	见
++	明天晚上	一起	有空吗	七点
++	明太	祖	子太
++	星期	一	二	三	四	五	六	天
++	晚上	一起	吃什么	七点	好
++	晚点	回复你	联系你	再说
++	普通	人	话
++	最高	人民法院	峰	点
++	有	什么	空	时间
++	有什么	问题	计划	需要
++	有意	思	识
++	有所	不同	作为
++	有空	吗	的话	一起吃饭
++	有限	公司	责任
++	服务	器	业	员
++	朝鲜	族	战争	人	半岛
++	本科	生	段
++	朱祁	镇	钰
++	朱邦	造	复
++	机动	性	车
++	机械	化	厂
++	李大	钊	双
++	李建	明	群
++	李新	良	觉
++	李鸿	章	忠
++	杨国	庆	屏	梁
++	杨家	台	潭
++	标准	化	计
++	梁子	湖	湖区	翁
++	检察	院	长	员
++	欧阳	锋	克	祥
++	正在	开会	路上	处理
++	正在开会	晚点回复你	稍后联系你
++	武当	山	山风景区
++	武昌	区	起义	鱼	站
++	武汉	市	大学	理工大学	队
++	武装	力量	起义	部队
++	殖民	地	者	主义	主义者
++	殖民主	义	义者
++	毕家	塘	荡
++	毛泽	东	东思想
++	民主	集中制	主义	党派	革命
++	民族	乡	自治	主义
++	水产	品	业	局
++	汉阳	府	区	军
++	江夏	区	郡	治
++	江汉	平原	区
++	沙市	区	市
++	没	关系	问题	有
++	没事	的	啦	不用担心
++	法兰	西	克福
++	法国	人	队
++	注意	安全	身体	休息
++	流通	股	领域
++	海军	陆战队	工程大学
++	海南	省	岛
++	消费	者	品
++	淡淡	的	地
++	游击	队	战争	战
++	湖北	省	省政府	省委	省物价局
++	湖北省	政府	委	物价局	财政厅
++	火箭	炮	弹
++	点	半	在	见	开会
++	爱国	主义	者	人士
++	物理	学	学家	量	化学
++	特殊	教育	性
++	独具	特色	一格
++	独立	自主	性	国家
++	王利	芬	明
++	王国	生	光
++	王家	耀	墩	岗
++	王茂	林	润
++	环境	保护	保护部
++	环境保	护	护部
++	现代	化	人
++	理事	会	长
++	生产	力	总值	资料	方式
++	生日	快乐	蛋糕
++	生活	资料	费
++	生物	学	体	学家	圈
++	田福	堂	军	贤
++	田长	焯	霖
++	电子	书	商务	邮件	战
++	电影	院	节
++	电磁	波	场
++	电视	台	剧	机
++	登记	日	在册
++	百分	点	比
++	皇太	后	极	子
++	知识	分子	产权	点
++	石灰	岩	石
++	研究	所	生	员	院
++	研讨	会	班
++	确认	一下	时间	了
++	示范	区	县
++	社会	主义	学	科学	党
++	神农	架	架林区	溪
++	神经	系统	元
++	科学	家	技术	院
++	立法	权	者
++	第一	次	个	批	部
++	第三	次	批	个	代
++	第二	次	天	个	年
++	第五	次	届	章
++	第六	次	章
++	第十	届	七期	一
++	第四	次	纪	章	节
++	等会儿	给你打电话	再说	见
++	等我	一下	一会儿	下班	回来
++	管理	者	权	局	层
++	精神	文明	病
++	糯米	饭	粉
++	系统	地	工程
++	纤维	素	板
++	纪念	馆	品	日	碑
++	纺织	品	厂
++	组织	法	者	部
++	经济	特区	学	效益	学家
++	给你	发过去	打电话	发消息
++	给我	发一下	打电话	看一下
++	绝大	多数	部分
++	统治	者	阶级	区	权
++	维吾	尔族	尔
++	综合	性	治理	征	国力
++	罗马	帝国	尼亚
++	美国	政府	国会	空军	国务院
++	美国国	会	务院	防部
++	美术	馆	字	史
++	群众	性	运动
++	羽毛	球	扇
++	老太	太	爷	婆
++	老头	子	儿
++	老婆	子	婆
++	考古	学	学家
++	耶律	齐	大石
++	联合	国	会	政府
++	联邦	院	德国
++	股份	公司	制
++	能不能	帮我	告诉我	发给我
++	能不能帮我	看一下	确认一下	查一下
++	自动	化	步枪
++	自治	区	州	县	机关
++	自然	保护区	资源	界	科学
++	自由	人	主义	化	自在
++	航天	器	飞机
++	航空	母舰	兵	港
++	艺术	家	品	类	节
++	苏格	拉底	兰
++	苏维	埃	埃政府
++	英国	人	议会	政府
++	英格	兰	兰银行
++	荆州	市	区
++	葛洲	坝	坝水电站
++	葡萄	牙	酒	牙人	糖
++	董事	会	长
++	蒙古	族	人	国	语
++	行政	区划	区	区域	公署
++	行政区	划	域
++	袁宗	皋	第	道
++	装甲	兵	车	师
++	襄渝	铁路	线
++	西北	部	地区
++	西南	部	地区
++	西塞	山	山区
++	西班	牙	牙人	牙语
++	西班牙	人	语
++	要不	是	然
++	解放	军	区	战争	路
++	计划	生育	经济	生育率
++	计划生	育	育率
++	训练	班	团	场
++	记得	带伞	吃饭	给我打电话
++	设计	师	者
++	说不	定	清	得
++	请	稍等	帮我	问	查收
++	谢谢	你	你们	大家	啦
++	谢谢你	的帮助	辛苦了	了
++	谭家	渊	洲
++	负责	人	制
++	责任	感	制
++	资本	主义	家
++	赵家	条	湾
++	路上	小心	注意安全
++	软件	工程	园
++	辛苦	了	你了	大家了
++	辽宁	省	队
++	运动	员	会
++	运输	机	量	线
++	这一	下	来
++	这个	文件	问题	方案	项目
++	这个周末	一起	有空吗	你有什么计划
++	这样	一来	的话
++	选举	权	法
++	选择	性	题
++	通讯	社	员
++	邓小	平	平理论
++	邮件	发给我	已经发了	收到了吗
++	鄂豫	皖	陕
++	酒店	门口	附近	房间
++	金水	河	桥
++	铁路	线	桥
++	银行	券	家	卡
++	长江	大桥	流域	三峡
++	门口	等你	见	集合
++	阔叶	树	林
++	阿尔	及利亚	巴尼亚
++	阿拉	伯	伯人	伯语	斯加
++	阿拉伯	人	语
++	陈家	洛	湖	铺
++	集团	公司	军
++	革命	家	战争	党
++	音乐	堂	会	学院	厅
++	顷刻	间	之间
++	顾不	得	上
++	预备	役	队
++	领导	人	班子	者	权
++	风景	区	线
++	飞行	员	器
++	马克	思主义	思
++	高新	技术	区
++	高等	教育	学校	院校
++	高速	公路	公路网
++	高速公	路	路网
++	麻烦	你	帮我	了
++	麻烦你	把	帮我	看一下	确认一下
++	黄土	高原	岗
++	黄家	湖	潭
++	黄州	区	菜
++	黄瓦	飞	朱
++	黄石	市	港区
++	黄金	周	湾
++	黑龙	江	江省

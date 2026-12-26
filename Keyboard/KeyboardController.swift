@@ -40,6 +40,7 @@ final class KeyboardController: UIInputViewController {
       _ = Pinyin.bundled
       _ = Pinyin.shortcuts
       _ = KeypadIndex.shared
+      _ = Conversation.shared
     }
     typing.insert = { [weak self] text in self?.textDocumentProxy.insertText(text) }
     typing.matchesHost = { [weak self] suffix in

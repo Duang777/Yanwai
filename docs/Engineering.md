@@ -24,10 +24,18 @@ cp /tmp/Yanwai.tsv Resources/Pinyin.tsv
 cp /tmp/YanwaiShortcuts.tsv Keyboard/PinyinShortcuts.tsv
 python3 Tools/BuildKeypad.py /tmp/yanwai-dict/lib/python*/site-packages/jieba/dict.txt > /tmp/Keypad.tsv
 cp /tmp/Keypad.tsv Keyboard/Keypad.tsv
+swift Tools/BuildContext.swift /tmp/yanwai-dict/lib/python*/site-packages/jieba/dict.txt > /tmp/Context.tsv
+cp /tmp/Context.tsv Keyboard/Context.tsv
 swift test
 ```
 
-当前约 4.4 万条拼音与字词的对应关系。精确拼音索引和动态规划结合，优先分词数更少的组合，再列出可部分上屏的前缀。每次最多处理 48 个拼音字母。没有语言模型重排，自动转写有多音字误差。请用实际输入任务衡量候选质量，不能用词条数推算首选命中率。
+当前约 4.4 万条拼音与字词的对应关系。精确拼音索引和动态规划结合，优先分词数更少的组合，再列出可部分上屏的前缀。每次最多处理 160 个拼音按键。整句按离线词类和搭配重排，自动转写有多音字误差。请用实际输入任务衡量候选质量，不能用词条数推算首选命中率。
+
+## 0.11.0 长句与连续联想验收
+
+- iOS 26.5，iPhone 17 Pro 模拟器，开发构建 11。对比同一「信息」搜索框、同一九宫格输入的[旧版](screens/v11/old9.png)和[新版](screens/v11/after.png)。上屏前[选中九点](screens/v11/time.png)，换成十点后确认，检查宿主中只有修改后的整句。
+- 验证全键盘「我们今天晚上一起去吃饭吧」和九宫格「我想 → 去 → 博物馆 → 看展」，后者每步均显示对应的本地英文表达。测试期间完全访问关闭，未发送消息。部分宿主在识别时间等内容时会刷新输入上下文，提示可能消失。
+- 本地 92 项测试、严格格式检查、未签名 iPhone Release 构建、上下文索引与扩展资源检查通过。[新增测试](../Tests/ConversationTests.swift) 覆盖跨字段隔离、退格重算、过期操作、联想开关、英文间距、整句修改与超过旧上限的输入。尚未在实体机上测延迟和键盘内存占用。
 
 ## 0.10.0 九宫格与混输验收
 

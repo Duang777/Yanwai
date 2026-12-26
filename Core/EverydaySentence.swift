@@ -86,6 +86,23 @@ enum EverydaySentence {
     let text = request.text.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
     guard !text.hasSuffix("?"), !text.hasSuffix("？") else { return nil }
     let clean = text.trimmingCharacters(in: CharacterSet(charactersIn: "。.!！"))
+    if request.source == .zh && request.target == .en {
+      let purposes = [
+        ("博物馆看展", "the museum to see an exhibition", "see an exhibition"),
+        ("公园散步", "the park for a walk", "for a walk"),
+        ("图书馆看书", "the library to read", "to read"),
+        ("图书馆学习", "the library to study", "to study"),
+        ("电影院看电影", "the movie theater to watch a movie", "watch a movie"),
+      ]
+      for (ending, english, focus) in purposes where clean.hasSuffix(ending) {
+        for time in times {
+          let suffix = time.en.isEmpty ? "" : " " + time.en
+          if clean == "我" + time.zh + "想去" + ending || clean == time.zh + "我想去" + ending {
+            return ("I want to go to " + english + suffix + ".", focus)
+          }
+        }
+      }
+    }
     guard
       let place = places.first(where: {
         request.source == .zh ? clean.hasSuffix($0.zh) : clean.contains("the " + $0.en)

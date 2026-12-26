@@ -42,7 +42,7 @@ struct PinyinAssistTests {
     #expect(!result("lihao").choices.contains(Candidate(text: "你好", consumed: 5)))
     #expect(result("lin", fuzzy: true).hints.values.contains(.fuzzy("ling")))
     #expect(result("zongguo", fuzzy: true).choices.contains(Candidate(text: "中国", consumed: 7)))
-    for key in ["", "123", "你好", String(repeating: "a", count: 49)] {
+    for key in ["", "123", "你好", String(repeating: "a", count: Pinyin.maxInput + 1)] {
       #expect(result(key).choices.isEmpty)
     }
   }

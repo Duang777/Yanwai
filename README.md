@@ -2,11 +2,13 @@
 
 输入自己想说的话，挑出一个词，听它怎么读，再试着把它放回句子。可直接在 iPhone 的第三方键盘中使用，学习和答题不会替换正在编辑的原文。
 
-**0.10.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
+**0.11.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
 
-<img src="docs/screens/v10/ninepreview.png" width="30%" alt="九宫格 64426 预览你好"> <img src="docs/screens/v10/mixedpreview.png" width="30%" alt="我用 iPhone 混输候选"> <img src="docs/screens/v10/mixedpass.png" width="30%" alt="混输试打完成">
+<img src="docs/screens/v11/after.png" width="30%" alt="九宫格整句首选"> <img src="docs/screens/v11/changed.png" width="30%" alt="整句上屏前把九点改为十点"> <img src="docs/screens/v11/newflow3.png" width="30%" alt="输入博物馆后联想看展">
 
-iPhone 17 Pro 模拟器（iOS 26.5）实测。打开「键盘」页即可试打。也在「信息」搜索框验证了跨 App 输入，未发送消息，未开启完全访问。
+iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启完全访问，没有发送消息。
+
+[旧版首选](docs/screens/v11/old9.png) · [全键盘长句](docs/screens/v11/dinner.png) · [改词确认](docs/screens/v11/sent.png) · [联想试打](docs/screens/v11/trial.png)
 
 [读音筛选](docs/screens/v10/msgmi.png) · [英文候选](docs/screens/v10/engdict.png) · [跨布局续打](docs/screens/v10/crosslayout.png) · [全键盘混输](docs/screens/v10/qwertyfinal.png) · [九宫格混输](docs/screens/v10/msgpdf.png)
 
@@ -32,6 +34,13 @@ iPhone 17 Pro 模拟器（iOS 26.5）实测。打开「键盘」页即可试打�
 4. 点「主题」选择主界面或键盘。主界面有[声纹留白](docs/screens/v5/voice.png)、[夜读书房](docs/screens/v5/library.png)、[旅行邮局](docs/screens/v5/post.png)、[柠檬海报](docs/screens/v5/lemon.png)。键盘可选 12 套预设和 3 个自定义保存位。点「自己设计」设置底色、键帽、强调色、RGB、字形、字号、圆角和阴影。键盘右上角调色板也可打开编辑器。
 5. 输入 `woxiangqubowuguan` 并选「我想去博物馆」。点译文 → 荧光笔 → want → go → 应用重点。现在可以单独听 want to go，或做遮词练习。选重点只改变当前学习卡，宿主里的中文保持原样。
 6. 点书签收藏。想在主 App 练习，可勾选「同时加入表达本」。已有的键盘收藏也能点书本图标，核对内容后选择「确认复制」。从键盘学习设置开启「到期时，先遮住收藏的重点」，到期前照常显示译文。
+
+## 长句与智能联想
+
+- 两种布局支持连续输入最多 160 个拼音按键。试试 `mingtianshangwujiudianzaigongsikaihui`。整句候选出现后点「改词」，选「九点」可以换成「十点」或「九点半」，也能改同音词。点「整句上屏」才写入当前输入框。返回会舍弃这次改词并保留原拼音。
+- 在「键盘 → 试打 → 联想」或其他 App 里输入[我想](docs/screens/v11/newflow1.png)，再点[去](docs/screens/v11/newflow2.png)、[博物馆](docs/screens/v11/newflow3.png)、[看展](docs/screens/v11/newflow4.png)。英语也有常见后续表达，例如 Thank → you → so much。
+- 点联想栏的 × 收起本次提示。左上角语言按钮 → 拼音偏好，可以关闭智能联想，或单独开启「联想常用语」。个人联想默认关闭，只利用用户自己保存的键盘常用语。拼音、组句、联想和改词均在本机完成。
+- 联想和整句候选受词表及语境覆盖限制。九宫格的数字歧义尤其多，时间、地点和人名请在上屏前核对。超过 48 键的连续拼音优先处理中文，长串混排建议分段选词。见[基准与失败样例](docs/Performance.md)。
 
 ## 九宫格与中英文混输
 
@@ -104,7 +113,7 @@ AI 私教按当前语言方向的练习情况预选讲解难度，确认前可�
 
 | 能力 | 当前实现 |
 | --- | --- |
-| 输入 | 简体中文全拼、英文、数字和常用符号。支持分段选词、拼音组合和删除。支持简拼、混拼、可选模糊音、常选词排序和相邻按键纠错。支持九宫格和中英文混输，尚无基于上下文的整句纠错 |
+| 输入 | 简体中文全拼、英文、数字和常用符号。支持分段选词、拼音组合和删除。支持简拼、混拼、可选模糊音、常选词排序和相邻按键纠错。支持九宫格、中英文混输、上下文选词和局部改词，未提供任意长句的语法纠错 |
 | 学习 | 中文和英文分别记住学习语言。支持中英双向和日语、韩语译文。内置 28 条多语境示范，并支持从实际输入和自填译文生成重点、遮词练习与复习卡。日语、韩语暂不支持直接键入 |
 | 自定义内容 | 主 App 和键盘支持主动请求 AI 翻译。离线中英词典含 36,027 个基础词条，另有部分多语种组合句型。任意整句翻译需要可用的模型 |
 | 端侧 AI | 主 App 与键盘在 iOS 26+ 可使用 Apple Foundation Models，按场合讲解语气。需要已就绪的 Apple 智能、受支持的设备与语言。不可用时显示说明和已有离线用法 |

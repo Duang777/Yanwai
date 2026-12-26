@@ -1,10 +1,42 @@
 import SwiftUI
 
 struct Setup: View {
-  @State private var simpleDraft = ""
-  @State private var mixedDraft = ""
-  private var draft: String { mixed ? mixedDraft : simpleDraft }
-  @State private var mixed = false
+  private enum Demo: String, CaseIterable {
+    case keypad = "九宫格"
+    case mixed = "混输"
+    case next = "联想"
+    var answer: String {
+      switch self {
+      case .keypad: "你好"
+      case .mixed: "我用 iPhone"
+      case .next: "我想去博物馆看展"
+      }
+    }
+    var title: String {
+      switch self {
+      case .keypad: "同一组数字可以有不同的读音。"
+      case .mixed: "保持中文模式，试试一句中英混排。"
+      case .next: "先打两个字，再点联想词把话说完。"
+      }
+    }
+    var prompt: String {
+      switch self {
+      case .keypad: "中文键盘右上角点九宫格图标，依次按 64426，选「你好」。点 26 键可切回全键盘。"
+      case .mixed: "全键盘连打 woyongiphone，九宫格按 969664 474663。点选「我用 iPhone」。"
+      case .next: "输入 woxiang 或 9694264，选「我想」。再依次点「去」「博物馆」「看展」。"
+      }
+    }
+    var tip: String {
+      switch self {
+      case .keypad: "输入 64，点左侧 ni 或 mi 切换同音键。"
+      case .mixed: "九宫格点「字母」可临时输入英文，点「中」返回。"
+      case .next: "输入长句时，还可以点「改词」单独改时间或地点。"
+      }
+    }
+  }
+  @State private var drafts = [Demo: String]()
+  @State private var demo = Demo.keypad
+  private var draft: String { drafts[demo] ?? "" }
   @State private var settings = false
   @FocusState private var focused: Bool
 
@@ -15,7 +47,7 @@ struct Setup: View {
           if focused {
             VStack(alignment: .leading, spacing: 8) {
               Text("试打一下").font(.largeTitle.bold())
-              Text(mixed ? "保持中文模式，试试一句中英混排。" : "同一组数字可以有不同的读音。").font(.subheadline)
+              Text(demo.title).font(.subheadline)
                 .foregroundStyle(Color.muted)
             }.padding(.top, 18)
           } else {
@@ -44,30 +76,26 @@ struct Setup: View {
             }.paperCard()
           }
           VStack(alignment: .leading, spacing: 13) {
-            let answer = mixed ? "我用 iPhone" : "你好"
             let passed =
               draft.replacingOccurrences(of: " ", with: "")
-              == answer.replacingOccurrences(of: " ", with: "")
-            Picker("键盘试打", selection: $mixed) {
-              Text("九宫格").tag(false)
-              Text("中英文混输").tag(true)
+              == demo.answer.replacingOccurrences(of: " ", with: "")
+            Picker("键盘试打", selection: $demo) {
+              ForEach(Demo.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)
-            Text(
-              mixed
-                ? "全键盘连打 woyongiphone，九宫格按 969664 474663。点选「我用 iPhone」。"
-                : "中文键盘右上角点九宫格图标，依次按 64426，选「你好」。点 26 键可切回全键盘。"
-            ).font(.subheadline)
+            Text(demo.prompt).font(.subheadline)
             HStack {
-              TextField("在这里试打", text: mixed ? $mixedDraft : $simpleDraft, axis: .vertical)
-                .lineLimit(1...3)
-                .focused($focused).autocorrectionDisabled()
+              TextField(
+                "在这里试打", text: Binding(get: { draft }, set: { drafts[demo] = $0 }), axis: .vertical
+              )
+              .lineLimit(1...3)
+              .focused($focused).autocorrectionDisabled()
               if passed {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                   .accessibilityLabel("试打成功")
               }
               if !draft.isEmpty {
                 Button {
-                  if mixed { mixedDraft = "" } else { simpleDraft = "" }
+                  drafts[demo] = ""
                   focused = true
                 } label: {
                   Image(systemName: "xmark.circle.fill").frame(width: 38, height: 40)
@@ -78,7 +106,7 @@ struct Setup: View {
           }.paperCard()
           if focused {
             Label(
-              mixed ? "九宫格点「字母」可临时输入英文，点「中」返回。" : "输入 64，点左侧 ni 或 mi 切换同音键。",
+              demo.tip,
               systemImage: "lightbulb"
             )
             .font(.subheadline).foregroundStyle(Color.muted)

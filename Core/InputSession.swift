@@ -48,6 +48,66 @@ final class InputSession {
     refreshChoices()
     revision += 1
   }
+  private let conversation: Conversation
+  @ObservationIgnored private var decoder = SentenceDecoder()
+  private(set) var sentence: SentencePath?
+  var predictionsEnabled: Bool {
+    didSet {
+      defaults.set(predictionsEnabled, forKey: "predictionsEnabled")
+      refreshChoices()
+      revision += 1
+    }
+  }
+  var personalSuggestions: Bool {
+    didSet {
+      defaults.set(personalSuggestions, forKey: "personalSuggestions")
+      revision += 1
+    }
+  }
+  var predictions: [String] {
+    guard !disabled, predictionsEnabled, pinyin.isEmpty else { return [] }
+    return conversation.next(recent, personal: personalSuggestions ? shortcuts : [])
+  }
+
+  func predict(_ value: String, at version: Int) {
+    guard version == revision, predictions.contains(value), matchesHost(recent) else { return }
+    let space =
+      recent.last.map(MixedInput.latin) == true && value.first.map(MixedInput.latin) == true
+    commit((space ? " " : "") + value, separating: true)
+  }
+
+  func alternatives(for part: SentencePart) -> [String] {
+    guard sentence?.parts.contains(part) == true else { return [] }
+    var words =
+      [part.text] + dictionary().direct(part.spelling, limit: 2) + conversation.related(part.text)
+    let key = part.spelling
+    let mask = String(pinyin.lowercased().dropFirst(part.id).prefix(key.count))
+    var readings = [key]
+    if containsDigits {
+      readings += (keypadIndex ?? .shared).words("p" + KeypadIndex.code(key)).filter {
+        NineKey.matches($0, mask: mask) && $0 != key
+      }
+    }
+    for spelling in readings.prefix(8) {
+      words += (conversation.readings[spelling] ?? []).map(\.text)
+      words += dictionary().direct(spelling, limit: 24)
+    }
+    var seen = Set<String>()
+    return words.filter { seen.insert($0).inserted }
+  }
+
+  func confirmSentence(_ parts: [SentencePart], at version: Int) {
+    guard revision == version, let original = sentence, parts.count == original.parts.count,
+      zip(original.parts, parts).allSatisfy({ old, new in
+        old.id == new.id && old.spelling == new.spelling
+          && (old.text == new.text || alternatives(for: old).contains(new.text))
+      })
+    else { return }
+    let value = parts.map(\.text).joined()
+    compose("")
+    commit(value, separating: true)
+  }
+
   private var memory: CandidateMemory
   private var suggestions = PinyinSuggestions()
   var choices: [Candidate] { suggestions.choices }
@@ -80,7 +140,7 @@ final class InputSession {
   func cancelComposition() { compose("") }
 
   func moveInComposition(by amount: Int) {
-    caret = max(0, min(pinyin.count, caret + max(-48, min(48, amount))))
+    caret = max(0, min(pinyin.count, caret + max(-Pinyin.maxInput, min(Pinyin.maxInput, amount))))
   }
   var compositionLabel: String {
     guard caret < pinyin.count else { return pinyin }
@@ -159,11 +219,15 @@ final class InputSession {
   }
 
   init(
-    defaults: UserDefaults = .standard, keypadIndex: KeypadIndex? = nil,
+    defaults: UserDefaults = .standard, conversation: Conversation = .shared,
+    keypadIndex: KeypadIndex? = nil,
     shortcutsDictionary: Pinyin? = nil,
     dictionary: @escaping () -> Pinyin = { .bundled }
   ) {
     self.defaults = defaults
+    self.conversation = conversation
+    predictionsEnabled = defaults.object(forKey: "predictionsEnabled") as? Bool ?? true
+    personalSuggestions = defaults.bool(forKey: "personalSuggestions")
     self.keypadIndex = keypadIndex
     nineKeys = defaults.bool(forKey: "nineKeys")
     mixedInput = defaults.object(forKey: "mixedInput") as? Bool ?? true
@@ -232,6 +296,7 @@ final class InputSession {
     }
     compose(String(pinyin.dropFirst(choice.consumed)))
     commit(choice.text, separating: true)
+    if !pinyin.isEmpty { refreshChoices() }
   }
 
   func typeInlineLetter(_ letter: String) {
@@ -298,11 +363,13 @@ final class InputSession {
   }
 
   private func refreshChoices() {
+    sentence = nil
     readings = []
     bestReading = ""
     spellings = [:]
     guard !pinyin.isEmpty else {
       suggestions = PinyinSuggestions()
+      decoder = SentenceDecoder()
       return
     }
     let lexicon = dictionary()
@@ -311,24 +378,32 @@ final class InputSession {
       rememberChoices && !disabled ? memory.preferred(for: reading, in: lexicon) : nil
     }
     let lower = pinyin.lowercased()
+    let context = !disabled && predictionsEnabled ? recent : ""
+    let paths = decoder.paths(
+      input: lower, context: context, model: conversation, dictionary: lexicon,
+      index: keypadIndex ?? .shared)
+    let long = pinyin.count > 48
+    let lookup = long ? String(lower.prefix(24)) : lower
     var keypad: NineKey?
     if containsDigits {
       let engine = NineKey(index: keypadIndex ?? .shared, dictionary: lexicon, shortcuts: shortcuts)
       keypad = engine
-      let result = engine.resolve(lower, filter: chosenReading, preferred: preferred)
+      let result = engine.resolve(lookup, filter: chosenReading, preferred: preferred)
       suggestions = result.suggestions
       readings = result.readings
       bestReading = result.bestReading
       spellings = result.spellings
     } else {
       suggestions = PinyinSuggestions(
-        input: lower, dictionary: lexicon, shortcuts: shortcuts, fuzzy: fuzzy,
-        preferred: preferred(lower))
+        input: lookup, dictionary: lexicon, shortcuts: shortcuts, fuzzy: fuzzy,
+        preferred: preferred(lookup))
     }
-    guard mixedInput, chosenReading == nil else { return }
-    suggestions.mergeLatin(
-      input: pinyin, keypad: keypad, dictionary: lexicon, spaced: mixedSpacing,
-      index: keypadIndex ?? .shared)
+    guard chosenReading == nil else { return }
+    if mixedInput && !long {
+      suggestions.mergeLatin(
+        input: pinyin, keypad: keypad, dictionary: lexicon, spaced: mixedSpacing,
+        index: keypadIndex ?? .shared)
+    }
     if englishOnly {
       suggestions.choices = choices.filter { hints[$0] == .english }
     }
@@ -336,6 +411,57 @@ final class InputSession {
       hint == .mixed || hint == .english
     {
       bestReading = first.text
+    }
+    guard !englishOnly, let path = paths.first, !pinyin.contains(where: \.isUppercase) else {
+      return
+    }
+    let first = choices.first
+    if path.consumed < lower.count {
+      if first?.consumed != lower.count && path.parts.count > 1 {
+        let partial = Candidate(text: path.text, consumed: path.consumed)
+        suggestions.choices.removeAll { $0.text == partial.text }
+        suggestions.choices.insert(partial, at: 0)
+        if containsDigits { bestReading = path.parts.map(\.spelling).joined(separator: " ") + " …" }
+      }
+      return
+    }
+    let hint = first.flatMap { hints[$0] }
+    let explicitMatch =
+      hint == .preferred || hint == .shortcut || hint == .english
+      || hint?.needsConfirmation == true && first?.consumed == lower.count
+    let wholeKey =
+      containsDigits
+      ? !(keypadIndex ?? .shared).words("p" + KeypadIndex.code(lower)).isEmpty
+      : lexicon.rowID(lower) != nil
+    if !long
+      && (explicitMatch || (wholeKey && context.isEmpty)
+        || (hint == .mixed && (containsDigits || path.parts.count < 4)))
+    {
+      return
+    }
+    if path.parts.count == 1 {
+      let last = conversation.previousWord(context)
+      guard !last.isEmpty, path.text != first?.text, wholeKey,
+        let word = conversation.readings[lower]?.first(where: { $0.text == path.text })
+          ?? conversation.digits[lower]?.first(where: { $0.text == path.text }),
+        conversation.transition(from: last, tag: conversation.classes[last] ?? "", to: word) > 0
+      else { return }
+    }
+    if path.parts.count > 1 && lower.count < 7 { return }
+    let choice = Candidate(text: path.text, consumed: path.consumed)
+    suggestions.choices.removeAll { $0.text == choice.text }
+    suggestions.choices.insert(choice, at: 0)
+    if path.parts.count > 1 {
+      sentence = path
+      suggestions.hints[choice] = .sentence
+      bestReading = path.parts.map(\.spelling).joined(separator: " ")
+      for other in paths.dropFirst().reversed() where other.parts.count > 1 {
+        let option = Candidate(text: other.text, consumed: other.consumed)
+        if !suggestions.choices.contains(option) {
+          suggestions.choices.insert(option, at: 1)
+          suggestions.hints[option] = .sentence
+        }
+      }
     }
   }
 

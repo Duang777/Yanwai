@@ -21,7 +21,10 @@ struct NineKeyTests {
     defer { defaults.removePersistentDomain(forName: name) }
     try body(
       InputSession(
-        defaults: defaults, keypadIndex: Self.table, shortcutsDictionary: Self.initials,
+        defaults: defaults,
+        conversation: Conversation(
+          tsv: String(decoding: Self.resource("Keyboard/Context.tsv"), as: UTF8.self)),
+        keypadIndex: Self.table, shortcutsDictionary: Self.initials,
         dictionary: { Self.lexicon }), defaults)
   }
 
@@ -191,9 +194,9 @@ struct NineKeyTests {
     session.type("。", composing: false)
     #expect(host.isEmpty && session.pinyin == "666666")
     session.clear()
-    session.type(String(repeating: "9", count: 48), composing: true)
+    session.type(String(repeating: "9", count: Pinyin.maxInput), composing: true)
     session.type("2", composing: true)
-    #expect(session.pinyin.count == 48)
+    #expect(session.pinyin.count == Pinyin.maxInput)
     session.cancelComposition()
     #expect(host.isEmpty)
   }

@@ -114,6 +114,17 @@ actor LearningEngine {
   func local(_ request: LearningRequest) -> [Lesson] {
     let text = request.text
     guard !text.isEmpty, text.count <= 300, request.target != request.source else { return [] }
+    if request.source == .zh, request.target == .en,
+      let fragment = [
+        "我想": "I want…", "我想去": "I want to go to…", "我在": "I’m at…",
+        "我已经": "I’ve already…", "我们明天": "Tomorrow, we…", "你现在": "Right now, you…",
+        "我需要": "I need…", "我正在": "I’m currently…", "能不能": "Could you…",
+        "明天上午": "tomorrow morning", "明天下午": "tomorrow afternoon", "今天晚上": "tonight",
+        "你现在有空吗": "Are you free now?", "明天上午九点": "at nine tomorrow morning",
+      ][text]
+    {
+      return make(request, translation: fragment, kind: .pattern)
+    }
     if let pattern = EverydaySentence.match(request) {
       return make(request, translation: pattern.sentence, kind: .pattern, preferred: pattern.focus)
     }
@@ -129,7 +140,8 @@ actor LearningEngine {
         var length = 1
         for end in (start + 2...min(chars.count, start + 6)).reversed() {
           let candidate = String(chars[start..<end])
-          guard !Self.skip.contains(candidate), let match = lexicon.lookup(candidate),
+          guard candidate != "我想", !Self.skip.contains(candidate),
+            let match = lexicon.lookup(candidate),
             valid(match, from: .zh)
           else {
             continue

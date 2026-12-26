@@ -1,7 +1,8 @@
 import SwiftUI
 
 private enum Panel {
-  case keys, languages, cards, note, style, ai, focus, tutor, tools, expanded, typingOptions
+  case keys, languages, cards, note, style, ai, focus, tutor, tools, expanded, typingOptions,
+    sentence
 }
 private struct Request: Equatable {
   let revision: Int
@@ -24,6 +25,7 @@ struct KeyboardView: View {
   @State private var lastShift = Date.distantPast
   @State private var cursorSteps = 0
   @State private var scrubbing = false
+  @State private var dismissedPredictions: Int?
   @State private var completions: [String] = []
   @State private var tutorInput: LearningRequest?
   @State private var savedFocus: String?
@@ -80,7 +82,9 @@ struct KeyboardView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      if panel == .typingOptions {
+      if panel == .sentence, let path = typing.sentence {
+        SentenceEditor(path: path, typing: typing, colors: colors) { panel = .keys }
+      } else if panel == .typingOptions {
         TypingOptions(typing: typing, colors: colors) { panel = .keys }
       } else if panel == .tools {
         QuickTools(
@@ -322,6 +326,8 @@ struct KeyboardView: View {
       Button {
         if panel == .note {
           panel = .keys
+        } else if typing.sentence != nil, panel == .keys {
+          panel = .sentence
         } else if shouldRecall {
           revealed = true
         } else if !disabled && lesson != nil {
@@ -342,6 +348,15 @@ struct KeyboardView: View {
               )
               .font(.subheadline.weight(.medium))
             }
+          } else if panel == .keys && typing.pinyin.count == Pinyin.maxInput {
+            Text("已到 160 键，先选词再继续").font(.subheadline.bold())
+          } else if panel == .keys, let sentence = typing.sentence,
+            typing.caret == typing.pinyin.count
+          {
+            Text(sentence.parts.map(\.spelling).joined(separator: " ")).font(
+              .subheadline.monospaced()
+            )
+            .lineLimit(2).truncationMode(.head)
           } else if typing.containsDigits
             && (lesson == nil || typing.chosenReading != nil || typing.caret != typing.pinyin.count)
           {
@@ -394,6 +409,15 @@ struct KeyboardView: View {
         } label: {
           Image(systemName: "highlighter").frame(width: 40, height: 44)
         }.accessibilityLabel("选重点")
+      }
+      if typing.sentence != nil && panel == .keys {
+        Button {
+          panel = .sentence
+        } label: {
+          Text("改词").font(.subheadline.bold()).frame(width: 52, height: 31)
+            .background(colors.accent, in: Capsule()).foregroundStyle(colors.inverse).frame(
+              height: 44)
+        }
       }
       if typing.pinyin.isEmpty && !wideTranslation {
         studyActions
@@ -497,6 +521,8 @@ struct KeyboardView: View {
         } label: {
           Text("揭晓").frame(minWidth: 50, minHeight: 41)
         }
+      } else if dismissedPredictions != typing.revision && !typing.predictions.isEmpty {
+        continuationBar
       } else if !completions.isEmpty && (lesson == nil || lesson?.personal?.kind == .word) {
         let version = typing.revision
         ScrollView(.horizontal, showsIndicators: false) {
@@ -577,6 +603,32 @@ struct KeyboardView: View {
     }.padding(.horizontal, 6).font(.system(size: 14)).frame(height: 41)
   }
 
+  private var continuationBar: some View {
+    let version = typing.revision
+    let words = typing.predictions
+    return HStack(spacing: 3) {
+      ScrollView(.horizontal, showsIndicators: false) {
+        HStack(spacing: 5) {
+          ForEach(words, id: \.self) { word in
+            Button {
+              typing.predict(word, at: version)
+            } label: {
+              Text(word).font(.system(size: 16, weight: .medium)).lineLimit(1)
+                .padding(.horizontal, 11).frame(minHeight: 31)
+                .background(colors.cap, in: RoundedRectangle(cornerRadius: 10)).frame(height: 41)
+            }.accessibilityLabel("联想输入" + word)
+          }
+        }
+      }.id(version)
+      Button {
+        dismissedPredictions = version
+      } label: {
+        Image(systemName: "xmark").font(.system(size: 13, weight: .medium)).frame(
+          width: 32, height: 41)
+      }.accessibilityLabel("收起联想")
+    }
+  }
+
   private var candidates: some View {
     HStack(spacing: 4) {
       Button {
@@ -601,8 +653,9 @@ struct KeyboardView: View {
               HStack(spacing: 5) {
                 Text(candidate.text).font(
                   .system(
-                    size: 18, weight: candidate == typing.choices.first ? .semibold : .regular))
-                if let hint = typing.hints[candidate],
+                    size: candidate.text.count > 12 ? 16 : 18,
+                    weight: candidate == typing.choices.first ? .semibold : .regular))
+                if let hint = typing.hints[candidate], hint != .sentence,
                   candidate == typing.choices.first || hint.needsConfirmation
                 {
                   Text(hint.title).font(.system(size: 12, weight: .medium)).opacity(0.78).lineLimit(

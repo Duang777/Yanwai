@@ -5,6 +5,7 @@ struct PinyinSuggestions {
     case shortcut
     case correction(String)
     case fuzzy(String)
+    case sentence
     case preferred
     case english, mixed, completion
     var title: String {
@@ -12,6 +13,7 @@ struct PinyinSuggestions {
       case .shortcut: "简拼"
       case .correction(let key): "纠错 · " + key
       case .fuzzy(let key): "模糊 · " + key
+      case .sentence: "整句"
       case .preferred: "常选"
       case .english: "英文"
       case .mixed: "混输"

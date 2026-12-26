@@ -6,7 +6,7 @@ struct Candidate: Hashable {
 }
 
 struct Pinyin {
-  static let maxInput = 48
+  static let maxInput = 160
   private let bytes: [UInt8]
   private let rows: [String: Range<Int>]
   private let longest: Int
