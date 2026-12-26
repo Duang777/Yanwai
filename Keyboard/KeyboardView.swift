@@ -32,6 +32,17 @@ struct KeyboardView: View {
   @State private var savedFocus: String?
   @State private var coachingDepth = CoachingDepth.standard
   @State private var directReview = false
+  @State private var glideTask: Task<Void, Never>?
+  @State private var glidePreview: GlidePreview?
+  private var glideChoices: [GlideChoice] { glidePreview?.choices ?? [] }
+  private var gliding: Bool { glideTask != nil || glidePreview?.revision == typing.revision }
+  private var glideHint: String {
+    if let first = glideChoices.first { return "滑行 · " + first.spelling }
+    return glideTask != nil ? "正在识别…" : "没认出这个词"
+  }
+  private var allowsGlide: Bool {
+    !nine && !symbols && panel == .keys && typing.canGlide && (source == .zh || source == .en)
+  }
   @State private var symbols = false
   @State private var inlineEnglish = false
   private var chinese: Bool { source == .zh && !inlineEnglish }
@@ -156,7 +167,13 @@ struct KeyboardView: View {
       } else {
         strip
         if panel == .keys {
-          toolbar
+          if gliding {
+            GlideBar(
+              choices: glideChoices, waiting: glideTask != nil, colors: colors, cancel: cancelGlide,
+              choose: acceptGlide)
+          } else {
+            toolbar
+          }
           if nine {
             NineKeyPad(
               typing: typing, wardrobe: wardrobe, symbols: { symbols = true },
@@ -167,7 +184,9 @@ struct KeyboardView: View {
               }
             ) { deleteKey }
           } else {
-            letters
+            GlideSurface(enabled: allowsGlide, accent: colors.accent, finish: matchGlide) {
+              letters
+            }
           }
         } else if panel == .note, confirmSave, let lesson {
           VStack(alignment: .leading, spacing: 10) {
@@ -242,10 +261,18 @@ struct KeyboardView: View {
             spaceKey
             if !symbols { punctuationKey(chinese ? "。" : ".") }
             key(
-              typing.pinyin.isEmpty ? field.returnTitle : typing.containsDigits ? "选词" : "原拼",
+              gliding
+                ? (glideChoices.isEmpty ? "取消" : "选词")
+                : typing.pinyin.isEmpty ? field.returnTitle : typing.containsDigits ? "选词" : "原拼",
               role: .action
             ) {
-              if typing.containsDigits { typing.space() } else { typing.confirmLiteral() }
+              if gliding {
+                acceptFirstGlide()
+              } else if typing.containsDigits {
+                typing.space()
+              } else {
+                typing.confirmLiteral()
+              }
               panel = .keys
             }.frame(width: 72)
           }.frame(height: 51)
@@ -261,7 +288,10 @@ struct KeyboardView: View {
         ? (KeyboardDesign.darkText(on: wardrobe.design.background) ? .light : .dark)
         : field.appearance ?? scheme
     )
+    .onChange(of: allowsGlide) { _, enabled in if !enabled { cancelGlide() } }
+    .onChange(of: inlineEnglish) { _, _ in cancelGlide() }
     .onDisappear {
+      cancelGlide()
       copiedID = nil
       repairs = []
       inlineEnglish = false
@@ -287,6 +317,7 @@ struct KeyboardView: View {
       }
     }
     .onChange(of: token) { _, _ in
+      cancelGlide()
       ai.cancel()
       speaker.stop()
       quiz = nil
@@ -297,7 +328,7 @@ struct KeyboardView: View {
       unavailable = false
       repairs = []
       completions = []
-      if panel != .tools { panel = .keys }
+      if panel != .tools && panel != .typingOptions { panel = .keys }
       revealed = false
       let known = typing.suggestions(from: source)
       let items = typing.pinyin.isEmpty ? store.includingSavedFocuses(known) : known
@@ -317,7 +348,7 @@ struct KeyboardView: View {
       repairs = results
     }
     .task(id: deleting) {
-      guard deleting else { return }
+      guard deleting, !gliding else { return }
       try? await Task.sleep(for: .milliseconds(450))
       while !Task.isCancelled && deleting {
         typing.backspace()
@@ -340,7 +371,13 @@ struct KeyboardView: View {
           .frame(height: 30).foregroundStyle(colors.inverse)
           .background(colors.accent, in: Capsule()).frame(height: 48)
       }.accessibilityLabel("学习语言，\(source.name)到\(target.name)")
-      if panel == .keys && !typing.wordSwitches.isEmpty && typing.caret == typing.pinyin.count {
+      if gliding {
+        Label(glideHint, systemImage: "scribble")
+          .font(.subheadline.weight(.medium)).lineLimit(1)
+          .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 12)
+      } else if panel == .keys && !typing.wordSwitches.isEmpty
+        && typing.caret == typing.pinyin.count
+      {
         ReadingSwitches(typing: typing, colors: colors)
       } else {
         Button {
@@ -442,7 +479,7 @@ struct KeyboardView: View {
               height: 44)
         }
       }
-      if typing.pinyin.isEmpty && !wideTranslation {
+      if !gliding && typing.pinyin.isEmpty && !wideTranslation {
         studyActions
       }
       if panel == .keys && chinese && !symbols && !typing.nineKeys {
@@ -791,9 +828,9 @@ struct KeyboardView: View {
   }
 
   private var spaceKey: some View {
-    let title = chinese ? "空格" : "space"
+    let title = gliding ? (glideChoices.isEmpty ? "返回" : "选首词") : chinese ? "空格" : "space"
     return Button {
-      typing.space()
+      if gliding { acceptFirstGlide() } else { typing.space() }
       panel = .keys
     } label: {
       Text(scrubbing ? "←  光标  →" : title).lineLimit(1).minimumScaleFactor(0.65)
@@ -821,9 +858,49 @@ struct KeyboardView: View {
   }
 
   private var deleteKey: some View {
-    key("", system: "delete.left", label: "删除") { typing.backspace() }
-      .simultaneousGesture(
-        DragGesture(minimumDistance: 0).updating($deleting) { _, pressed, _ in pressed = true })
+    key("", system: "delete.left", label: "删除") {
+      if gliding { cancelGlide() } else { typing.backspace() }
+    }
+    .simultaneousGesture(
+      DragGesture(minimumDistance: 0).updating($deleting) { _, pressed, _ in pressed = true })
+  }
+
+  private func cancelGlide() {
+    glideTask?.cancel()
+    glideTask = nil
+    glidePreview = nil
+  }
+
+  private func matchGlide(_ points: [CGPoint], width: CGFloat) {
+    guard allowsGlide else { return }
+    cancelGlide()
+    let id = token
+    let language: GlideLanguage = chinese ? .pinyin : .english
+    let terms = typing.personalDictionary.entries
+    glideTask = Task {
+      let options = await GlideWorker.shared.choices(
+        for: points, width: width, language: language, personal: terms)
+      guard !Task.isCancelled else { return }
+      glideTask = nil
+      guard token == id, allowsGlide else { return }
+      let choices = options.map { choice in
+        guard language == .english && shift else { return choice }
+        let text = capsLock ? choice.text.uppercased() : choice.text.capitalized
+        return GlideChoice(text: text, spelling: choice.spelling)
+      }
+      glidePreview = GlidePreview(revision: id.revision, choices: choices)
+    }
+  }
+
+  private func acceptFirstGlide() {
+    if let choice = glideChoices.first { acceptGlide(choice) } else { cancelGlide() }
+  }
+
+  private func acceptGlide(_ choice: GlideChoice) {
+    guard allowsGlide, let preview = glidePreview else { return }
+    cancelGlide()
+    typing.commitGlide(choice, from: preview)
+    shift = capsLock
   }
 
   private var letters: some View {
@@ -833,7 +910,7 @@ struct KeyboardView: View {
         "1234567890", chinese ? "，。！？；：、（）" : "-/:;()$@\"",
         chinese ? "《》“”'…." : ".,?!'#&",
       ]
-      : ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+      : GlideLayout.rows
     return VStack(spacing: 0) {
       ForEach(0..<3) { i in
         HStack(spacing: 0) {
@@ -843,6 +920,7 @@ struct KeyboardView: View {
               system: symbols ? "abc" : capsLock ? "capslock.fill" : shift ? "shift.fill" : "shift",
               label: symbols ? "字母" : capsLock ? "取消大写锁定" : "大写"
             ) {
+              cancelGlide()
               if symbols {
                 symbols = false
               } else if capsLock {
@@ -913,14 +991,14 @@ struct KeyboardView: View {
             if unavailable {
               Text("在言外的 AI 设置中配置整句翻译。").font(.caption)
             }
-            if source == .zh {
+            if source == .zh || source == .en {
               Button {
                 panel = .typingOptions
               } label: {
                 HStack {
-                  Label("拼音偏好", systemImage: "keyboard")
+                  Label("输入偏好", systemImage: "keyboard")
                   Spacer()
-                  Text("九宫格 · 混输 · 常选词").font(.caption)
+                  Text("滑行 · 联想 · 九宫格").font(.caption)
                   Image(systemName: "chevron.right").font(.caption)
                 }.padding(.horizontal, 6).frame(minHeight: 38).contentShape(Rectangle())
               }.font(.subheadline.weight(.semibold))

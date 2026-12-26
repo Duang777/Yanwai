@@ -350,4 +350,146 @@ struct ConversationTests {
       #expect(typing.localRequest(at: typing.revision, from: .zh, to: .en) == nil)
     }
   }
+
+  @Test func durationAndTravelHaveCompleteCandidates() throws {
+    try session { typing, _ in
+      for (text, target) in [
+        ("nengbunengwanbangexiaoshi", "能不能晚半个小时"),
+        ("woxiangmaiyizhangqushanghaidehuochepiao", "我想买一张去上海的火车票"),
+        ("mingtianhuiyishijiandinghaolema", "明天会议时间定好了吗"),
+      ] {
+        for input in [text, KeypadIndex.code(text)] {
+          typing.clear()
+          typing.type(input, composing: true)
+          #expect(typing.choices.first == Candidate(text: target, consumed: input.count))
+        }
+      }
+    }
+  }
+
+  @Test func onlyExplicitLocalPairsChangeLaterPredictions() throws {
+    try session { typing, defaults in
+      typing.matchesHost = { _ in true }
+      @MainActor func begin() {
+        typing.clear()
+        typing.type("我想去", composing: false)
+      }
+      begin()
+      typing.predict("博物馆", at: typing.revision)
+      #expect(typing.preferredPairCount == 0)
+      typing.rememberPairs = true
+      for _ in 0..<2 {
+        begin()
+        #expect(typing.predictions.first == "公园")
+        typing.predict("博物馆", at: typing.revision)
+      }
+      begin()
+      #expect(typing.predictions.first == "博物馆")
+      #expect(typing.predictionDraft()?.options.first?.text == "博物馆")
+      let stored = try #require(defaults.data(forKey: PredictionMemory.key))
+      #expect(!String(decoding: stored, as: UTF8.self).contains("博物馆"))
+      let restored = InputSession(defaults: defaults, conversation: Self.context)
+      restored.type("我想去", composing: false)
+      #expect(restored.predictions.first == "博物馆")
+      restored.clear()
+      restored.type("去", composing: false)
+      #expect(restored.predictions.first == "公园")
+      typing.rememberPairs = false
+      #expect(typing.predictions.first == "公园")
+      #expect(defaults.data(forKey: PredictionMemory.key) == nil)
+    }
+  }
+
+  @Test func neverLearnFromStaleOrPrivateContexts() throws {
+    try session { typing, defaults in
+      typing.rememberPairs = true
+      typing.type("我想去", composing: false)
+      typing.predict("博物馆", at: typing.revision)
+      typing.matchesHost = { _ in true }
+      typing.predict("博物馆", at: typing.revision - 1)
+      typing.predict("私人地点", at: typing.revision)
+      typing.clear()
+      typing.type("周一我想去", composing: false)
+      typing.predict("博物馆", at: typing.revision)
+      typing.clear(restricted: true)
+      typing.type("我想去", composing: false)
+      typing.predict("博物馆", at: typing.revision)
+      #expect(defaults.data(forKey: PredictionMemory.key) == nil)
+      #expect(typing.preferredPairCount == 0)
+    }
+  }
+
+  @Test func glideShapesHandleImprecisionAndRepeatedLetters() {
+    for language in [GlideLanguage.pinyin, .english] {
+      let matcher = GlideMatcher(
+        language: language, dictionary: Self.dictionary, index: Self.index, model: Self.context)
+      let items =
+        language == .english
+        ? [("hello", "hello"), ("coffee", "coffee"), ("tomorrow", "tomorrow")]
+        : [("nihao", "你好"), ("mingtian", "明天"), ("zaijian", "再见")]
+      for width in [320.0, 396, 428] {
+        let layout = GlideLayout(width: width)
+        for (key, text) in items {
+          let shape = layout.path(key)
+          let noisy = shape.enumerated().map { i, p in
+            CGPoint(x: p.x + (i.isMultiple(of: 2) ? 0.13 : -0.08), y: p.y + 0.1)
+          }
+          for path in [shape, noisy] {
+            let choices = matcher.choices(for: path, width: width)
+            #expect(choices.first?.text == text, "\(width) \(key) \(choices)")
+            #expect(Set(choices.map(\.text)).count == choices.count)
+          }
+        }
+      }
+    }
+  }
+
+  @Test func privateTermsAndInvalidGlides() {
+    let matcher = GlideMatcher(
+      language: .pinyin, dictionary: Self.dictionary, index: Self.index, model: Self.context)
+    let layout = GlideLayout(width: 396)
+    let term = PersonalTerm(text: "星河书屋", spelling: "xingheshuwu", shortcut: "xhsw", kind: .place)
+    #expect(
+      matcher.choices(for: layout.path(term.spelling), width: 396, personal: [term]).first?.text
+        == term.text)
+    for path in [
+      [], layout.path("aaa"), layout.path("qw"), Array(repeating: CGPoint.zero, count: 257),
+      [CGPoint.zero, CGPoint(x: CGFloat.nan, y: 0)],
+    ] {
+      #expect(matcher.choices(for: path, width: 396).isEmpty)
+    }
+  }
+
+  @Test func glidesOnlyCommitToTheCurrentSession() throws {
+    try session { typing, defaults in
+      var host = ""
+      typing.insert = { host += $0 }
+      let item = GlideChoice(text: "hello", spelling: "hello")
+      let revision = typing.revision
+      typing.clear()
+      typing.commitGlide(item, from: .init(revision: revision, choices: [item]))
+      typing.type("ni", composing: true)
+      typing.commitGlide(item, from: .init(revision: typing.revision, choices: [item]))
+      typing.clear(restricted: true)
+      typing.commitGlide(item, from: .init(revision: typing.revision, choices: [item]))
+      typing.clear(restricted: false)
+      typing.paused = true
+      typing.commitGlide(item, from: .init(revision: typing.revision, choices: [item]))
+      typing.paused = false
+      typing.glideEnabled = false
+      #expect(!InputSession(defaults: defaults).canGlide)
+      typing.commitGlide(item, from: .init(revision: typing.revision, choices: [item]))
+      #expect(host.isEmpty)
+      typing.glideEnabled = true
+      typing.commitGlide(item, from: .init(revision: typing.revision, choices: []))
+      #expect(host.isEmpty)
+      for choice in [
+        item, GlideChoice(text: "world", spelling: "world"),
+        GlideChoice(text: "你好", spelling: "nihao"),
+      ] {
+        typing.commitGlide(choice, from: .init(revision: typing.revision, choices: [choice]))
+      }
+      #expect(host == "hello world 你好")
+    }
+  }
 }

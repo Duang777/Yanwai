@@ -17,8 +17,8 @@ city go,work,see,who,at,near,arrive,weather,link,place,verb,meet,end 北京 上�
 go place,city,who,do,see,meal,work,verb,arrive,meet,near,where,travel,ask,link,here,end,book,send,prep 去 来 回 到 过去 出去 带我去 出来 回去 回来 过来 一起去 先去 再去 赶去 送到 开车去 坐地铁去
 travel end,around,link,who,go,meal,see,verb 旅游 旅行 出差/chuchai 散步 爬山 逛街 跑步 打球 运动 逛逛 骑车 看展 玩 玩儿 游泳 度假 买菜 接你 接我 接孩子 走走 约会
 want go,verb,meal,see,ask,prep,travel,book,who,at,have,day,period,work,send,together,need,do,neg 想 想要 想去 想和 想跟 打算 准备 计划 希望 决定 想不想 要不要 想请 想问 想知道 想吃 想喝 想买
-need go,have,work,at,verb,do,ask,who,send,meet,see,remember,book,neg,together,prep,meal,travel,arrive 要 需要 得/dei 还要 可能会 可能要 一定要 必须 应该 不用 不要 要先
-can go,verb,send,person,who,work,have,meet,ask,do,arrive,meal,together,prep,at,see,wait,end,again,book,remember 能 可以 能不能 可不可以 能否 会 可以吗 可以帮 能帮 有没有空 方便 方便的话 是否可以 能够 可能 有空
+need duration,go,have,work,at,verb,do,ask,who,send,meet,see,remember,book,neg,together,prep,meal,travel,arrive 要 需要 得/dei 还要 可能会 可能要 一定要 必须 应该 不用 不要 要先
+can state,period,go,verb,send,person,who,work,have,meet,ask,do,arrive,meal,together,prep,at,see,wait,end,again,book,remember 能 可以 能不能 可不可以 能否 会 可以吗 可以帮 能帮 有没有空 方便 方便的话 是否可以 能够 可能 有空
 have object,quantity,period,when,ask,who,state,person,work,where,meal,end,what,neg,thing 有 没有 还有 有没有 有点 有一点 有个 正在用
 link end,who,period,day,where,have,go,work,meal,ask,together,now,need,can,again,soon,verb,prep,how,meet,adverb 了 啦 的话 所以 因为 的时候 后 以后 之后 完 但是 不过 那 那就 的 过
 prep who,person,place,object,thing,quantity,together,period,verb,city 跟 和 给 对 为 把 把这个 把那个 帮 替 让 叫 等 陪 向 请 问 用 关于
@@ -29,28 +29,28 @@ meal food,quantity,what,where,link,around,end,go,who,how,verb,together 吃 喝 �
 food end,link,around,who,meal,go,how,verb,together 晚饭 午饭 早饭 早餐 午餐 晚餐 夜宵 火锅 烧烤 咖啡 奶茶 水 面条 米饭 饭 菜 东西 水果 啤酒 牛奶 茶 汉堡 披萨 好吃的
 quantity object,food,person,place,thing,work,meet,verb,device 这个 那个 一下 一个 一点 一点儿 一些 一份 一张 一杯 一家 一次 两个 几个 两张 一件 一条 一种 这份 这次 这些 那些 这件 那件 一会儿/yihuer 一会儿/yihuier 一会 多少
 book quantity,place,object,food,thing,device,person,end 订 预订 订了 订个 买 定 预约 找 叫个 帮我订 订一张 买个
-object send,verb,link,who,work,end,aux,how,need,can,have,meet,around,again,object,device 会议 链接 文件 邮件 照片 视频 消息 信息 资料 报告 方案 设计 项目 计划 地址/dizhi 定位 电话 邮箱 网址 收件箱 短信 通知 演示稿 附件 清单 笔记 记录 文件夹 名片 简历 快递单 订单 机票 车票 房间 酒店房间 时间 地点/didian 数据 表格 文档 内容 合同 版本 需求 电影 电影票 语言 英语 英文 中文 日语 韩语 课 钱 书 票 代码 系统 软件 程序 任务 进度 情况 结果 会议链接 开会时间 资料包
+object send,verb,link,who,work,end,aux,how,need,can,have,meet,around,again,object,device 会议 链接 文件 邮件 照片 视频 消息 信息 资料 报告 方案 设计 项目 计划 地址/dizhi 定位 电话 邮箱 网址 收件箱 短信 通知 演示稿 附件 清单 笔记 记录 文件夹 名片 简历 快递单 订单 火车票 高铁票 动车票 汽车票 往返票 船票 机票 车票 房间 酒店房间 时间 地点/didian 数据 表格 文档 内容 合同 版本 需求 电影 电影票 语言 英语 英文 中文 日语 韩语 课 钱 书 票 代码 系统 软件 程序 任务 进度 情况 结果 会议链接 开会时间 资料包
 thing link,end,how,who,need,can,verb,have,adverb,aux,again,soon 事情 问题 事 办法 意思 困难 关系 消息 好消息 事儿 活动 想法 机会 原因
 device verb,aux,link,object,send,end,adverb,need,have 手机 电脑 耳机 充电器 电源 钥匙 快递 外卖 雨伞 伞 衣服 行李 包 身份证 护照 公交车 高铁 飞机 出租车
-verb quantity,who,object,device,thing,link,around,go,prep,person,end,again,food,where,what,work,see,meet,send,place,travel,how,neg 带 拿 开 关 放 取 送 看看 试试 查 查收 带上 带伞 拿一下 取一下 注意 带着 穿 交 提交 安装 更新 完成 处理 修复 解决 改到 改成 推迟 提前 取消 延期 改一下 修改 使用 下载 测试 做好 整理 准备好 看完 做完 弄好 找到 告诉 知道 确定 收到 收到啦 收到了 收到过 听说 打开 关掉 关门 开窗 窗 关窗 帮忙 看一下 照顾 小心 写 写完 看过 说 说一下 聊 学 学会 换 了解 了解一下 走 找找 试一下 想想 赶紧 买好 等一下 稍等一下 稍等 放心 解释 记住 学好 返回 按时 到达 参加 选择
+verb duration,quantity,who,object,device,thing,link,around,go,prep,person,end,again,food,where,what,work,see,meet,send,place,travel,how,neg 带 拿 开 关 放 取 送 看看 试试 查 查收 带上 带伞 拿一下 取一下 注意 带着 穿 交 提交 安装 更新 完成 处理 修复 解决 改到 改成 推迟 提前 取消 延期 改一下 修改 使用 下载 测试 做好 整理 准备好 看完 做完 弄好 找到 告诉 知道 确定 收到 收到啦 收到了 收到过 听说 打开 关掉 关门 开窗 窗 关窗 帮忙 看一下 照顾 小心 写 写完 看过 说 说一下 聊 学 学会 换 了解 了解一下 走 找找 试一下 想想 赶紧 买好 等一下 稍等一下 稍等 放心 解释 记住 学好 返回 按时 到达 参加 选择 定好 定下来 约好 订好 订到 订票 改签 退票 延迟 延后 延误 等待
 do what,thing,object,food,link,around,work,who,quantity,end 做 干 弄 办 直接做
 see object,who,person,quantity,thing,link,end,what,how,travel,place 看 看看 看到 看下 听 听听 看一看 见到
 send who,person,object,quantity,end,link,prep,thing,around,what 发到 寄到 发给您 发给大家 发送到 发送 发 发给 发给我 发给你 发个 发一份 回复 回个 传给 分享 打电话 打个电话 回电话 回消息 留言 联系 联系一下 通知 转发 告诉 确认一下 沟通一下 说一声
 ask who,person,what,when,where,object,thing,how,go,verb,can,prep,state,end,see,need,do 请问 问一下 麻烦 麻烦你 麻烦您 请 请你 请帮我 帮我 帮忙 请稍等
-wait who,person,quantity,link,around,end,verb,go,meet,prep 等 等等 等一下 等会 等会儿/denghuier 等一会儿 等你 等我 等着 等到 稍等一下
-again prep,send,go,verb,see,work,ask,meet,who,do,together,day,meal 再 再次 再来 重新 回头 改天
+wait duration,who,person,quantity,link,around,end,verb,go,meet,prep 等 等等 等一下 等会 等会儿/denghuier 等一会儿 等你 等我 等着 等到 稍等一下
+again end,prep,send,go,verb,see,work,ask,meet,who,do,together,day,meal 再 再次 再来 重新 回头 改天
 already at,go,verb,work,send,arrive,meal,see,book,prep,need,neg,link,have,doing,state 已经 都已经 刚刚 刚 终于 早就 还没 还没有
 soon go,arrive,send,prep,meet,work,verb,who,again,can,at 马上 就 快 快要 马上就 立刻 一会儿/yihuer 一会儿/yihuier 稍后 一会 等下 等会儿/denghuier 晚点 过会儿 很快 先 现在就
-arrive end,link,place,near,city,around,who,when,meet,soon,send,prep 晚到 迟到 早到 赶不上 来不及 到了 到家 到家了 快到了 在路上 在路上了 回到 回家 到公司 到哪 到哪里 到达 出发了
+arrive duration,end,link,place,near,city,around,who,when,meet,soon,send,prep 晚到 迟到 早到 赶不上 来不及 到了 到家 到家了 快到了 在路上 在路上了 回到 回家 到公司 到哪 到哪里 到达 出发了
 meet end,link,around,at,day,period,clock,go,who,place,can 见 见面 碰面 集合 聊聊 见个面 再见 见到 到时见 见个面
 remember verb,go,send,prep,work,meal,see,need,who,around 记得 记得要 别忘了 不要忘了 别忘记 记住 一定记得
 neg verb,go,work,can,need,have,at,want,see,link,end,meet,ask,do,state,prep,meal,send 不 没 别 不太 不会 不能 不去 不想 不好 没法 不知道 不是 不用 还不 还没 没有
 adverb state,verb,go,send,need,can,work,have,neg,meal,at,ask,meet,end,together,prep,like,soon 很 太 比较 特别 非常 挺 也 都 还是 真 真是 好像 真的 更 可能 还 一定 一直 刚好 就 先 能不能 怎么还 才 要不 应该
-state end,link,who,neg,thing,go,verb,can,meet,adverb,how 好 好的 对 没问题 行/xing 可以 好看 不错 好吃 忙 累 晚 早 快 开心 高兴 漂亮 冷 热 棒 远 近 方便 合适 难 重要 很好 谢谢你 太好了 好了 好多了 不好意思 抱歉 对不起
+state duration,end,link,who,neg,thing,go,verb,can,meet,adverb,how 好 好的 对 没问题 行/xing 可以 好看 不错 好吃 忙 累 晚 早 快 开心 高兴 漂亮 冷 热 棒 远 近 方便 合适 难 重要 很好 谢谢你 太好了 好了 好多了 不好意思 抱歉 对不起
 how end,link,verb,work,who,go,do,need,adverb,can,state,have 怎么 怎么样 为什么 怎么办 好不好 行不行 如何 多久 多少钱
 what object,thing,person,food,place,end,link,who,work,verb,how 什么 谁 哪个 怎么 哪些 这是什么 有什么
 condition day,period,who,weather,go,at,can,work,have,need,now,neg,verb 如果 要是 万一 假如 等到 因为
-weather state,adverb,link,who,need,can,neg,remember,how,end 天气 下雨 下雪 晴天 雨 雨停了 天气预报 下雨了 降温
+weather soon,state,adverb,link,who,need,can,neg,remember,how,end 天气 下雨 下雪 晴天 雨 雨停了 天气预报 下雨了 降温
 aux object,person,who,thing,what,day,weather,period,clock,food,device,place,travel,state,verb,link,end,neg 是 的 地 得/de 这 那 还有 就是 是不是 都是
 like who,person,go,food,verb,work,see,travel,meal,object,device,end,link 喜欢 爱 想念 想你 爱你
 thanks who,person,end,link,verb,prep,quantity 谢谢 感谢 谢谢你 辛苦 辛苦了 不客气 你好 大家好 早上好 晚安 祝 恭喜 生日快乐
@@ -58,3 +58,4 @@ end who,day,now 吗 吧 呢 啊 了 哈 哦 呀 嘛 啦 好吗 可以吗 好不�
 
 season compare,weather,adverb,state,link,who,go,neg,prep 春天 夏天 秋天 冬天 去年 上个月 下个月 上周
 compare day,season,who,thing,quantity,place,person 比 没有那么 更加
+duration end,around,link,who,go,at,work,can,arrive,meet,again,soon 半小时 半个小时 一小时 一个小时 两小时 两个小时 三小时 三个小时 一刻钟 一分钟 两分钟 三分钟 五分钟 十分钟 十五分钟 二十分钟 三十分钟 四十分钟 四十五分钟 五十分钟 几分钟 几个小时 一整天 半天

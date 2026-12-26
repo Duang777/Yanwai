@@ -8,7 +8,7 @@ struct TypingOptions: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 7) {
       HStack {
-        Label("拼音偏好", systemImage: "keyboard").font(.headline)
+        Label("输入偏好", systemImage: "keyboard").font(.headline)
         Spacer()
         Button("完成", action: close).frame(width: 55, height: 40)
           .background(colors.accent, in: Capsule()).foregroundStyle(colors.inverse)
@@ -19,9 +19,15 @@ struct TypingOptions: View {
             Text("26 键全拼").tag(false)
             Text("九宫格").tag(true)
           }.pickerStyle(.segmented)
+          row("26 键滑行输入", "连滑拼音或英文，松手预览，点候选或按空格确认。", $typing.glideEnabled)
           row("长句纠错", "停顿时检查一处漏键、多键、按反或邻键错误。", $typing.repairEnabled)
           row("智能联想", "按本次输入给出后续词句，点选才写入。", $typing.predictionsEnabled)
           if typing.predictionsEnabled {
+            row("常用搭配优先", "同一开头点选两次相同联想词后优先显示。只在本机记词表位置和次数，关闭即清除。", $typing.rememberPairs)
+            if typing.rememberPairs {
+              Button("清除搭配偏好（\(typing.preferredPairCount)）") { typing.resetPairs() }
+                .frame(minHeight: 40).disabled(typing.preferredPairCount == 0)
+            }
             row("联想常用语", "输入开头时提示已保存的常用语，仅在本机使用。", $typing.personalSuggestions)
           }
           row("中英文混输", "输入 woyongiphone 可选「我用 iPhone」。", $typing.mixedInput)

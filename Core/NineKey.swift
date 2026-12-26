@@ -30,6 +30,16 @@ struct KeypadIndex {
       }, as: UTF8.self)
   }
 
+  func forEachEnglishWord(_ body: (String) -> Void) {
+    for (start, end) in zip(offsets, offsets.dropFirst()) where bytes[start] == 101 {
+      let row = bytes[start..<end]
+      guard let split = row.firstIndex(of: 9) else { continue }
+      for term in row[(split + 1)...].prefix(while: { $0 != 10 }).split(separator: 32) {
+        body(String(decoding: term, as: UTF8.self))
+      }
+    }
+  }
+
   func words(_ key: String) -> [String] {
     let needle = Array((key + "\t").utf8)
     var low = 0

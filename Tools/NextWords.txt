@@ -242,3 +242,14 @@ are_you free ready available
 are_you_free tomorrow this_afternoon tonight
 good_morning everyone how_are_you
 see_you_tomorrow morning afternoon at_the_office
+推迟 到 半小时 十分钟 一天
+提前 到 半小时 十分钟 出发
+晚到 一会儿 十分钟 半小时
+晚一点 到 出发 再说 可以吗
+半个小时 后 左右 以后
+半小时 后 左右 以后
+十分钟 后 左右 就到
+时间 定好 确定 方便 吗
+火车票 订好了吗 买好了 改签
+高铁票 买好了吗 订好了 改签
+改天 再约 吧 一起吃饭

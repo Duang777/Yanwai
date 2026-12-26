@@ -15,9 +15,14 @@ struct PredictionDraft {
   private let model: Conversation
   private let personal: [String]
   private let separate: Bool
+  private let memory: PredictionMemory?
   private(set) var steps: [Option] = []
 
-  init(revision: Int, original: String, model: Conversation, personal: [String], separate: Bool) {
+  init(
+    revision: Int, original: String, model: Conversation, personal: [String], separate: Bool,
+    memory: PredictionMemory? = nil
+  ) {
+    self.memory = memory
     self.revision = revision
     self.original = original
     self.model = model
@@ -41,15 +46,15 @@ struct PredictionDraft {
     let prefix = context
     var short = [Option]()
     var long = [Option]()
-    let standard = model.next(prefix, personal: [])
-    for word in model.next(prefix, personal: personal) {
+    let standard = model.next(prefix, personal: [], memory: memory)
+    for word in model.next(prefix, personal: personal, memory: memory) {
       let first = addition(word, after: prefix)
       short.append(Option(words: [word], text: first))
       guard used + 2 <= Self.limit, first.count <= 12 else { continue }
       let after = prefix + first
       // Extend only curated links. Never generate speculative continuations of private snippets.
       guard standard.contains(word) else { continue }
-      if let next = model.next(after, personal: []).first {
+      if let next = model.next(after, personal: [], memory: memory).first {
         let pair = first + addition(next, after: after)
         if pair.count <= 28 {
           long.append(Option(words: [word, next], text: pair))

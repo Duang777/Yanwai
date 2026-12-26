@@ -22,7 +22,7 @@ import Foundation
         defaults: domain, conversation: context, keypadIndex: number, shortcutsDictionary: short,
         dictionary: { full })
     #endif
-    let evaluation = file.hasSuffix("EverydaySamples.tsv") ? corpus : Array(corpus.suffix(20))
+    let evaluation = file.hasSuffix("SentenceSamples.tsv") ? Array(corpus.suffix(20)) : corpus
     for keypad in [false, true] {
       var hits = 0
       var topThree = 0

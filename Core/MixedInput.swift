@@ -2,7 +2,7 @@ import Foundation
 
 /// Candidate generation is entirely local. Only a chosen candidate is committed.
 enum MixedInput {
-  private static let vocabulary = """
+  static let vocabulary = """
     iPhone iPad iOS Mac MacBook AirPods Apple Watch Pro Max Android Windows Linux GitHub ChatGPT OpenAI
     SwiftUI Swift Python JavaScript Java TypeScript React Xcode Figma Excel Word PowerPoint Keynote Notion
     WeChat Zoom Slack Teams Outlook Google Chrome Safari Gmail FaceTime Instagram YouTube TikTok Netflix

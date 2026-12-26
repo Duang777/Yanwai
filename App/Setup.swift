@@ -3,11 +3,13 @@ import SwiftUI
 struct Setup: View {
   private enum Demo: String, CaseIterable {
     case keypad = "九宫格"
+    case glide = "滑行"
     case mixed = "混输"
     case next = "联想"
     var answer: String {
       switch self {
       case .keypad: "你好"
+      case .glide: "你好"
       case .mixed: "我用 iPhone"
       case .next: "我想去博物馆看展"
       }
@@ -15,6 +17,7 @@ struct Setup: View {
     var title: String {
       switch self {
       case .keypad: "同一组数字可以有不同的读音。"
+      case .glide: "手指不抬起，沿着拼音滑一遍。"
       case .mixed: "保持中文模式，试试一句中英混排。"
       case .next: "先打两个字，再点联想词把话说完。"
       }
@@ -22,6 +25,7 @@ struct Setup: View {
     var prompt: String {
       switch self {
       case .keypad: "中文键盘右上角点九宫格图标，依次按 64426，选「你好」。点 26 键可切回全键盘。"
+      case .glide: "切到中文 26 键，从 n 连滑经过 i、h、a，在 o 松手，点选「你好」。"
       case .mixed: "全键盘连打 woyongiphone，九宫格按 969664 474663。点选「我用 iPhone」。"
       case .next: "输入 woxiang 或 9694264，选「我想」。再依次点「去」「博物馆」「看展」。"
       }
@@ -29,6 +33,7 @@ struct Setup: View {
     var tip: String {
       switch self {
       case .keypad: "输入 64，点左侧 ni 或 mi 切换同音键。"
+      case .glide: "英文模式试试 hello。松手后按空格确认，按删除取消。"
       case .mixed: "九宫格点「字母」可临时输入英文，点「中」返回。"
       case .next: "点「接龙」能预览和撤回联想词，确认后再追加到原文。"
       }

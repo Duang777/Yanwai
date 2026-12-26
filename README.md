@@ -2,11 +2,15 @@
 
 输入自己想说的话，挑出一个词，听它怎么读，再试着把它放回句子。可直接在 iPhone 的第三方键盘中使用，学习和答题不会替换正在编辑的原文。
 
-**0.13.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
+**0.14.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
 
-<img src="docs/screens/v13/editfull.png" width="30%" alt="编辑个人词条的全拼与短码"> <img src="docs/screens/v13/personal.png" width="30%" alt="九宫格长句中使用个人地名"> <img src="docs/screens/v13/repair.png" width="30%" alt="明天少敲了一个字母，纠错面板保留原拼对照">
+<img src="docs/screens/v14/glide.png" width="30%" alt="滑出 nihao，松手预览候选"> <img src="docs/screens/v14/learn.png" width="30%" alt="选中你好后看到英语和音标"> <img src="docs/screens/v14/after.png" width="30%" alt="九宫格整句输入能不能晚半个小时">
 
-iPhone 17 Pro 模拟器（iOS 26.5）主 App 和「信息」搜索框实测。没有开启完全访问，没有发送消息。
+iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启完全访问，没有发送消息。
+
+[英文滑行](docs/screens/v14/english.png) · [中文读音](docs/screens/v14/englishLearn.png) · [联想初始顺序](docs/screens/v14/wo.png) · [点选两次后](docs/screens/v14/pair.png) · [九宫格旧版对照](docs/screens/v14/before.png)
+
+[个人词条](docs/screens/v13/editfull.png) · [地名组句](docs/screens/v13/personal.png) · [错拼对照](docs/screens/v13/repair.png)
 
 [全键盘短码](docs/screens/v13/short.png) · [九宫格短码](docs/screens/v13/num.png) · [键盘添加词条](docs/screens/v13/addquick.png) · [九宫格纠错](docs/screens/v13/fixedchoices.png)
 
@@ -16,7 +20,7 @@ iPhone 17 Pro 模拟器（iOS 26.5）主 App 和「信息」搜索框实测。�
 
 [读音筛选](docs/screens/v10/msgmi.png) · [英文候选](docs/screens/v10/engdict.png) · [跨布局续打](docs/screens/v10/crosslayout.png) · [全键盘混输](docs/screens/v10/qwertyfinal.png) · [九宫格混输](docs/screens/v10/msgpdf.png)
 
-[旧版候选](docs/screens/v9/before.png) · [标点上屏](docs/screens/v9/commit.png) · [拼音内移动光标](docs/screens/v9/edit-final.png) · [拼音偏好](docs/screens/v9/rankreset.png) · [智能练习](docs/screens/v9/smartlist.png)
+[旧版候选](docs/screens/v9/before.png) · [标点上屏](docs/screens/v9/commit.png) · [拼音内移动光标](docs/screens/v9/edit-final.png) · [输入偏好](docs/screens/v9/rankreset.png) · [智能练习](docs/screens/v9/smartlist.png)
 
 [AI 私教](docs/screens/v8/live.png) · [礼貌说法](docs/screens/v8/polite.png) · [日语快捷回复](docs/screens/v8/utility.png)
 
@@ -39,13 +43,19 @@ iPhone 17 Pro 模拟器（iOS 26.5）主 App 和「信息」搜索框实测。�
 5. 输入 `woxiangqubowuguan` 并选「我想去博物馆」。点译文 → 荧光笔 → want → go → 应用重点。现在可以单独听 want to go，或做遮词练习。选重点只改变当前学习卡，宿主里的中文保持原样。
 6. 点书签收藏。想在主 App 练习，可勾选「同时加入表达本」。已有的键盘收藏也能点书本图标，核对内容后选择「确认复制」。从键盘学习设置开启「到期时，先遮住收藏的重点」，到期前照常显示译文。
 
+## 滑行输入和常用搭配
+
+- 在 26 键中文模式，从 n 一路滑过 i、h、a，在 o 松手。点「你好」或按空格选首词，就能看到 Hello! 和音标。英文模式试试 hello。删除键只取消当前滑行候选。也可以在主 App 的[「键盘 → 滑行」](docs/screens/v14/trialGloss.png)练习，[选词后核对结果](docs/screens/v14/passed.png)。
+- 滑行默认开启，一次识别一个词。中文使用全拼词典和个人词条，英文使用本地词表。九宫格、已有拼音草稿、暂停学习和受限字段不启用滑行。很短的词、过快的转弯和相似路线可能无法识别，仍可直接点按。
+- 在键盘左上角「语言 → 输入偏好」开启「常用搭配优先」。输入「我」，在联想栏点「在」。重复两次后，再输入「我」时，「在」会排在前面。默认关闭，只在本机记录内置搭配的位置和次数。关闭该项或手动清除即可删除记录。
+
 ## 个人词库与长句纠错
 
 在「键盘 → 个人词库」点添加，选人名、地点或常用词。输入「星河书屋」后可核对并修改全拼 `xingheshuwu` 和短码 `xhsw`。重新调出键盘后，输入 `xhsw` 或九宫格 `9479` 即可点选这个地名。键盘四格工具里的「词库」也可以手动保存当前输入。点主 App 中的词条可编辑，点垃圾桶并确认可删除。
 
 词库最多 100 条，仅保存在本机共享钥匙串中。全拼不超过 20 键的纯汉字词条还会参与长句组词。敏感输入框及学习暂停时不使用个人词库。不会自动收录聊天记录。请避免保存敏感信息。
 
-把 `mingtianshangwujiudianzaigongsikaihui` 中的 `mingtian` 漏打成 `mingtan`。如果看见[纠错按钮](docs/screens/v13/typo.png)，点开[对照建议](docs/screens/v13/repair.png)，选一项[修正组词区](docs/screens/v13/repaired.png)。点回转箭头可撤销本次修正，确认候选后才写入当前 App。支持一处漏按、多按、相邻按键换序或邻键误触。默认开启，可在「拼音偏好」关闭。建议仅来自本机日常词表，不能覆盖所有人名、混输、简拼或多处错误。
+把 `mingtianshangwujiudianzaigongsikaihui` 中的 `mingtian` 漏打成 `mingtan`。如果看见[纠错按钮](docs/screens/v13/typo.png)，点开[对照建议](docs/screens/v13/repair.png)，选一项[修正组词区](docs/screens/v13/repaired.png)。点回转箭头可撤销本次修正，确认候选后才写入当前 App。支持一处漏按、多按、相邻按键换序或邻键误触。默认开启，可在「输入偏好」关闭。建议仅来自本机日常词表，不能覆盖所有人名、混输、简拼或多处错误。
 
 ## 长句与智能联想
 
@@ -56,7 +66,7 @@ iPhone 17 Pro 模拟器（iOS 26.5）主 App 和「信息」搜索框实测。�
 
 - 两种布局支持连续输入最多 160 个拼音按键。试试 `mingtianshangwujiudianzaigongsikaihui`。整句候选出现后点「改词」，选「九点」可以换成「十点」或「九点半」，也能改同音词。点「整句上屏」才写入当前输入框。返回会舍弃这次改词并保留原拼音。
 - 在「键盘 → 试打 → 联想」或其他 App 里输入[我想](docs/screens/v11/newflow1.png)，再点[去](docs/screens/v11/newflow2.png)、[博物馆](docs/screens/v11/newflow3.png)、[看展](docs/screens/v11/newflow4.png)。英语也有常见后续表达，例如 Thank → you → so much。
-- 点联想栏的 × 收起本次提示。左上角语言按钮 → 拼音偏好，可以关闭智能联想，或单独开启「联想常用语」。个人联想默认关闭，只利用用户自己保存的键盘常用语。拼音、组句、联想和改词均在本机完成。
+- 点联想栏的 × 收起本次提示。左上角语言按钮 → 输入偏好，可以关闭智能联想，或单独开启「联想常用语」。个人联想默认关闭，只利用用户自己保存的键盘常用语。拼音、组句、联想和改词均在本机完成。
 - 联想和整句候选受词表及语境覆盖限制。九宫格的数字歧义尤其多，时间、地点和人名请在上屏前核对。超过 48 键的连续拼音优先处理中文，长串混排建议分段选词。见[基准与失败样例](docs/Performance.md)。
 
 ## 九宫格与中英文混输
@@ -72,7 +82,7 @@ iPhone 17 Pro 模拟器（iOS 26.5）主 App 和「信息」搜索框实测。�
 
 - 每个拼音字母按一次对应的数字键。`64` 可选「你」或「米」，左边点 ni / mi 筛选读音，再点一次取消筛选。可以先选前半段，剩余部分继续选。点「数字」或数字串可按原样输入。
 - 有英文候选时，点「英词」仅看英文，例如 `4663` 可以选择 good 或 home。未组词时点「字母」可直接拼写任意英文，点「中」返回九宫格。临时输入英文时保留学习方向，底部「英」用于切换输入方向。
-- 在「左上角语言按钮 → 拼音偏好」可切换布局、混输和中英文间距。混输与间距默认打开。英文名和缩写有常见大小写建议，也能点「原拼」保留原字母。自动间距只作用于本轮输入的中英文交界。
+- 在「左上角语言按钮 → 输入偏好」可切换布局、混输和中英文间距。混输与间距默认打开。英文名和缩写有常见大小写建议，也能点「原拼」保留原字母。自动间距只作用于本轮输入的中英文交界。
 - 连续混输优先识别一个英文片段和两侧的中文。复杂人名、多个陌生词或歧义较大的数字串建议分段选词。九宫格使用全拼及部分简拼，模糊音和相邻按键纠错用于全键盘。
 
 ## 打字时用私教
@@ -86,7 +96,7 @@ iPhone 17 Pro 模拟器（iOS 26.5）主 App 和「信息」搜索框实测。�
 
 - 输入 `wzlsl` 选「我在路上了」，`nih` 选「你好」，或用 [wxqdwy](docs/screens/v9/composed.png) 把「我想去」和「动物园」拼起来。[确认后看译文](docs/screens/v9/joined.png)。简拼与全拼冲突时，全拼首选优先。
 - 相邻字母敲反时，试试 `nihoa`。点「你好」确认纠错，点原拼或拼音文本保留字母。滑动空格在拼音内部定位，点 × 取消整段。没在组词时，滑动空格移动宿主光标。逗号和句号可直接点按。
-- 点键盘左上角语言按钮 → 拼音偏好，可关闭简拼，开启模糊音或常选词。连续两次手动点选同一个全拼备选词会提前显示。默认不记录，开启后只记本机词典位置，关闭即清除。
+- 点键盘左上角语言按钮 → 输入偏好，可关闭简拼，开启模糊音或常选词。连续两次手动点选同一个全拼备选词会提前显示。默认不记录，开启后只记本机词典位置，关闭即清除。
 
 
 双击 Shift 锁定大写，长按删除连续退格。拼音候选行点向下箭头展开同音字。英文输入至少两个字母后点补全，只追加剩余字母和空格。

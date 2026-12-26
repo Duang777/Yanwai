@@ -18,11 +18,14 @@ struct Conversation {
   var links = [String: Set<String>]()
   var continuations = [String: [String]]()
 
+  private var rowIDs = [String: Int]()
+
   init(tsv: String) {
     for line in tsv.split(separator: "\n") {
       let fields = line.split(separator: "\t").map(String.init)
       guard fields.count >= 3 else { continue }
       if fields[0] == "+" {
+        rowIDs[fields[1]] = rowIDs.count
         continuations[fields[1]] = Array(fields.dropFirst(2))
         continue
       }
@@ -75,16 +78,34 @@ struct Conversation {
     return true
   }
 
-  func next(_ text: String, personal: [String]) -> [String] {
+  private func context(_ text: String) -> (clause: String, key: String?)? {
     let trimmed = text.trimmingCharacters(in: .whitespaces)
     guard let last = trimmed.last, last.isLetter, allowsLocalContext(trimmed),
       !trimmed.contains("@"), !trimmed.contains("://")
-    else { return [] }
+    else { return nil }
     let clause = String(
       trimmed.split(whereSeparator: { $0.isPunctuation || $0.isNewline }).last ?? ""
     ).trimmingCharacters(in: .whitespaces)
-    guard !clause.isEmpty else { return [] }
+    guard !clause.isEmpty else { return nil }
     let english = MixedInput.latin(last)
+    let key = english ? clause.lowercased() : clause
+    for length in (1...min(key.count, 24)).reversed() {
+      if english, length < key.count, key.dropLast(length).last?.isLetter == true { continue }
+      let suffix = String(key.suffix(length))
+      if continuations[suffix] != nil { return (clause, suffix) }
+    }
+    return (clause, nil)
+  }
+
+  func predictionID(_ word: String, after text: String) -> (row: Int, column: Int)? {
+    guard !text.contains(where: \.isNumber), let key = context(text)?.key,
+      let row = rowIDs[key], let column = continuations[key]?.firstIndex(of: word)
+    else { return nil }
+    return (row, column)
+  }
+
+  func next(_ text: String, personal: [String], memory: PredictionMemory? = nil) -> [String] {
+    guard let (clause, key) = context(text) else { return [] }
     var seen = Set<String>()
     var results = [String]()
     func add(_ item: String) {
@@ -93,19 +114,13 @@ struct Conversation {
       }
       results.append(item)
     }
-    if clause.count >= 2 && !trimmed.contains(where: \.isNumber) {
+    if clause.count >= 2 && !text.contains(where: \.isNumber) {
       for phrase in personal where phrase.hasPrefix(clause) && phrase.count > clause.count {
         add(String(phrase.dropFirst(clause.count)).trimmingCharacters(in: .whitespaces))
       }
     }
-    let key = english ? clause.lowercased() : clause
-    for length in (1...min(key.count, 24)).reversed() {
-      if english, length < key.count, key.dropLast(length).last?.isLetter == true { continue }
-      let suffix = String(key.suffix(length))
-      if let suggestions = continuations[suffix] {
-        for word in suggestions { add(word) }
-        break
-      }
+    if let key, let words = continuations[key] {
+      for word in memory?.ranked(words, row: rowIDs[key]) ?? words { add(word) }
     }
     return Array(results.prefix(6))
   }
@@ -157,6 +172,17 @@ struct Conversation {
     if before?.tag == "day" && tag == "period" && word.tag == "clock" {
       if text == "早上" && ["六", "七", "八", "九"].contains(String(word.text.prefix(1))) { score += 2 }
     }
+    if ["晚", "早", "推迟", "提前", "晚到", "延后"].contains(text) && word.tag == "duration" { score += 5 }
+    if text == "会" && ["period", "state", "adverb"].contains(word.tag)
+      && ["work", "arrive"].contains(before?.tag ?? "")
+    {
+      score += 5
+    }
+    if text == "会" && word.text == "晚一点" && ["下班", "回家", "到家", "到达"].contains(before?.text ?? "") {
+      score += 2
+    }
+    if tag == "who" && ["等会", "等会儿"].contains(word.text) { score += 3 }
+    if tag == "object" && word.text == "定好" { score += 3 }
     if tag == "clock" && word.text == "起床" {
       if ["六", "七", "八"].contains(String(text.prefix(1))) { score += 4 }
     }

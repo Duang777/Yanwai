@@ -135,6 +135,38 @@ final class InputSession {
     revision += 1
   }
 
+  var glideEnabled: Bool {
+    didSet {
+      defaults.set(glideEnabled, forKey: "glideEnabled")
+      revision += 1
+    }
+  }
+  var canGlide: Bool { glideEnabled && !disabled && pinyin.isEmpty }
+
+  func commitGlide(_ choice: GlideChoice, from preview: GlidePreview) {
+    guard canGlide, preview.revision == revision, preview.choices.contains(choice),
+      choice.text.isSingleLineInput,
+      choice.text.allSatisfy({ $0.isLetter || $0 == " " || $0 == "-" })
+    else { return }
+    let space =
+      recent.last.map(MixedInput.latin) == true && choice.text.first.map(MixedInput.latin) == true
+    commit((space ? " " : "") + choice.text, separating: true)
+  }
+
+  private var predictionMemory: PredictionMemory
+  var preferredPairCount: Int { predictionMemory.picks.count }
+  var rememberPairs: Bool {
+    didSet {
+      defaults.set(rememberPairs, forKey: "rememberPairs")
+      if !rememberPairs { resetPairs() }
+    }
+  }
+  func resetPairs() {
+    predictionMemory.clear(defaults)
+    revision += 1
+  }
+  private var ranking: PredictionMemory? { rememberPairs ? predictionMemory : nil }
+
   var predictionsEnabled: Bool {
     didSet {
       defaults.set(predictionsEnabled, forKey: "predictionsEnabled")
@@ -150,14 +182,16 @@ final class InputSession {
   }
   var predictions: [String] {
     guard !disabled, predictionsEnabled, pinyin.isEmpty else { return [] }
-    return conversation.next(recent, personal: personalSuggestions ? shortcuts : [])
+    return conversation.next(
+      recent, personal: personalSuggestions ? shortcuts : [], memory: ranking)
   }
 
   func predictionDraft() -> PredictionDraft? {
     guard !predictions.isEmpty else { return nil }
     return PredictionDraft(
       revision: revision, original: recent, model: conversation,
-      personal: personalSuggestions ? shortcuts : [], separate: mixedInput && mixedSpacing)
+      personal: personalSuggestions ? shortcuts : [], separate: mixedInput && mixedSpacing,
+      memory: ranking)
   }
 
   func commitPrediction(_ draft: PredictionDraft) -> Bool {
@@ -172,6 +206,12 @@ final class InputSession {
 
   func predict(_ value: String, at version: Int) {
     guard version == revision, predictions.contains(value), matchesHost(recent) else { return }
+    if rememberPairs, !truncated, !personalizedTexts.contains(value),
+      !(personalSuggestions && shortcuts.contains(where: { $0.hasSuffix(value) })),
+      let id = conversation.predictionID(value, after: recent)
+    {
+      predictionMemory.record(row: id.row, column: id.column, defaults: defaults)
+    }
     let space =
       recent.last.map(MixedInput.latin) == true && value.first.map(MixedInput.latin) == true
     commit((space ? " " : "") + value, separating: true)
@@ -329,6 +369,10 @@ final class InputSession {
   ) {
     self.defaults = defaults
     self.conversation = conversation
+    glideEnabled = defaults.object(forKey: "glideEnabled") as? Bool ?? true
+    let enabled = defaults.bool(forKey: "rememberPairs")
+    rememberPairs = enabled
+    predictionMemory = PredictionMemory(defaults: enabled ? defaults : nil)
     repairEnabled = defaults.object(forKey: "repairEnabled") as? Bool ?? true
     predictionsEnabled = defaults.object(forKey: "predictionsEnabled") as? Bool ?? true
     personalSuggestions = defaults.bool(forKey: "personalSuggestions")
@@ -563,9 +607,13 @@ final class InputSession {
       containsDigits
       ? !(keypadIndex ?? .shared).words("p" + KeypadIndex.code(lower)).isEmpty
       : lexicon.rowID(lower) != nil
+    // A complete chain of known Chinese words can cross an accidental Latin
+    // abbreviation boundary (e.g. "wan ban" contains "nba").
+    let knownChain =
+      path.parts.count >= 3 && path.parts.allSatisfy { activeModel.classes[$0.text] != nil }
     if !long && lockedWords.isEmpty
       && (explicitMatch || (wholeKey && context.isEmpty)
-        || (hint == .mixed && (containsDigits || path.parts.count < 4)))
+        || (hint == .mixed && (containsDigits || (path.parts.count < 4 && !knownChain))))
     {
       return
     }

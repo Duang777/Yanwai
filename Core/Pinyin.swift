@@ -49,6 +49,8 @@ struct Pinyin {
     return Pinyin(tsv: data)
   }()
 
+  var spellings: Dictionary<String, Range<Int>>.Keys { rows.keys }
+
   func rowID(_ key: String) -> Int? { rows[key]?.lowerBound }
 
   func direct(_ key: String, limit: Int = 12) -> [String] {
