@@ -446,6 +446,7 @@ bangpai	帮派
 bangshou	帮手 榜首
 bangwan	傍晚
 bangwo	帮我
+bangwokaichuang	帮我开窗
 bangyan	榜眼
 bangyang	榜样
 bangzhu	帮助 帮主
@@ -1548,6 +1549,7 @@ buzhengshi	布政使
 buzhengzhifeng	不正之风
 buzhi	不知 布置 不止 不致 不值 不支
 buzhibujue	不知不觉
+buzhidao	不知道
 buzhikefou	不置可否
 buzhiquxiang	不知去向
 buzhisuocuo	不知所措
@@ -3402,6 +3404,7 @@ daohu	岛弧
 daohui	捣毁
 daohuoxian	导火线
 daojia	到家 道家
+daojiale	到家了
 daojian	刀剑 刀尖
 daojiao	道教
 daojiaoxiehui	道教协会
@@ -12577,6 +12580,7 @@ masai	马赛
 masanjun	马三俊
 masazhusaizhou	马萨诸塞州
 mashang	马上
+mashangdao	马上到
 mashangjiudao	马上就到
 masheng	麻绳 骂声
 mashiyao	马世耀
@@ -13731,6 +13735,7 @@ nixihuan	你喜欢
 nixing	逆行
 niya	尼亚
 niyuefeng	倪岳峰
+nizaiganma	你在干嘛
 nizaina	你在哪
 nizei	逆贼
 nizhuan	逆转
@@ -16352,6 +16357,7 @@ shaobude	少不得
 shaobule	少不了
 shaocheng	烧成
 shaodaxia	邵大侠
+shaodeng	稍等
 shaodengyixia	稍等一下
 shaodiao	烧掉
 shaoer	少儿
@@ -16409,6 +16415,7 @@ shashangli	杀伤力
 shashangxing	杀伤性
 shashi	沙市 霎时
 shashibiya	莎士比亚
+shashihou	啥时候
 shashijian	霎时间
 shashiqu	沙市区
 shashishi	沙市市
@@ -16600,6 +16607,7 @@ shengqing	盛情
 shengqu	省区 省去
 shengren	圣人 胜任 升任 生人
 shengri	生日
+shengrikuaile	生日快乐
 shengru	升入
 shengseng	圣僧
 shengshang	圣上
@@ -17200,7 +17208,7 @@ shouchuang	首创
 shouci	首次
 shoucuo	受挫
 shoudangqichong	首当其冲
-shoudao	受到 收到
+shoudao	收到 受到
 shoudaole	收到了
 shoudian	手电
 shoudiantong	手电筒
@@ -19858,6 +19866,7 @@ womashangdao	我马上到
 women	我们
 womenqu	我们去
 womenyiqi	我们一起
+womingtianxiangqutushuguan	我明天想去图书馆
 wonang	窝囊
 woniu	蜗牛
 wopeng	窝棚
@@ -19875,6 +19884,9 @@ woxianghekafei	我想喝咖啡
 woxiangmai	我想买
 woxiangni	我想你
 woxiangqu	我想去
+woxiangqubowuguan	我想去博物馆
+woxiangqugongyuan	我想去公园
+woxiangqutushuguan	我想去图书馆
 woxianlai	我先来
 woxianzoule	我先走了
 woxiao	我校
@@ -21183,6 +21195,7 @@ xinmu	心目
 xinnian	信念 新年 心念
 xinniang	新娘
 xinniangzi	新娘子
+xinniankuaile	新年快乐
 xinong	戏弄
 xinpi	心皮
 xinpian	芯片
@@ -23654,6 +23667,7 @@ zaichuang	再创
 zaici	再次
 zaidao	栽倒
 zaidu	再度 在读
+zaiganma	在干嘛
 zaihai	灾害
 zaihe	载荷
 zaihu	在乎
@@ -23837,6 +23851,7 @@ zengzhishui	增值税
 zengzi	增资
 zenme	怎么
 zenmeban	怎么办
+zenmele	怎么了
 zenmeyang	怎么样
 zenmezhe	怎么着
 zenyang	怎样
@@ -25031,6 +25046,7 @@ zhoumei	皱眉
 zhoumeitou	皱眉头
 zhoumi	周密
 zhoumo	周末
+zhoumoyukuai	周末愉快
 zhounian	周年
 zhoupeigong	周培公
 zhouqi	周期

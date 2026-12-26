@@ -140,7 +140,13 @@ struct LearnView: View {
       pending = false
     }
     .sheet(isPresented: $showCoach) {
-      Coach(request: TutorRequest(input: request), store: store)
+      let saved = active.flatMap {
+        $0.text(store.source) == request.text ? store.existing($0) : nil
+      }
+      Coach(
+        request: TutorRequest(
+          input: request, depth: store.coachingDepth(for: request, card: saved)), store: store,
+        original: saved)
     }
     .sheet(item: $choosing) { item in
       FocusPicker(item, from: store.source, to: store.target, cancel: { choosing = nil }) {

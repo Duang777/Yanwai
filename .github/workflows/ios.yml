@@ -25,6 +25,7 @@ jobs:
           extension="$app/PlugIns/YanwaiKeyboard.appex"
           test -x "$extension/YanwaiKeyboard"
           test -s "$extension/Pinyin.tsv"
+          test -s "$extension/PinyinShortcuts.tsv"
           for bundle in "$app" "$extension"; do
             test -s "$bundle/Words.sqlite"
             test -s "$bundle/ECDICT-LICENSE.txt"

@@ -36,6 +36,10 @@ final class KeyboardController: UIInputViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
+    Task.detached(priority: .userInitiated) {
+      _ = Pinyin.bundled
+      _ = Pinyin.shortcuts
+    }
     typing.insert = { [weak self] text in self?.textDocumentProxy.insertText(text) }
     typing.matchesHost = { [weak self] suffix in
       guard let self, self.fieldID == self.textDocumentProxy.documentIdentifier,

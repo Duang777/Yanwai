@@ -11,6 +11,7 @@ struct TutorRequest: Equatable, Sendable {
   let input: LearningRequest
   var practiceFocus: String? = nil
   var scene: TutorScene = .general
+  var depth: CoachingDepth = .standard
 
   var instructions: String {
     """
@@ -22,7 +23,8 @@ struct TutorRequest: Equatable, Sendable {
     中译英输出格式示范（勿照抄）：
     {"casual":"Can you give me a hand?","polite":"Could you please help me?","tip":"Can you 适合朋友间请求帮忙。Could you 加上 please 更客气。","focus":"give me a hand","example":"Please give me a hand with this box.","cue":"请帮我搬一下这个箱子。"}
     只输出 JSON。tip 必须用中文。casual、polite 和 example 必须用\(input.target.name)，cue 必须用\(input.source.name)。
-    """ + (scene == .general ? "" : "\n场合是「\(scene.rawValue)」。两种说法都应符合这个场合，用中文指出礼貌程度的差别。")
+    """ + depth.instruction
+      + (scene == .general ? "" : "\n场合是「\(scene.rawValue)」。两种说法都应符合这个场合，用中文指出礼貌程度的差别。")
   }
 
   var content: String {

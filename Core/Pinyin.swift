@@ -42,6 +42,22 @@ struct Pinyin {
     return Pinyin(tsv: data)
   }()
 
+  static let shortcuts: Pinyin = {
+    guard let path = Bundle.main.url(forResource: "PinyinShortcuts", withExtension: "tsv"),
+      let data = try? String(contentsOf: path, encoding: .utf8)
+    else { return Pinyin(tsv: "") }
+    return Pinyin(tsv: data)
+  }()
+
+  func rowID(_ key: String) -> Int? { rows[key]?.lowerBound }
+
+  func direct(_ key: String, limit: Int = 12) -> [String] {
+    guard let range = rows[key] else { return [] }
+    return bytes[range].split(separator: 32).prefix(limit).map {
+      String(decoding: $0, as: UTF8.self)
+    }
+  }
+
   func candidates(_ input: String) -> [Candidate] {
     let keys = Array(input.utf8)
     let count = keys.count

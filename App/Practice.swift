@@ -29,8 +29,11 @@ struct Practice: View {
                 ForEach(PracticeMode.allCases) { kind in Text(kind.rawValue).tag(kind) }
               }.pickerStyle(.segmented)
             }
+            if round.mode == .adaptive {
+              Text(card.practiceReason).font(.subheadline).foregroundStyle(Color.muted)
+            }
             Exercise(
-              card: card, lesson: lesson, mode: round.mode,
+              card: card, lesson: lesson, mode: round.questionMode,
               last: round.cards.count == round.index + 1
             ) { outcome in
               if round.recordFirst(outcome, for: card.id) { store.record(outcome, for: card) }
@@ -44,7 +47,7 @@ struct Practice: View {
       }.background(Mist()).scrollDismissesKeyboard(.interactively)
         .navigationTitle(
           round.current == nil
-            ? "本轮结果" : "\(round.mode.rawValue) · \(round.index+1) / \(round.cards.count)"
+            ? "本轮结果" : "\(round.questionMode.rawValue) · \(round.index+1) / \(round.cards.count)"
         )
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { Button("关闭") { dismiss() } }
@@ -61,7 +64,9 @@ struct Practice: View {
       }.paperCard()
       if !round.retry.isEmpty {
         Button {
-          round = PracticeRound(cards: round.retry, mode: round.mode)
+          let retry = round.retry.map { old in store.cards.first(where: { $0.id == old.id }) ?? old
+          }
+          round = PracticeRound(cards: retry, mode: round.mode)
         } label: {
           Label("只重练未答对的", systemImage: "arrow.counterclockwise").pill(true)
         }

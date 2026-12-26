@@ -9,13 +9,52 @@ final class InputSession {
   private(set) var revision = 0
   private(set) var recent = ""
   private(set) var pinyin = ""
-  private(set) var choices: [Candidate] = []
+  private let shortcutsDictionary: Pinyin?
+  private var memory: CandidateMemory
+  private var suggestions = PinyinSuggestions()
+  var choices: [Candidate] { suggestions.choices }
+  var hints: [Candidate: PinyinSuggestions.Hint] { suggestions.hints }
+  var rememberedCount: Int { memory.count }
+  private(set) var caret = 0
+  var abbreviations: Bool {
+    didSet {
+      defaults.set(abbreviations, forKey: "abbreviations")
+      refreshChoices()
+    }
+  }
+  var fuzzy: Bool {
+    didSet {
+      defaults.set(fuzzy, forKey: "fuzzy")
+      refreshChoices()
+    }
+  }
+  var rememberChoices: Bool {
+    didSet {
+      defaults.set(rememberChoices, forKey: "rememberChoices")
+      if !rememberChoices { memory.clear() }
+      refreshChoices()
+    }
+  }
+  func resetRanking() {
+    memory.clear()
+    refreshChoices()
+  }
+  func cancelComposition() { compose("") }
+
+  func moveInComposition(by amount: Int) {
+    caret = max(0, min(pinyin.count, caret + max(-48, min(48, amount))))
+  }
+  var compositionLabel: String {
+    guard caret < pinyin.count else { return pinyin }
+    return String(pinyin.prefix(caret)) + "│" + pinyin.dropFirst(caret)
+  }
   private(set) var restricted = false
   var paused: Bool {
     didSet {
       defaults.set(paused, forKey: "paused")
       recent = ""
       truncated = false
+      refreshChoices()
       revision += 1
     }
   }
@@ -81,8 +120,16 @@ final class InputSession {
     clear()
   }
 
-  init(defaults: UserDefaults = .standard, dictionary: @escaping () -> Pinyin = { .bundled }) {
+  init(
+    defaults: UserDefaults = .standard, shortcutsDictionary: Pinyin? = nil,
+    dictionary: @escaping () -> Pinyin = { .bundled }
+  ) {
     self.defaults = defaults
+    self.shortcutsDictionary = shortcutsDictionary
+    memory = CandidateMemory(defaults: defaults)
+    abbreviations = defaults.object(forKey: "abbreviations") as? Bool ?? true
+    fuzzy = defaults.bool(forKey: "fuzzy")
+    rememberChoices = defaults.bool(forKey: "rememberChoices")
     shortcuts = Array(
       (defaults.stringArray(forKey: "keyboardShortcuts") ?? []).filter(Self.isShortcut).prefix(30))
     self.dictionary = dictionary
@@ -105,24 +152,35 @@ final class InputSession {
   func type(_ character: String, composing: Bool) {
     if composing {
       guard pinyin.count < Pinyin.maxInput else { return }
-      compose(pinyin + character)
+      guard character.utf8.allSatisfy({ (97...122).contains($0) }),
+        pinyin.count + character.count <= Pinyin.maxInput
+      else { return }
+      compose(
+        String(pinyin.prefix(caret)) + character + pinyin.dropFirst(caret),
+        caret: caret + character.count)
     } else {
       // A punctuation key commits the whole composition, never just the first prefix.
-      let prefix = choices.first.flatMap { $0.consumed == pinyin.count ? $0.text : nil } ?? pinyin
+      let prefix =
+        choices.first.flatMap {
+          $0.consumed == pinyin.count && hints[$0]?.needsConfirmation != true ? $0.text : nil
+        } ?? pinyin
       compose("")
       commit(prefix + character)
     }
   }
 
-  func select(_ choice: Candidate) {
+  func select(_ choice: Candidate, explicit: Bool = true) {
     guard choices.contains(choice) else { return }
+    if explicit, rememberChoices, !disabled, hints[choice]?.needsConfirmation != true {
+      memory.record(choice, input: pinyin, dictionary: dictionary())
+    }
     compose(String(pinyin.dropFirst(choice.consumed)))
     commit(choice.text)
   }
 
   func space() {
     if let first = choices.first {
-      select(first)
+      select(first, explicit: false)
     } else if pinyin.isEmpty {
       commit(" ")
     } else {
@@ -138,7 +196,8 @@ final class InputSession {
 
   func backspace() {
     if !pinyin.isEmpty {
-      compose(String(pinyin.dropLast()))
+      guard caret > 0 else { return }
+      compose(String(pinyin.prefix(caret - 1)) + pinyin.dropFirst(caret), caret: caret - 1)
       return
     }
     if !recent.isEmpty { recent.removeLast() }
@@ -164,11 +223,25 @@ final class InputSession {
     return input
   }
 
-  private func compose(_ newValue: String) {
+  private func compose(_ newValue: String, caret: Int? = nil) {
     guard pinyin != newValue else { return }
     pinyin = newValue
-    choices = pinyin.isEmpty ? [] : dictionary().candidates(pinyin)
+    self.caret = caret ?? newValue.count
+    refreshChoices()
     revision += 1
+  }
+
+  private func refreshChoices() {
+    guard !pinyin.isEmpty else {
+      suggestions = PinyinSuggestions()
+      return
+    }
+    let lexicon = dictionary()
+    let preferred = rememberChoices && !disabled ? memory.preferred(for: pinyin, in: lexicon) : nil
+    suggestions = PinyinSuggestions(
+      input: pinyin, dictionary: lexicon,
+      shortcuts: abbreviations ? (shortcutsDictionary ?? .shortcuts) : nil, fuzzy: fuzzy,
+      preferred: preferred)
   }
 
   private func commit(_ text: String) {

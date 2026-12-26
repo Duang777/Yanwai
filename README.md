@@ -2,11 +2,15 @@
 
 输入自己想说的话，挑出一个词，听它怎么读，再试着把它放回句子。可直接在 iPhone 的第三方键盘中使用，学习和答题不会替换正在编辑的原文。
 
-**0.8.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
+**0.9.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
 
-<img src="docs/screens/v8/live.png" width="30%" alt="键盘私教解释日常说法"> <img src="docs/screens/v8/polite.png" width="30%" alt="同一请求的礼貌说法"> <img src="docs/screens/v8/utility.png" width="30%" alt="日语快捷回复和中文对照">
+<img src="docs/screens/v9/after2.png" width="30%" alt="输入 wzlsl 预览我在路上了"> <img src="docs/screens/v9/typo-final.png" width="30%" alt="误输 nihoa 时提示 nihao"> <img src="docs/screens/v9/revisit.png" width="30%" alt="输入到期表达时遮住重点">
 
-iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。前两张使用运行在 Mac 的通用模型，右图是离线快捷回复。未发送消息。
+iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。键盘未开启完全访问，未发送消息。
+
+[旧版候选](docs/screens/v9/before.png) · [标点上屏](docs/screens/v9/commit.png) · [拼音内移动光标](docs/screens/v9/edit-final.png) · [拼音偏好](docs/screens/v9/rankreset.png) · [智能练习](docs/screens/v9/smartlist.png)
+
+[AI 私教](docs/screens/v8/live.png) · [礼貌说法](docs/screens/v8/polite.png) · [日语快捷回复](docs/screens/v8/utility.png)
 
 [拼音候选](docs/screens/v8/pinyin.png) · [英文补全](docs/screens/v8/eng.png) · [补全后看中文](docs/screens/v8/completed.png) · [常用语](docs/screens/v8/pinned.png) · [表情](docs/screens/v8/emoji.png)
 
@@ -36,11 +40,20 @@ iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。前两张使�
 
 ## 用键盘少打几个字
 
-空格左右滑动移动光标，双击 Shift 锁定大写，长按删除连续退格。拼音候选行点向下箭头展开同音字。英文输入至少两个字母后点补全，只追加剩余字母和空格。
+- 输入 `wzlsl` 选「我在路上了」，`nih` 选「你好」，或用 [wxqdwy](docs/screens/v9/composed.png) 把「我想去」和「动物园」拼起来。[确认后看译文](docs/screens/v9/joined.png)。简拼与全拼冲突时，全拼首选优先。
+- 相邻字母敲反时，试试 `nihoa`。点「你好」确认纠错，点原拼或拼音文本保留字母。滑动空格在拼音内部定位，点 × 取消整段。没在组词时，滑动空格移动宿主光标。逗号和句号可直接点按。
+- 点键盘左上角语言按钮 → 拼音偏好，可关闭简拼，开启模糊音或常选词。连续两次手动点选同一个全拼备选词会提前显示。默认不记录，开启后只记本机词典位置，关闭即清除。
+
+
+双击 Shift 锁定大写，长按删除连续退格。拼音候选行点向下箭头展开同音字。英文输入至少两个字母后点补全，只追加剩余字母和空格。
 
 点右侧四格图标，可以切换中英日韩快捷回复，选表情、符号，或精确移动光标。用言外打完一句后，到「常用语」点保存，下次直接点选插入。「管理」里可以删除。上限 30 条，仅保存在本机键盘。
 
 ## 把自己的表达练熟
+
+「智能」每轮最多五条。新卡和待巩固卡先练选词，再根据到期作答记录安排拼句、拼写或听写。键盘打开到期遮词后，再次打到同一句可以[直接作答](docs/screens/v9/review.png)，[答完继续打字](docs/screens/v9/reviewed.png)。仍可手动选题型。
+
+AI 私教按当前语言方向的练习情况预选讲解难度，确认前可以改。错题优先[讲简单点](docs/screens/v9/finalai.png)。上传的教学要求包含所选难度，不附带其他收藏和历史成绩。模型返回不合格时可以[保留原句](docs/screens/v9/fallback.png)并[直接练习](docs/screens/v9/recovery.png)。
 
 在「表达本」按全部、到期或待巩固筛选，搜索原文和译文，再选择练习方式。点任意一条可单独练习。
 
@@ -48,6 +61,7 @@ iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。前两张使�
 
 | 模式 | 做什么 |
 | --- | --- |
+| 智能 | 按每张卡的掌握情况选题 |
 | 选词 | 先回忆，再从三个选项中补全原句 |
 | 拼写 | 写出缺少的重点，出错时提示从哪个词或字符开始检查 |
 | 听写 | 正常或慢速播放目标语言，自行写出整句。练习页不会预先展示文本 |
@@ -72,7 +86,7 @@ iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。前两张使�
 
 | 能力 | 当前实现 |
 | --- | --- |
-| 输入 | 简体中文全拼、英文、数字和常用符号。支持分段选词、拼音组合和删除。还没有九宫格、模糊音、用户词频或成熟的整句纠错 |
+| 输入 | 简体中文全拼、英文、数字和常用符号。支持分段选词、拼音组合和删除。支持简拼、混拼、可选模糊音、常选词排序和相邻按键纠错。尚无九宫格和上下文整句纠错 |
 | 学习 | 中文和英文分别记住学习语言。支持中英双向和日语、韩语译文。内置 28 条多语境示范，并支持从实际输入和自填译文生成重点、遮词练习与复习卡。日语、韩语暂不支持直接键入 |
 | 自定义内容 | 主 App 和键盘支持主动请求 AI 翻译。离线中英词典含 36,027 个基础词条，另有部分多语种组合句型。任意整句翻译需要可用的模型 |
 | 端侧 AI | 主 App 与键盘在 iOS 26+ 可使用 Apple Foundation Models，按场合讲解语气。需要已就绪的 Apple 智能、受支持的设备与语言。不可用时显示说明和已有离线用法 |

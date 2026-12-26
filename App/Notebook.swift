@@ -28,7 +28,7 @@ struct Notebook: View {
   @State private var round: PracticeRound?
   @State private var query = ""
   @State private var filter = Filter.all
-  @AppStorage("practiceMode") private var mode = PracticeMode.choice
+  @AppStorage("practiceMode") private var mode = PracticeMode.adaptive
   @State private var removal: Card?
   @State private var choosing: Card?
   @State private var coaching: Card?
@@ -79,15 +79,17 @@ struct Notebook: View {
         Label("键盘收藏时勾选「同时加入表达本」，就能在这里复习。", systemImage: "keyboard")
           .font(.footnote).foregroundStyle(Color.muted).padding(.vertical, 8)
       }.padding(.horizontal, 18).padding(.bottom, 36)
-    }.background(Mist()).scrollDismissesKeyboard(.interactively)
+    }.clipped().background(Mist()).scrollDismissesKeyboard(.interactively)
       .onAppear { NotebookInbox.receive(into: store) }
       .sheet(item: $round) { Practice(store: store, round: $0) }
       .sheet(item: $coaching) { card in
         if let lesson = card.lesson {
           let input = LearningRequest(lesson.text(card.from), from: card.from, to: card.to)
           Coach(
-            request: TutorRequest(input: input, practiceFocus: lesson.segments(card.to).1),
-            store: store)
+            request: TutorRequest(
+              input: input, practiceFocus: lesson.segments(card.to).1,
+              depth: store.coachingDepth(for: input, card: card)),
+            store: store, original: card)
         }
       }
       .sheet(item: $choosing) { card in
@@ -142,11 +144,16 @@ struct Notebook: View {
           Picker("练习模式", selection: $mode) {
             ForEach(PracticeMode.allCases) { kind in Text(kind.rawValue).tag(kind) }
           }.pickerStyle(.segmented)
+          if mode == .adaptive {
+            Text("根据每条表达的复习记录选题，每轮最多 5 条。")
+              .font(.footnote).foregroundStyle(Color.muted)
+          }
+          let batch = mode == .adaptive ? Array(queue.prefix(PracticeRound.adaptiveLimit)) : queue
           Button {
-            round = PracticeRound(cards: queue, mode: mode)
+            round = PracticeRound(cards: batch, mode: mode)
           } label: {
             Label(
-              "\(filter == .weak ? "巩固" : due.isEmpty ? "自由练习" : "复习到期") \(queue.count) 条",
+              "\(filter == .weak ? "巩固" : due.isEmpty ? "自由练习" : "复习到期") \(batch.count) 条",
               systemImage: mode == .listening ? "headphones" : "play.fill"
             ).pill(true)
           }
@@ -171,7 +178,10 @@ struct Notebook: View {
                 VStack(alignment: .leading, spacing: 8) {
                   Text(lesson.text(card.from)).font(.subheadline.weight(.medium)).foregroundStyle(
                     Color.muted)
-                  if mode == .assembly {
+                  if mode == .adaptive {
+                    Label("建议" + card.suggestedMode.rawValue, systemImage: "graduationcap")
+                      .font(.subheadline.weight(.semibold))
+                  } else if mode == .assembly {
                     Label(
                       lesson.allowsSelection(in: card.to) ? "拼句练习" : "重点拼写",
                       systemImage: "rectangle.split.3x1"

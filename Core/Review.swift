@@ -1,6 +1,7 @@
 import Foundation
 
 enum PracticeMode: String, CaseIterable, Identifiable {
+  case adaptive = "智能"
   case choice = "选词"
   case spelling = "拼写"
   case listening = "听写"
@@ -9,6 +10,7 @@ enum PracticeMode: String, CaseIterable, Identifiable {
   var id: Self { self }
   var instruction: String {
     switch self {
+    case .adaptive: "按掌握程度练习"
     case .choice: "选出缺少的部分"
     case .spelling: "补全重点表达"
     case .listening: "听一句，写出整句"
@@ -114,6 +116,7 @@ enum WrittenAnswer {
 
 /// A round is a snapshot. A retry within one question must never overwrite a first miss.
 struct PracticeRound: Identifiable {
+  static let adaptiveLimit = 5
   let id = UUID()
   let cards: [Card]
   let mode: PracticeMode
@@ -121,6 +124,9 @@ struct PracticeRound: Identifiable {
   private(set) var results: [AnswerOutcome] = []
 
   var current: Card? { cards.indices.contains(index) ? cards[index] : nil }
+  var questionMode: PracticeMode {
+    mode == .adaptive ? current?.suggestedMode ?? .choice : mode
+  }
   var correct: Int { results.filter { $0 == .correct }.count }
   var revealed: Int { results.filter { $0 == .revealed }.count }
   var missed: Int { results.filter { $0 == .missed }.count }
@@ -140,7 +146,7 @@ struct PracticeRound: Identifiable {
   }
 
   init(cards: [Card], mode: PracticeMode) {
-    self.cards = cards
+    self.cards = mode == .adaptive ? Array(cards.prefix(Self.adaptiveLimit)) : cards
     self.mode = mode
   }
 }

@@ -13,7 +13,8 @@ swiftc -O Core/Pinyin.swift "$work/Reference.swift" Tools/Compare.swift -o "$wor
 
 swiftc -O "$work/Baseline.swift" Tools/Benchmark.swift -o "$work/baseline"
 swiftc -O Core/Pinyin.swift Tools/Benchmark.swift -o "$work/current"
-for version in baseline current; do
+swiftc -O -D ASSIST Core/Pinyin.swift Core/PinyinAssist.swift Tools/Benchmark.swift -o "$work/assist"
+for version in baseline current assist; do
   echo "$version"
   for iteration in 1 2 3; do
     /usr/bin/time -l "$work/$version" 2>&1 | grep -E 'queries|parse_ms|peak memory footprint'

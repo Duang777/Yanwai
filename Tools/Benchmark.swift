@@ -14,12 +14,22 @@ enum Benchmark {
     let start = clock.now
     let engine = Pinyin(tsv: data)
     let parsed = start.duration(to: clock.now)
+    #if ASSIST
+      let shortcuts = Pinyin(
+        tsv: try String(contentsOfFile: "Keyboard/PinyinShortcuts.tsv", encoding: .utf8))
+    #endif
     var times = [Double]()
     var checksum = 0
     for _ in 0..<50 {
       for query in queries {
         let elapsed = clock.measure {
-          let result = engine.candidates(query)
+          #if ASSIST
+            let result = PinyinSuggestions(
+              input: query, dictionary: engine, shortcuts: shortcuts, fuzzy: true, preferred: nil
+            ).choices
+          #else
+            let result = engine.candidates(query)
+          #endif
           checksum += result.count + (result.first?.consumed ?? 0)
         }
         times.append(microseconds(elapsed))

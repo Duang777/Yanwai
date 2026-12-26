@@ -13,14 +13,17 @@ struct TutorPanel: View {
   var keyboard: KeyColors? = nil
   var networkAllowed = true
   var savedFocus: String? = nil
+  @State private var depthOverride: CoachingDepth?
   @State private var useSavedFocus = false
   @State private var scene = TutorScene.general
   private var lessonRequest: TutorRequest {
     var current = request
     if useSavedFocus, let savedFocus { current.practiceFocus = savedFocus }
+    current.depth = depthOverride ?? request.depth
     current.scene = scene
     return current
   }
+  var practice: (() -> Void)? = nil
   var translate: (() -> Void)? = nil
   var insert: ((String) -> Void)? = nil
   let close: () -> Void
@@ -85,6 +88,15 @@ struct TutorPanel: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 10) {
           Text(input.text).font(compact ? .title3.bold() : .title2.bold())
+          if ready {
+            Picker(
+              "讲解难度",
+              selection: Binding(
+                get: { depthOverride ?? request.depth }, set: { depthOverride = $0 })
+            ) {
+              ForEach(CoachingDepth.allCases, id: \.self) { Text($0.rawValue) }
+            }.pickerStyle(.segmented).disabled(work != nil)
+          }
           if let focus = request.practiceFocus {
             Text("练习重点 · " + focus).font(.headline)
           }
@@ -92,8 +104,11 @@ struct TutorPanel: View {
             Toggle("练收藏里的「" + savedFocus + "」", isOn: $useSavedFocus)
               .font(.subheadline).disabled(work != nil).tint(accent)
           }
-          Text("对比日常和礼貌说法，学一个用法，再开口练。")
-            .font(.subheadline)
+          if let error {
+            Text(error).font(.footnote.weight(.medium))
+          } else if !compact {
+            Text("对比日常和礼貌说法，学一个用法，再开口练。").font(.subheadline)
+          }
           if let unavailable {
             Text(unavailable).font(.footnote).opacity(0.8)
             if local == nil, let lesson = Lesson.find(input.text, from: input.source).first {
@@ -101,16 +116,18 @@ struct TutorPanel: View {
             }
           } else if ready {
             Text(
-              service.map { "仅将原句、已选重点、场合和教学要求发给 \($0.destination)（\($0.model)）。不附带复习记录。" }
+              service.map { "仅将原句、已选重点、场合、难度和教学要求发给 \($0.destination)（\($0.model)）。不附带复习记录。" }
                 ?? "使用设备端模型，原句留在本机。"
             )
             .font(.footnote).opacity(0.8)
           }
-          if let error { Text(error).font(.footnote.weight(.medium)) }
         }.frame(maxWidth: .infinity, alignment: .leading)
       }
       HStack(spacing: 8) {
-        if let translate { action("只翻译", primary: false, run: translate) }
+        if let practice { action("练原句", primary: !ready && local == nil, run: practice) }
+        if let translate, practice == nil || local == nil && ready {
+          action("只翻译", primary: false, run: translate)
+        }
         if local != nil { action("离线小课", primary: !ready) { start(offline: true) } }
         if ready {
           action(work != nil ? "生成中…" : service == nil ? "本机讲解" : "同意并讲解") { start(offline: false) }
@@ -229,7 +246,8 @@ struct TutorPanel: View {
         guard !Task.isCancelled else { return }
         self.error =
           (error as? AIError) == .invalid
-          ? "讲解内容不完整，请重试或换用通用对话模型。" : (error as? AIError)?.localizedDescription ?? "无法生成，请稍后重试。"
+          ? "讲解未通过检查，保留原句。可重试或换用通用对话模型。"
+          : (error as? AIError)?.localizedDescription ?? "无法生成，请稍后重试。"
       }
     }
   }

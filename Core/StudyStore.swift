@@ -53,6 +53,12 @@ final class StudyStore {
     }
   }
 
+  func coachingDepth(for input: LearningRequest, card: Card? = nil) -> CoachingDepth {
+    let profile = StudyProfile(cards: cards, from: input.source, to: input.target)
+    let match = card.flatMap { $0.from == input.source && $0.to == input.target ? $0 : nil }
+    return profile.depth(for: match)
+  }
+
   func existing(_ lesson: Lesson) -> Card? {
     matching(lesson, from: source, to: target)
   }

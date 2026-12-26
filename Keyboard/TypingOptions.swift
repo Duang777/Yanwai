@@ -1,0 +1,40 @@
+import SwiftUI
+
+struct TypingOptions: View {
+  @Bindable var typing: InputSession
+  let colors: KeyColors
+  let close: () -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 7) {
+      HStack {
+        Label("拼音偏好", systemImage: "keyboard").font(.headline)
+        Spacer()
+        Button("完成", action: close).frame(width: 55, height: 40)
+          .background(colors.accent, in: Capsule()).foregroundStyle(colors.inverse)
+      }
+      ScrollView {
+        VStack(alignment: .leading, spacing: 8) {
+          row("简拼与混拼", "输入 nh 或 nih可选「你好」", $typing.abbreviations)
+          row("模糊音", "开头 z / zh、c / ch、s / sh、n / l，末尾前后鼻音", $typing.fuzzy)
+          row("记住常选词", "连续两次点选同一个全拼备选词后优先显示。仅存本机词典位置，关闭即清除。", $typing.rememberChoices)
+          if typing.rememberChoices {
+            Button("清除选词偏好（\(typing.rememberedCount)）") { typing.resetRanking() }
+              .frame(minHeight: 40).disabled(typing.rememberedCount == 0)
+          }
+          Text("左右滑动空格可修改拼音，点 × 取消整段。").font(.footnote).opacity(0.8)
+        }
+      }
+    }.padding(.horizontal, 14).padding(.vertical, 8)
+  }
+
+  private func row(_ title: String, _ subtitle: String, _ value: Binding<Bool>) -> some View {
+    Toggle(isOn: value) {
+      VStack(alignment: .leading, spacing: 3) {
+        Text(title).font(.subheadline.bold())
+        Text(subtitle).font(.caption).opacity(0.78).fixedSize(horizontal: false, vertical: true)
+      }
+    }.tint(colors.accent).padding(10)
+      .background(colors.cap, in: RoundedRectangle(cornerRadius: 13))
+  }
+}

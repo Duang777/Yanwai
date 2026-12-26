@@ -19,11 +19,19 @@
 python3 -m venv /tmp/yanwai-dict
 /tmp/yanwai-dict/bin/pip install jieba==0.42.1
 swift Tools/MakeLexicon.swift /tmp/yanwai-dict/lib/python*/site-packages/jieba/dict.txt > /tmp/Yanwai.tsv
+swift Tools/MakeLexicon.swift /tmp/yanwai-dict/lib/python*/site-packages/jieba/dict.txt --shortcuts > /tmp/YanwaiShortcuts.tsv
 cp /tmp/Yanwai.tsv Resources/Pinyin.tsv
+cp /tmp/YanwaiShortcuts.tsv Keyboard/PinyinShortcuts.tsv
 swift test
 ```
 
 当前约 4.4 万条拼音与字词的对应关系。精确拼音索引和动态规划结合，优先分词数更少的组合，再列出可部分上屏的前缀。每次最多处理 48 个拼音字母。没有语言模型重排，自动转写有多音字误差。请用实际输入任务衡量候选质量，不能用词条数推算首选命中率。
+
+## 0.9.0 输入与自适应练习验收
+
+- iPhone 17 Pro 模拟器，iOS 26.5，开发构建 9。在「信息」搜索框对比 0.8.0 与 0.9.0 输入 wzlsl。旧版无候选，新版可选「我在路上了」。实测 wxqdwy、nihoa、拼音内滑动、标点提交、模糊音、重复选择「时」并关闭偏好。未开启完全访问，未发送消息。
+- 输入「我想去动物园」，到期时键盘遮住 zoo，直接作答后原文不变。表达本的同句卡从选词进入拼句。主 App 用本机小模型测讲解难度。「雨停了」样例模型误解句意且两种译文相同，因重复和缺失中文提示被拒绝。语义本身未被程序验证。点练原句可继续复习。虚构开窗请求重试后生成讲解，测试后移除连接并关闭本机模型。
+- 本地 75 项测试通过。新增 [候选测试](../Tests/PinyinAssistTests.swift) 和 [自适应练习测试](../Tests/AdaptiveTests.swift)，另通过严格格式检查、未签名 Release 构建、扩展资源和词典检查。未测真机、Apple 设备模型或其他线上服务。
 
 ## 0.8.0 键盘与私教验收
 
