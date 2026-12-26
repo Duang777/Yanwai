@@ -1,0 +1,174 @@
+import Foundation
+import NaturalLanguage
+import SQLite3
+
+private struct Entry {
+  let word, gloss, sound: String
+}
+
+/// One local connection per process. No database reads on the keyboard's main actor.
+private final class Lexicon {
+  private let db: OpaquePointer
+  private let query: OpaquePointer
+
+  init?(url: URL?) {
+    guard let url else { return nil }
+    var connection: OpaquePointer?
+    guard sqlite3_open_v2(url.path, &connection, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
+      let connection
+    else {
+      sqlite3_close(connection)
+      return nil
+    }
+    var statement: OpaquePointer?
+    guard
+      sqlite3_prepare_v2(
+        connection, "SELECT gloss, sound FROM words WHERE term = ?", -1, &statement, nil)
+        == SQLITE_OK,
+      let statement
+    else {
+      sqlite3_close(connection)
+      return nil
+    }
+    db = connection
+    query = statement
+  }
+
+  deinit {
+    sqlite3_finalize(query)
+    sqlite3_close(db)
+  }
+
+  func lookup(_ word: String) -> Entry? {
+    let key = word.lowercased()
+    return key.withCString { buffer in
+      defer {
+        sqlite3_reset(query)
+        sqlite3_clear_bindings(query)
+      }
+      guard sqlite3_bind_text(query, 1, buffer, -1, nil) == SQLITE_OK,
+        sqlite3_step(query) == SQLITE_ROW
+      else { return nil }
+      return Entry(
+        word: word, gloss: String(cString: sqlite3_column_text(query, 0)),
+        sound: String(cString: sqlite3_column_text(query, 1)))
+    }
+  }
+}
+
+actor LearningEngine {
+  static let shared = LearningEngine()
+  private let lexicon: Lexicon?
+  private static let skip: Set<String> = [
+    "the", "but", "this", "just", "that", "would", "could", "there", "you", "and", "are", "was",
+    "have", "has", "our", "their", "for", "not", "can", "with", "will", "from", "your", "what",
+    "when", "them", "want", "going", "they", "about", "these", "我们", "他们", "你们", "这个", "那个", "一个",
+    "想要", "可以", "就是", "还是", "一下", "所以", "已经", "一起", "时候", "怎么",
+  ]
+  init(url: URL? = Bundle.main.url(forResource: "Words", withExtension: "sqlite")) {
+    lexicon = Lexicon(url: url)
+  }
+
+  /// Find vocabulary actually present in the input. Never concatenate glosses into a sentence.
+  func local(_ request: LearningRequest) -> [Lesson] {
+    let text = request.text
+    guard !text.isEmpty, text.count <= 300, request.target != request.source else { return [] }
+    if let pattern = EverydaySentence.match(request) {
+      return make(request, translation: pattern.sentence, kind: .pattern, preferred: pattern.focus)
+    }
+    guard request.target == request.source.other, let lexicon else { return [] }
+    let cleaned = text.trimmingCharacters(in: .punctuationCharacters)
+    var entries: [Entry] = []
+    if let exact = lexicon.lookup(cleaned), valid(exact, from: request.source) {
+      entries = [exact]
+    } else if request.source == .zh {
+      let chars = Array(cleaned)
+      var start = 0
+      while start + 1 < chars.count && entries.count < 10 && !Task.isCancelled {
+        var length = 1
+        for end in (start + 2...min(chars.count, start + 6)).reversed() {
+          let candidate = String(chars[start..<end])
+          guard !Self.skip.contains(candidate), let match = lexicon.lookup(candidate),
+            valid(match, from: .zh)
+          else {
+            continue
+          }
+          length = end - start
+          entries.append(match)
+          break
+        }
+        start += length
+      }
+    } else {
+      entries = text.split { !$0.isLetter }.compactMap {
+        let key = String($0).lowercased()
+        guard key.count > 2, !Self.skip.contains(key) else { return nil }
+        guard let match = lexicon.lookup(key), valid(match, from: .en) else { return nil }
+        return match
+      }
+    }
+    var seen = Set<String>()
+    return entries.reversed().filter { seen.insert($0.word).inserted }.prefix(6).map { item in
+      let reading = request.target == .zh ? pinyin(item.gloss) : ipa(item.sound)
+      let pair = PersonalLesson(
+        original: item.word, translated: item.gloss, focus: item.gloss,
+        meaning: nil, reading: reading, kind: .word)
+      return Lesson(personal: pair, from: request.source, to: request.target)
+    }
+  }
+
+  func make(
+    _ request: LearningRequest, translation: String, kind: PersonalLesson.Kind,
+    preferred: String? = nil
+  ) -> [Lesson] {
+    let phrase = translation.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard request.source != request.target, !request.text.isEmpty, !phrase.isEmpty,
+      phrase != request.text
+    else { return [] }
+    let tokenizer = NLTokenizer(unit: .word)
+    tokenizer.string = phrase
+    tokenizer.setLanguage(NLLanguage(rawValue: request.target.id))
+    var words: [String] = []
+    tokenizer.enumerateTokens(in: phrase.startIndex..<phrase.endIndex) { range, _ in
+      let word = String(phrase[range])
+      if word.contains(where: \.isLetter) { words.append(word) }
+      return words.count < 60
+    }
+    let useful = words.filter {
+      !Self.skip.contains($0.lowercased()) && $0.count > (request.target == .en ? 2 : 1)
+    }
+    var focuses = preferred.map { [$0] } ?? []
+    focuses += (useful.isEmpty ? words : useful).sorted { $0.count > $1.count }
+    guard !focuses.isEmpty else { return [] }
+    var seen = Set<String>()
+    return focuses.filter { seen.insert($0.lowercased()).inserted }.prefix(5).compactMap { word in
+      let entry = (request.target == .en || request.target == .zh) ? lexicon?.lookup(word) : nil
+      let reading: String?
+      switch request.target {
+      case .zh: reading = pinyin(phrase)
+      case .en: reading = ipa(entry?.sound)
+      case .ko: reading = phrase.applyingTransform(.toLatin, reverse: false)
+      case .ja: reading = nil
+      }
+      let pair = PersonalLesson(
+        original: request.text, translated: phrase, focus: word, meaning: entry?.gloss,
+        reading: reading, kind: kind)
+      guard pair.valid else { return nil }
+      return Lesson(personal: pair, from: request.source, to: request.target)
+    }
+  }
+
+  private func valid(_ entry: Entry, from source: Language) -> Bool {
+    let english = entry.word.allSatisfy { $0.isASCII && $0.isLetter }
+    return source == .en ? english : !english
+  }
+
+  private func ipa(_ sound: String?) -> String? {
+    guard let sound, !sound.isEmpty else { return nil }
+    return "/\(sound)/"
+  }
+
+  private func pinyin(_ phrase: String) -> String? {
+    phrase.applyingTransform(.mandarinToLatin, reverse: false)
+  }
+}

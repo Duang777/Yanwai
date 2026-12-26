@@ -32,6 +32,7 @@ extension Lesson {
   }
 
   func reading(_ language: Language) -> String? {
+    if let personal { return language == personalTarget ? personal.reading : nil }
     guard let row = Self.readings[id] else { return nil }
     switch language {
     case .en: return "/\(row.ipa)/"

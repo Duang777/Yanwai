@@ -45,14 +45,44 @@ final class StudyStore {
     }
   }
 
-  func saved(_ lesson: Lesson) -> Bool {
-    let id = Card(lesson, from: source, to: target).id
-    return cards.contains { $0.id == id }
+  func existing(_ lesson: Lesson) -> Card? {
+    cards.first { card in
+      guard card.from == source, card.to == target else { return false }
+      if let pair = lesson.personal, let stored = card.personal {
+        return pair.original == stored.original && pair.translated == stored.translated
+          && pair.focus == stored.focus
+      }
+      return card.lessonID == lesson.id
+    }
   }
 
+  /// Reuse only an exact, explicitly saved pair in its original direction.
+  func personalized(_ fresh: [Lesson], for request: LearningRequest) -> [Lesson] {
+    guard request.source == source, request.target == target else { return [] }
+    let saved = cards.filter {
+      $0.from == source && $0.to == target && $0.personal?.original == request.text
+    }.sorted { $0.due < $1.due }.compactMap(\.lesson)
+    if let entry = saved.first, let pair = entry.personal, pair.kind != .word {
+      let siblings = saved.filter { $0.personal?.translated == pair.translated }
+      let focuses = Set(siblings.compactMap { $0.personal?.focus })
+      return siblings
+        + fresh.filter {
+          guard let other = $0.personal else { return false }
+          return other.translated == pair.translated && !focuses.contains(other.focus)
+        }
+    }
+    if fresh.isEmpty { return saved }
+    return fresh.map { existing($0)?.lesson ?? $0 }
+  }
+
+  func saved(_ lesson: Lesson) -> Bool { existing(lesson) != nil }
+
   func toggle(_ lesson: Lesson) {
-    let card = Card(lesson, from: source, to: target)
-    if saved(lesson) { remove(card) } else { cards.insert(card, at: 0) }
+    if let card = existing(lesson) {
+      remove(card)
+    } else {
+      cards.insert(Card(lesson, from: source, to: target), at: 0)
+    }
   }
 
   func remove(_ card: Card) { cards.removeAll { $0.id == card.id } }

@@ -3,7 +3,6 @@ import SwiftUI
 struct StudyPanel: View {
   let lesson: Lesson?
   let source, target: Language
-  let translation: String
   let player: Pronouncer
   let colors: KeyColors
   @Binding var quiz: RecallQuiz?
@@ -40,7 +39,10 @@ struct StudyPanel: View {
 
   private func question(_ question: RecallQuiz) -> some View {
     VStack(alignment: .leading, spacing: 9) {
-      Text(question.lesson.text(source) + " · " + question.lesson.intent).font(.headline)
+      Text(
+        question.lesson.text(source)
+          + (question.lesson.personal == nil ? " · " + question.lesson.intent : "")
+      ).font(.headline).lineLimit(2)
       Phrase(lesson: question.lesson, lang: target, hidden: true, marker: colors.marker)
         .font(.title2).lineLimit(2).minimumScaleFactor(0.75)
       Text(question.mistake.map { "再试试。这个选项来自「\($0.meaning)」。" } ?? "先自己说一遍，再选出缺少的部分。")
@@ -67,6 +69,10 @@ struct StudyPanel: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 5) {
           if let item {
+            if item.personal != nil {
+              Text(item.text(source)).font(.caption.weight(.medium)).foregroundStyle(
+                colors.ink.opacity(0.78))
+            }
             HStack {
               if let quiz {
                 Text(quiz.revealed ? "参考答案" : "答对了").font(.subheadline.bold())
@@ -75,19 +81,20 @@ struct StudyPanel: View {
                 .title3.weight(.medium))
             }
             if let reading = item.reading(target) {
-              Text(target.readingLabel + "  " + reading).font(.subheadline)
+              Text(
+                (item.personal == nil ? target.readingLabel : item.readingTitle) + "  " + reading
+              ).font(.subheadline)
             }
             Text(item.teachingNote(target)).font(.subheadline).foregroundStyle(
               colors.ink.opacity(0.82))
-          } else {
-            Text(translation)
           }
         }.frame(maxWidth: .infinity, alignment: .leading)
       }
       if let feedback = player.feedback { Text(feedback).font(.caption).lineLimit(2) }
       ListeningControls(
-        player: player, text: item?.text(target) ?? translation,
-        language: target, focus: item?.segments(target).1, surface: colors.cap, ink: colors.ink)
+        player: player, text: item?.text(target) ?? "",
+        language: target, focus: item?.personal?.kind == .word ? nil : item?.segments(target).1,
+        surface: colors.cap, ink: colors.ink)
     }
   }
 }

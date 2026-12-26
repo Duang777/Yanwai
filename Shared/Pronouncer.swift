@@ -124,12 +124,15 @@ struct ListeningControls: View {
           Button {
             player.play(mode, text: mode == .focus ? focus ?? text : text, language: language)
           } label: {
-            Label(active ? "停止" : mode.rawValue, systemImage: active ? "stop.fill" : mode.icon)
-              .font(.system(size: 14, weight: .medium))
-              .lineLimit(1).minimumScaleFactor(0.82)
-              .frame(maxWidth: .infinity, minHeight: 42)
-              .foregroundStyle(active ? surface : ink)
-              .background(active ? ink : surface, in: Capsule())
+            Label(
+              active ? "停止" : mode == .sentence && focus == nil ? "朗读" : mode.rawValue,
+              systemImage: active ? "stop.fill" : mode.icon
+            )
+            .font(.system(size: 14, weight: .medium))
+            .lineLimit(1).minimumScaleFactor(0.82)
+            .frame(maxWidth: .infinity, minHeight: 42)
+            .foregroundStyle(active ? surface : ink)
+            .background(active ? ink : surface, in: Capsule())
           }
           .accessibilityLabel(active ? "停止朗读" : "朗读" + mode.rawValue)
         }
@@ -146,13 +149,15 @@ struct PronunciationGuide: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       if let reading = lesson.reading(language) {
-        Text(language.readingLabel + "   " + reading)
-          .font(.system(size: 16)).foregroundStyle(Color.muted)
-          .fixedSize(horizontal: false, vertical: true)
+        Text(
+          (lesson.personal == nil ? language.readingLabel : lesson.readingTitle) + "   " + reading
+        )
+        .font(.system(size: 16)).foregroundStyle(Color.muted)
+        .fixedSize(horizontal: false, vertical: true)
       }
       ListeningControls(
         player: player, text: lesson.text(language), language: language,
-        focus: lesson.segments(language).1)
+        focus: lesson.personal?.kind == .word ? nil : lesson.segments(language).1)
       if let feedback = player.feedback {
         Text(feedback).font(.footnote).foregroundStyle(Color.muted)
       }

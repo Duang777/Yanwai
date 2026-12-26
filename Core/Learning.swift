@@ -20,6 +20,9 @@ enum Language: String, CaseIterable, Identifiable {
 struct Lesson: Identifiable {
   let id, intent, chinese, english, japanese, korean, note: String
 
+  let personal: PersonalLesson?
+  let personalTarget: Language?
+
   // Brackets identify the reusable expression, not a machine-inferred token range.
   func segments(_ lang: Language) -> (String, String, String) {
     let raw: String
@@ -29,6 +32,7 @@ struct Lesson: Identifiable {
     case .ja: raw = japanese
     case .ko: raw = korean
     }
+    if let personal { return lang == personalTarget ? personal.parts() : ("", raw, "") }
     guard let a = raw.firstIndex(of: "["), let b = raw.lastIndex(of: "]"), a < b else {
       return ("", raw, "")
     }
@@ -119,6 +123,8 @@ struct Lesson: Identifiable {
     _ id: String, _ intent: String, _ zh: String, _ en: String, _ ja: String, _ ko: String,
     _ note: String
   ) {
+    personal = nil
+    personalTarget = nil
     self.id = id
     self.intent = intent
     chinese = zh
@@ -149,15 +155,23 @@ struct Lesson: Identifiable {
 
 struct Card: Codable, Identifiable, Equatable {
   let lessonID: String
+  let personal: PersonalLesson?
   let source, target: String
   var id: String { [lessonID, source, target].joined(separator: "/") }
-  var lesson: Lesson? { Lesson.all.first { $0.id == lessonID } }
+  var lesson: Lesson? {
+    if let personal {
+      guard personal.valid else { return nil }
+      return Lesson(personal: personal, from: from, to: to, id: lessonID)
+    }
+    return Lesson.all.first { $0.id == lessonID }
+  }
   var from: Language { Language(rawValue: source) ?? .zh }
   var to: Language { Language(rawValue: target) ?? .en }
   var successes = 0
   var due = Date.distantPast
 
   init(_ lesson: Lesson, from: Language, to: Language) {
+    personal = lesson.personal
     lessonID = lesson.id
     source = from.rawValue
     target = to.rawValue

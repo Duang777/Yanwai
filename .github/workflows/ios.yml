@@ -25,4 +25,10 @@ jobs:
           extension="$app/PlugIns/YanwaiKeyboard.appex"
           test -x "$extension/YanwaiKeyboard"
           test -s "$extension/Pinyin.tsv"
+          for bundle in "$app" "$extension"; do
+            test -s "$bundle/Words.sqlite"
+            test -s "$bundle/ECDICT-LICENSE.txt"
+            test -s "$bundle/CMUdict-LICENSE.txt"
+            test "$(sqlite3 "$bundle/Words.sqlite" 'PRAGMA quick_check;')" = ok
+          done
           test "$(plutil -extract NSExtension.NSExtensionAttributes.RequestsOpenAccess raw "$extension/Info.plist")" = false

@@ -1997,7 +1997,7 @@ chaoren	超人
 chaori	朝日
 chaosheng	超声 朝圣
 chaoshengbo	超声波
-chaoshi	潮湿 超市
+chaoshi	超市 潮湿
 chaoshui	潮水
 chaotianjiao	朝天椒
 chaoting	朝廷
@@ -6402,7 +6402,7 @@ gongyong	共用 公用 功用
 gongyou	共有 公有
 gongyouzhi	公有制
 gongyu	公寓
-gongyuan	公元 公园
+gongyuan	公园 公元
 gongyuanqian	公元前
 gongyue	公约
 gongzeyi	龚泽艺
@@ -9714,6 +9714,7 @@ jinsuo	紧缩
 jintai	金台
 jintian	今天
 jintianqiyi	金田起义
+jintianxiawu	今天下午
 jintianyoukongma	今天有空吗
 jintiao	金条
 jintie	津贴 紧贴
@@ -12961,6 +12962,8 @@ mingteyou	名特优
 mingti	命题
 mingtian	明天
 mingtianjian	明天见
+mingtianxiawu	明天下午
+mingtianzaoshang	明天早上
 mingtou	名头
 minguo	民国
 mingwang	名望
@@ -13695,6 +13698,7 @@ niutou	扭头
 niutoushan	牛头山
 niuyue	纽约
 niuzhuan	扭转
+nixihuan	你喜欢
 nixing	逆行
 niya	尼亚
 niyuefeng	倪岳峰
@@ -17376,7 +17380,7 @@ shucun	数寸
 shudaizi	书呆子
 shudao	疏导
 shude	倏地 属地
-shudian	输电 书店
+shudian	书店 输电
 shue	数额
 shufa	书法 抒发
 shufajia	书法家
@@ -19814,6 +19818,7 @@ wolong	卧龙
 wolun	涡轮
 womashangdao	我马上到
 women	我们
+womenqu	我们去
 wonang	窝囊
 woniu	蜗牛
 wopeng	窝棚
@@ -19822,15 +19827,22 @@ wosheng	我省
 woshi	卧室 我市
 woshou	握手
 wotaihua	渥太华
+woxiang	我想
+woxiangchi	我想吃
+woxianghe	我想喝
 woxianghekafei	我想喝咖啡
+woxiangmai	我想买
 woxiangni	我想你
+woxiangqu	我想去
 woxianlai	我先来
 woxianzoule	我先走了
 woxiao	我校
+woxihuan	我喜欢
 woxin	我心
 woxinchangdan	卧薪尝胆
 woxing	我行
 woxuan	斡旋
+woyaoqu	我要去
 woyou	握有
 wozailushangle	我在路上了
 wozhidaole	我知道了
@@ -20326,6 +20338,7 @@ xiangqi	想起 响起 香气 象棋
 xiangqian	向前 镶嵌
 xiangqin	乡亲
 xiangqing	详情
+xiangqu	想去
 xiangquan	相劝
 xiangrang	相让
 xiangrikui	向日葵
@@ -20717,6 +20730,7 @@ xiazhai	狭窄
 xiazhang	狭长
 xiazhangde	狭长的
 xiazhi	夏至 下肢
+xiazhou	下周
 xiazi	瞎子 虾子 匣子
 xiazuoquan	夏佐全
 xibaipo	西柏坡
@@ -23513,6 +23527,7 @@ yuquanlu	玉泉路
 yuren	渔人
 yurou	鱼肉
 yusai	预赛
+yusan	雨伞
 yushan	玉山 御膳
 yushang	遇上
 yushaoqun	余少群

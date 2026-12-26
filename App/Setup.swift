@@ -12,11 +12,8 @@ struct Setup: View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: 22) {
-          HStack {
-            Mark()
-            Text("言外键盘").font(.title2.bold())
-          }
-          Text("在其他 App 里打字").font(.system(size: 30, weight: .semibold))
+          Masthead(title: "键盘设置", detail: "换到哪个 App，都能边打边学。").padding(.horizontal, -20).padding(
+            .bottom, -42)
           VStack(alignment: .leading, spacing: 16) {
             step("1", "添加键盘", "系统「设置」→ 通用 → 键盘 → 键盘 → 添加新键盘 → 言外。无需完全访问。")
             step("2", "切换到言外", "在聊天、搜索或写作输入框里，长按地球键，选择「言外」。")
@@ -59,20 +56,28 @@ struct Setup: View {
             if !status.isEmpty { Text(status).font(.footnote) }
           }.paperCard()
           Text("隐私与数据").font(.title3.bold())
-          Text("键盘只暂存本次输入的短片段，不记录完整聊天。收藏保存内置例句编号和学习状态。键盘与主 App 的收藏及偏好各自独立。敏感信息请使用系统键盘。")
-            .foregroundStyle(Color.muted)
+          Text(
+            "键盘只暂存本次输入的短片段，不记录完整聊天。点收藏时，内置例句只保存编号，自定义内容会在本机保存所选词对或句对。键盘与主 App 的收藏及偏好各自独立。敏感信息请使用系统键盘。"
+          )
+          .foregroundStyle(Color.muted)
           NavigationLink("词库与许可") {
             ScrollView {
-              Text("拼音索引基于 jieba 0.42.1 词典生成。").padding()
-              if let url = Bundle.main.url(forResource: "Jieba-LICENSE", withExtension: "txt"),
-                let text = try? String(contentsOf: url, encoding: .utf8)
-              {
-                Text(text).font(.footnote).padding()
+              ForEach(["Jieba", "ECDICT", "CMUdict"], id: \.self) { name in
+                Text(name).font(.headline)
+                if let url = Bundle.main.url(forResource: name + "-LICENSE", withExtension: "txt"),
+                  let text = try? String(contentsOf: url, encoding: .utf8)
+                {
+                  Text(text).font(.footnote).padding()
+                }
               }
             }.navigationTitle("词库与许可")
           }
-        }.padding(20)
-      }.background(Color.paper).scrollDismissesKeyboard(.interactively)
+        }.padding(.horizontal, 20).padding(.bottom, 24)
+      }.background(
+        LinearGradient(
+          colors: [Color.sky, Color.paper, Color.paper], startPoint: .top, endPoint: .bottom
+        ).ignoresSafeArea()
+      ).scrollDismissesKeyboard(.interactively)
         .toolbar {
           ToolbarItemGroup(placement: .keyboard) {
             Spacer()

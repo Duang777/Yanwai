@@ -12,6 +12,7 @@ struct RecallQuiz {
   let answer: String
   private(set) var mistake: Option?
   private(set) var solved = false
+  private(set) var hadMistake = false
 
   init(_ original: Lesson, from: Language, to: Language) {
     let item = original.practiceExample(from: from)
@@ -21,6 +22,12 @@ struct RecallQuiz {
     target = to
     answer = correct
     var choices = [Option(text: correct, meaning: item.text(from))]
+    if item.personal != nil {
+      let extra = EverydaySentence.alternatives(for: correct, from: from, to: to)
+      choices.append(contentsOf: extra.shuffled().prefix(2))
+      options = choices.shuffled()
+      return
+    }
     // Fixed contrast sets avoid multiple valid answers for near-synonyms.
     let contrasts: [String]
     switch item.id {
@@ -53,6 +60,7 @@ struct RecallQuiz {
   mutating func choose(_ option: Option) {
     guard !solved, let choice = options.first(where: { $0.id == option.id }) else { return }
     solved = choice.text == answer
+    if !solved { hadMistake = true }
     mistake = solved ? nil : choice
   }
 }

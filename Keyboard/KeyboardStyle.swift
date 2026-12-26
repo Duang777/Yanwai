@@ -21,10 +21,10 @@ enum KeyboardSkin: String, CaseIterable, Identifiable {
         ink: .ink, inverse: .sheet, strip: .paper, marker: .butter)
     case .mint:
       KeyColors(
-        base: .tone(0xD9E9E3, 0x172F2B), cap: .tone(0xFAFFFD, 0x37514D),
-        function: .tone(0xBED8CF, 0x24433C), accent: .tone(0x10594D, 0x9DE6D2),
+        base: .tone(0xDBF2EB, 0x172F2B), cap: .tone(0xFFFFFF, 0x37514D),
+        function: .tone(0xB2E1D4, 0x24433C), accent: .tone(0x087564, 0x9DE6D2),
         ink: .tone(0x12332D, 0xF0FFF9), inverse: .tone(0xFFFFFF, 0x163A31),
-        strip: .tone(0xF2FBF7, 0x1C3831), marker: .tone(0xACE8D3, 0x326558))
+        strip: .tone(0xF5FFFC, 0x1C3831), marker: .tone(0xB1EFDA, 0x326558))
     case .midnight:
       KeyColors(
         base: Color(rgb: 0x191B25), cap: Color(rgb: 0x383B4B),
@@ -62,12 +62,16 @@ struct KeyboardKeyStyle: ButtonStyle {
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(.system(size: role == .letter ? 23 : 16, weight: role == .action ? .medium : .regular))
+      .font(
+        .system(
+          size: role == .letter ? 22 : 16, weight: role == .letter ? .regular : .semibold,
+          design: .rounded)
+      )
       .foregroundStyle(role == .action && !configuration.isPressed ? colors.inverse : colors.ink)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(
         configuration.isPressed ? colors.marker : background,
-        in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+        in: RoundedRectangle(cornerRadius: 11, style: .continuous)
       )
       .shadow(color: .black.opacity(configuration.isPressed ? 0 : 0.19), radius: 0.4, y: 1)
       .offset(y: configuration.isPressed ? 1 : 0)

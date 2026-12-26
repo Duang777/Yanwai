@@ -1,27 +1,33 @@
 import SwiftUI
 
+private struct Round: Identifiable {
+  let id = UUID()
+  let cards: [Card]
+}
+
 struct PracticeButton: View {
   let store: StudyStore
   let lesson: Lesson
-  @State private var practicing = false
+  @State private var round: Round?
 
   var body: some View {
     Button {
-      practicing = true
+      let card = store.existing(lesson) ?? Card(lesson, from: store.source, to: store.target)
+      round = Round(cards: [card])
     } label: {
-      Text("练一句").pill(true)
+      Label(
+        lesson.personal?.kind == .word ? "练习这个词" : "练习这句", systemImage: "pencil.and.list.clipboard"
+      ).pill(true)
     }
-    .sheet(isPresented: $practicing) {
-      Practice(store: store, items: [Card(lesson, from: store.source, to: store.target)])
-    }
+    .sheet(item: $round) { Practice(store: store, items: $0.cards) }
   }
 }
 
 struct Notebook: View {
   let store: StudyStore
-  @State private var queue = [Card]()
-  @State private var practicing = false
+  @State private var round: Round?
   @State private var query = ""
+  @State private var removal: Card?
 
   private var visible: [Card] {
     store.cards.filter {
@@ -31,53 +37,84 @@ struct Notebook: View {
   }
 
   var body: some View {
-    NavigationStack {
-      List {
-        if store.cards.isEmpty {
-          ContentUnavailableView(
-            "从一句话开始", systemImage: "bookmark",
-            description: Text("在「学一句」收藏喜欢的表达，回来遮住重点，试着自己说一遍。")
-          )
-          .listRowBackground(Color.clear)
-        } else {
-          Section {
-            TimelineView(.periodic(from: .now, by: 60)) { time in
-              let due = visible.filter { $0.due <= time.date }
-              Button {
-                queue = due.isEmpty ? visible : due
-                practicing = true
-              } label: {
-                Text(due.isEmpty ? "自由练习" : "复习 \(due.count) 句").pill(true)
-              }.disabled(visible.isEmpty)
+    ScrollView {
+      LazyVStack(alignment: .leading, spacing: 15) {
+        Masthead(
+          title: "我的表达本",
+          detail: store.cards.isEmpty ? "留住想再说一遍的话。" : "收藏了 \(store.cards.count) 条表达"
+        )
+        .padding(.horizontal, -18).padding(.bottom, -32)
+        HStack {
+          Image(systemName: "magnifyingglass").foregroundStyle(Color.muted)
+          TextField("搜索原句或译文", text: $query).autocorrectionDisabled()
+          if !query.isEmpty {
+            Button {
+              query = ""
+            } label: {
+              Image(systemName: "xmark.circle.fill")
             }
-          }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
-          Section("已收藏 · \(visible.count)") {
-            ForEach(visible) { card in
-              if let lesson = card.lesson {
+          }
+        }.padding(.horizontal, 18).frame(height: 52).background(Color.sheet, in: Capsule())
+        if visible.isEmpty {
+          ContentUnavailableView(
+            store.cards.isEmpty ? "从一句话开始" : "没有匹配的表达", systemImage: "books.vertical",
+            description: Text(store.cards.isEmpty ? "在「学一句」收藏词对或句对，回来练习。" : "换一个词搜索试试。"))
+        } else {
+          TimelineView(.periodic(from: .now, by: 60)) { time in
+            let due = visible.filter { $0.due <= time.date }
+            Button {
+              round = Round(cards: due.isEmpty ? visible : due)
+            } label: {
+              Label(due.isEmpty ? "自由练习" : "复习 \(due.count) 条", systemImage: "play.fill").pill(true)
+            }
+          }
+          ForEach(visible) { card in
+            if let lesson = card.lesson {
+              VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                  Text(card.from.name + " → " + card.to.name).font(.caption.bold()).foregroundStyle(
+                    Color.deep)
+                  Spacer()
+                  Button {
+                    removal = card
+                  } label: {
+                    Image(systemName: "ellipsis").frame(width: 42, height: 32)
+                  }
+                  .accessibilityLabel("管理收藏")
+                }
                 Button {
-                  queue = [card]
-                  practicing = true
+                  round = Round(cards: [card])
                 } label: {
                   VStack(alignment: .leading, spacing: 8) {
-                    Text(lesson.text(card.from) + " · " + lesson.intent).font(.subheadline)
-                    Phrase(lesson: lesson, lang: card.to).font(.title3)
+                    Text(lesson.text(card.from)).font(.subheadline.weight(.medium)).foregroundStyle(
+                      Color.muted)
+                    Phrase(lesson: lesson, lang: card.to).font(.title3.bold())
                     if card.due > Date() {
                       Text("下次复习 " + card.due.formatted(.relative(presentation: .named)))
                         .font(.caption).foregroundStyle(Color.muted)
                     }
-                  }.padding(.vertical, 6)
-                }.swipeActions { Button("移除", role: .destructive) { store.remove(card) } }
-              }
+                  }.frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
+                    .contentShape(Rectangle())
+                }.buttonStyle(.plain)
+              }.paperCard()
             }
-          }.listRowBackground(Color.sheet)
+          }
         }
-        Text("这里只显示在主 App 收藏的表达。系统键盘的收藏保存在键盘内。")
-          .font(.footnote).foregroundStyle(Color.muted).listRowBackground(Color.clear)
+        Text("在其他 App 收藏的内容，请从言外键盘的学习设置中查看。")
+          .font(.footnote).foregroundStyle(Color.muted).padding(.vertical, 8)
+      }.padding(.horizontal, 18).padding(.bottom, 32)
+    }.background(
+      LinearGradient(
+        colors: [Color.sky, Color.paper, Color.paper], startPoint: .top, endPoint: .bottom
+      ).ignoresSafeArea()
+    ).scrollDismissesKeyboard(.interactively)
+      .sheet(item: $round) { Practice(store: store, items: $0.cards) }
+      .confirmationDialog(
+        "管理收藏", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
+        presenting: removal
+      ) { card in
+        Button("移除收藏", role: .destructive) { store.remove(card) }
       }
-      .scrollContentBackground(.hidden).background(Color.paper)
-      .navigationTitle("表达本").searchable(text: $query, prompt: "搜索原句或译文")
-      .sheet(isPresented: $practicing) { Practice(store: store, items: queue) }
-    }
   }
 }
 
@@ -85,56 +122,76 @@ struct Practice: View {
   let store: StudyStore
   let items: [Card]
   @State private var index = 0
-  @State private var shown = false
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     NavigationStack {
       ScrollView {
-        if items.indices.contains(index), let original = items[index].lesson {
-          let card = items[index]
-          let lesson = original.practiceExample(from: card.from)
-          VStack(alignment: .leading, spacing: 22) {
-            Text("\(index + 1) / \(items.count)   ·   \(lesson.intent)").foregroundStyle(
-              Color.muted)
-            Text(lesson.text(card.from)).font(.title2.weight(.medium))
-            Phrase(lesson: lesson, lang: card.to, hidden: !shown).font(.largeTitle)
-            if shown {
-              PronunciationGuide(lesson: lesson, language: card.to)
-              HStack {
-                Button {
-                  next(card, recalled: false)
-                } label: {
-                  Text("再练一次").pill()
-                }
-                Button {
-                  next(card, recalled: true)
-                } label: {
-                  Text("想起来了").pill(true)
-                }
-              }
-            } else {
-              Button {
-                shown = true
-              } label: {
-                Text("看答案").pill(true)
-              }
-            }
-          }.paperCard().padding(20)
-          if !store.cards.contains(where: { $0.id == card.id }) {
-            Text("收藏原句后，会为你安排后续复习。").font(.footnote).foregroundStyle(Color.muted)
-          }
+        if items.indices.contains(index), let lesson = items[index].lesson {
+          VStack(alignment: .leading, spacing: 24) {
+            ProgressView(value: Double(index + 1), total: Double(items.count)).tint(Color.deep)
+            Exercise(
+              store: store, card: items[index], lesson: lesson, isLast: index + 1 == items.count
+            ) {
+              if index + 1 < items.count { index += 1 } else { dismiss() }
+            }.id(index)
+          }.padding(20)
         }
-      }.background(Color.paper)
-        .navigationTitle("试着说出来").navigationBarTitleDisplayMode(.inline)
-        .toolbar { Button("完成") { dismiss() } }
+      }.background(Color.paper).navigationTitle("练一练 · \(index+1) / \(items.count)")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { Button("关闭") { dismiss() } }
     }
   }
+}
 
-  private func next(_ card: Card, recalled: Bool) {
-    store.review(card, recalled: recalled)
-    shown = false
-    if !recalled { return }
-    if index + 1 < items.count { index += 1 } else { dismiss() }
+private struct Exercise: View {
+  let store: StudyStore
+  let card: Card
+  let isLast: Bool
+  let next: () -> Void
+  @State private var quiz: RecallQuiz
+
+  init(store: StudyStore, card: Card, lesson: Lesson, isLast: Bool, next: @escaping () -> Void) {
+    self.store = store
+    self.card = card
+    self.next = next
+    self.isLast = isLast
+    _quiz = State(initialValue: RecallQuiz(lesson, from: card.from, to: card.to))
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 18) {
+      HStack {
+        Text(quiz.solved ? (quiz.revealed ? "参考答案" : "答对了") : "先自己说一遍").font(.title2.bold())
+        Spacer()
+        Finch().frame(width: 72, height: 72)
+      }
+      VStack(alignment: .leading, spacing: 16) {
+        Text(quiz.lesson.text(card.from)).font(.title3.weight(.semibold))
+        Phrase(lesson: quiz.lesson, lang: card.to, hidden: !quiz.solved).font(.title.bold())
+        if quiz.solved { PronunciationGuide(lesson: quiz.lesson, language: card.to) }
+      }.paperCard()
+      if quiz.solved {
+        Button(action: next) { Text(isLast ? "完成练习" : "下一句").pill(true) }
+      } else {
+        if let mistake = quiz.mistake {
+          Text("这个选项来自「\(mistake.meaning)」，再试试。").foregroundStyle(Color.muted)
+        }
+        ForEach(quiz.options) { option in
+          Button {
+            quiz.choose(option)
+          } label: {
+            Text(option.text).font(.headline).padding(.horizontal, 8)
+              .frame(maxWidth: .infinity, minHeight: 52)
+              .background(
+                quiz.mistake?.id == option.id ? Color.butter : Color.sheet,
+                in: RoundedRectangle(cornerRadius: 18))
+          }
+        }
+        Button("看答案") { quiz.reveal() }.frame(maxWidth: .infinity, minHeight: 44)
+      }
+    }.onChange(of: quiz.solved) { _, solved in
+      if solved { store.review(card, recalled: !quiz.revealed && !quiz.hadMistake) }
+    }
   }
 }
