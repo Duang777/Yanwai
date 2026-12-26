@@ -1,0 +1,24 @@
+name: iOS
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run core tests
+        run: swift test
+      - name: Build app and keyboard
+        run: |
+          xcodebuild -project Yanwai.xcodeproj -scheme Yanwai -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath "$RUNNER_TEMP/Yanwai" -quiet build
+          app="$RUNNER_TEMP/Yanwai/Build/Products/Release-iphoneos/Yanwai.app"
+          extension="$app/PlugIns/YanwaiKeyboard.appex"
+          test -x "$extension/YanwaiKeyboard"
+          test -s "$extension/Pinyin.tsv"
+          test "$(plutil -extract NSExtension.NSExtensionAttributes.RequestsOpenAccess raw "$extension/Info.plist")" = false

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>言外 · 双语键盘交互样稿</title>
+<style>
+:root{
+ --paper:#f7f5f0;--sheet:#fff;--well:#efede8;--fog:#eceae5;--rule:#dad7d0;--soft:#e6e3dd;
+ --ink:#111;--text:#2b2a27;--dim:#615e59;--sun:#d9714e;--butter:#f6e1a8;--leaf:#dce5d4;--pine:#3f5a38;
+ --pill:999px;--card-r:26px;--round:22px;--serif:"New York",Georgia,serif;--ui:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",sans-serif;
+ --lift:0 6px 18px #0000000a;
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 var(--ui);color:var(--foreground,var(--ink))}
+button,textarea{font:inherit;color:inherit;min-width:0}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.98);opacity:.72}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--pine);outline-offset:-2px}
+button:disabled{opacity:.42;cursor:default}
+svg{display:block;flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+main{max-width:836px;margin:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{min-width:0;--hit:44px}
+.android{--hit:48px}
+.platform,.top,.inline,.compose,.learn,.candidates,.keys,.choices,.footer,.info{display:flex;align-items:center}
+.platform,.top,.info{justify-content:space-between}
+.platform{height:40px;padding:0 4px;font-size:14px}
+.platform b{font-size:16px;letter-spacing:-.3px}
+.platform button{height:100%;display:flex;gap:5px;align-items:center}
+.platform svg{width:16px}
+.phone{background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:30px;overflow:hidden;box-shadow:var(--lift)}
+.top{padding:12px 15px;border-bottom:1px solid var(--soft);gap:6px}
+.inline{gap:10px}
+.logo{width:40px;height:40px;background:var(--sheet);border:1px solid var(--rule);border-radius:50%;padding:4px}
+.logo circle{fill:var(--sun);stroke:none}
+.top b{font-size:16px}
+.top small{display:block;color:var(--dim);font-size:12px}
+.swap{border-radius:var(--pill);background:var(--sheet);border:1px solid var(--rule);padding:0 13px;font-size:14px;gap:6px;height:var(--hit)}
+.swap svg{width:17px}
+.chat{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:14px 15px;min-height:124px}
+.msg{max-width:92%;align-self:flex-start;padding:10px 15px;border-radius:var(--round);background:var(--fog);font-size:16px;overflow-wrap:anywhere}
+.mine{align-self:flex-end;background:var(--ink);color:var(--sheet)}
+.time{text-align:center;font-size:12px;color:var(--dim)}
+.compose{gap:7px;margin:0 12px 12px;background:var(--sheet);border:1px solid var(--rule);border-radius:var(--pill);padding:3px 4px 3px 16px}
+.compose textarea{resize:none;line-height:24px;padding:8px 0;border:none;background:none;width:100%;flex:1;font-size:17px;height:40px}
+.send{display:grid;place-items:center;height:var(--hit);width:var(--hit);border-radius:50%;color:var(--sheet);background:var(--ink)}
+.send svg{stroke-width:2.2}
+.keyboard{background:var(--fog);border-top:1px solid var(--rule)}
+.learn{background:var(--sheet);min-height:62px;padding:4px 5px;gap:3px}
+.lang{height:var(--hit);min-width:52px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:3px;color:var(--dim)}
+.lang svg{width:13px}
+.line{flex:1;text-align:left;font-size:18px;line-height:1.32;min-height:var(--hit);overflow-wrap:anywhere}
+.line[lang=en]{font:500 21px/1.26 var(--serif);letter-spacing:-.25px}
+mark{color:inherit;background:linear-gradient(transparent 51%,var(--butter) 51%);padding:0 1px}
+.icon{width:var(--hit);height:var(--hit);display:grid;place-items:center;flex-shrink:0}
+.icon.on svg{fill:var(--ink)}
+.hint{color:var(--dim);font:14px/1.4 var(--ui)}
+.candidates{height:var(--hit);justify-content:space-around;padding:0 8px;gap:3px}
+.candidates button{flex:1;min-height:100%;font-size:16px;white-space:nowrap}
+.candidates .intent{display:flex;justify-content:center;align-items:center;gap:5px;font-size:14px;color:var(--dim)}
+.intent svg{width:16px}
+.intent.selected{color:var(--ink);font-weight:600;position:relative}
+.selected::after{content:"";position:absolute;bottom:3px;width:19px;height:2px;background:var(--ink);border-radius:2px}
+.pinyin{max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim)}
+.pad{height:208px;padding:0 3px}
+.android .pad{height:216px}
+.keys{height:25%;justify-content:center}
+.key{height:100%;flex:0 0 10%;padding:4px 2.5px}
+.key span{display:flex;align-items:center;justify-content:center;background:var(--sheet);border-radius:6px;height:100%;font-size:22px;box-shadow:0 1px 0 #11111140}
+.key.fn span,.key.space span{font-size:15px}
+.key.fn span{background:var(--rule)}
+.key.shift{flex-basis:15%}
+.key.wide{flex-basis:24%}
+.key.space{flex:1}
+.android .key span{border-radius:12px;box-shadow:none;font-size:20px}
+.android .key.fn span,.android .key.space span{border-radius:var(--pill);font-size:14px}
+.android .key.wide span{background:var(--ink);color:var(--sheet)}
+.footer{justify-content:space-between;min-height:48px;padding:0 14px;color:var(--dim)}
+.footer button{height:var(--hit);gap:5px;font-size:13px}
+.footer svg{width:17px}
+.bar{height:5px;width:32%;background:var(--ink);border-radius:5px;margin:3px auto 8px}
+.android .bar{height:4px;width:27%;margin-bottom:5px}
+.panel{height:calc(208px + var(--hit));display:flex;flex-direction:column;padding:14px 16px 0;justify-content:space-between}
+.android .panel{height:calc(216px + var(--hit))}
+.page{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--card-r);padding:15px 17px;box-shadow:var(--lift);overflow:auto}
+.page h2{font:500 24px/1.24 var(--serif);margin:6px 0}
+.page p{margin:6px 0 0;line-height:1.45}
+.info{font-size:13px;color:var(--dim)}
+.choices{gap:10px;padding:9px 0 2px}
+.choices button,.option{flex:1;border-radius:var(--pill);height:var(--hit);background:var(--sheet);border:1px solid var(--rule)}
+.choices button:last-child,.option.active{background:var(--ink);color:var(--sheet)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.panel h3{font-size:17px;margin:4px 0}
+aside{text-align:center;max-width:780px;margin:12px auto 4px;opacity:.8;font-size:13px;line-height:1.7}
+@media(max-width:639px){main{grid-template-columns:1fr;max-width:412px}aside{max-width:408px}}
+@media(max-width:350px){.key{padding:4px 1.5px}.top{padding:10px}.learn{gap:0}.line[lang=en]{font-size:18px}.candidates .intent{font-size:13px}.msg{font-size:15px}}
+</style>
+<main><article class="ios"></article><article class="android"></article></main>
+<aside>交互样稿 · 试试切换语境、点译文看用法，或点「换句练习」。<br>仅匹配内置例句，AI 效果为模拟。消息只在页面内显示，刷新后清空。</aside>
+<script>
+const paths={
+ swap:'M3 7h17l-4-4M21 17H4l4 4',next:'M4 12h16m-6-6 6 6-6 6',down:'m5 9 7 7 7-7',
+ send:'M12 20V4m-7 7 7-7 7 7', plane:'m3 4 18 8-18 8 3-8zM6 12h15',
+ save:'M6 3h12q1 0 1 1v17l-7-5-7 5V4q0-1 1-1z',
+ bill:'M3 6h18v13H3zM3 10h18M6 15h4',task:'M3 7h18v13H3zM8 7V4h8v3M3 12q9 4 18 0M12 12v3',
+ first:'M4 18h16M7 12l5-6 5 6M12 6v9',warning:'M12 3 2 20h20zM12 9v4m0 3v.3',
+ shift:'M3 13 12 3l9 10h-5v7H8v-7z',delete:'M9 5h12v14H9l-7-7zM12 9l6 6m0-6-6 6',
+ enter:'M20 5v10H4l5-5m-5 5 5 5',book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+ reset:'M4 10a8 8 0 1 1 1 7M4 4v6h6',eye:'M2 12q10-15 20 0-10 15-20 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+};
+const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
+const labels={zh:'中文',en:'英语',ja:'日语',ko:'韩语',off:'关闭提示'};
+const tags={zh:'中',en:'英',ja:'日',ko:'韩',off:'关'};
+// [表达, 可复用的部分, 用法]
+const scenes=[
+ {name:'买单',ic:'bill',q:['这顿谁来结账？','Who’s paying for dinner?'],p:'wolaiba',
+ zh:['我来吧','我来','吃饭时说 on me，是主动请客。说起失误时，同一句话也能用来认错。'],en:["It’s on me.",'on me','吃饭、喝咖啡时，on me 表示「我请客」。换掉前面的东西，就能请不同的客。'],ja:['ここは私が払うよ。','私が払う','払う（はらう）是付钱。朋友之间用「よ」自然地表示由我来付。'],ko:['제가 낼게요.','낼게요','내다 在这里指付钱。-ㄹ게요 用来表示自己主动承担。']},
+ {name:'接任务',ic:'task',q:['谁能把会议纪要整理一下？','Who can take care of the notes?'],p:'wolaiba',
+ zh:['我来吧','我来','你在主动接下这件事，也可以说「交给我吧」。'],en:['I’ll take care of it.','take care of','这里是「处理好」，不是照顾某个人。也可以接具体的任务。'],ja:['私がやります。','やります','主动接下任务时用「私が」强调由我来做。'],ko:['제가 할게요.','할게요','用 하다 表示做事。这里是在主动接下工作。']},
+ {name:'先上场',ic:'first',q:['我们谁先来？','Who wants to go first?'],p:'wolaiba',
+ zh:['我来吧','我来','这里表示愿意第一个上场，可以说「我先来」。'],en:['I’ll go first.','go first','轮流做一件事时，用 go first 表示「先来」。'],ja:['私が先にやるね。','先に','先に（さきに）表示先做。ね 适合熟人间商量顺序。'],ko:['제가 먼저 할게요.','먼저','먼저 是「先」，这里主动提出自己先来。']},
+ {name:'担责',ic:'warning',q:['是谁忘了订位？','Who forgot to book the table?'],p:'shiwodecuo',
+ zh:['是我的错','我的错','对方问谁出了错时，这句话是在认错。也可以说「这事怪我」。'],en:['It’s on me.','on me','谈到失误时，这句也可以表示「责任在我」。更明确的说法是 That’s my fault.'],ja:['私のミスです。','ミス','承认是自己的失误。'],ko:['제 잘못이에요.','잘못','表示「这是我的过错」。']}
+];
+const again=[
+ {q:['咖啡也要平摊吗？','Should we split the cost of coffee?'],p:'kafeiwoqing',zh:'咖啡我请',en:'Coffee’s on me.',ja:'コーヒーは私が払うよ。',ko:'커피는 제가 낼게요.'},
+ {q:['那预订呢？','What about the booking?'],p:'wolaichuliyuding',zh:'我来处理预订',en:'I’ll take care of the booking.',ja:'予約は私がやります。',ko:'예약은 제가 할게요.'},
+ {q:['要不你先来？','Do you want to start?'],p:'zheciwoxianlai',zh:'这次我先来',en:'I’ll go first this time.',ja:'今回は私が先にやるね。',ko:'이번에는 제가 먼저 할게요.'},
+ {q:['刚才发错时间了。','The time was wrong again.'],p:'youshiwodecuo',zh:'又是我的错',en:'That’s on me again.',ja:'また私のミスです。',ko:'또 제 잘못이에요.'}
+];
+const norm=s=>s.toLowerCase().replace(/[’']/g,"'").replace(/[。.!！?？\s，,]/g,'');
+const logo='<svg viewBox="0 0 32 32" class="logo" aria-hidden="true"><circle cx="16" cy="16" r="10"/><path d="M2 17Q5 10 9 16T16 16T23 16T30 15"/></svg>';
+function mount(root,android){
+ let original=null;
+ let src=android?'en':'zh', prefs={zh:'en',en:'zh'},i=0,practice=false,mask=false,view='',draft='',sent='',py='',shift=false,symbols=false;
+ const saved=new Set(),id=s=>root.querySelector(s),target=()=>prefs[src];
+ const value=(k,j=i,b=practice)=>{
+  if(b)return again[j][k];
+  if(src==='en'&&k==='zh'&&j===0)return '这顿我请';
+  return scenes[j][k][0]
+ };
+ const valid=()=>draft.length>0&&norm(draft)===norm(value(src))&&!py;
+ const keyId=()=>i+'-'+src+'-'+target();
+ const choices=()=>src==='zh'?[0,1,2]:[0,3];
+ function setScene(j,review=false){
+  i=j;practice=review;mask=review;draft=value(src);sent=py=view='';shift=symbols=false;render();
+ }
+ function match(){
+  if(!valid())for(const b of [false,true])for(let j=0;j<4;j++){
+   if(norm(draft)===norm(value(src,j,b))){i=j;practice=b;mask=false;return}
+  }
+ }
+ function line(){
+  const t=target(),s=scenes[i];
+  if(t==='off'||!valid())return '<span class="hint">'+(t==='off'?'已暂停学习':py?'选词后显示译文':sent&&!draft?'已模拟发送原文':draft?'暂无例句 · 点右下角恢复':'输入例句试试')+'</span>';
+  const text=value(t),part=t==='zh'?['我请','我来','我先来','我的错'][i]:s[t][1];
+  return text.replace(part,'<mark>'+(mask?'﹍﹍﹍':part)+'</mark>');
+ }
+ function key(action,label,cls='',aria=''){
+  return '<button class="key '+cls+'" data-act="'+action+'" aria-label="'+(aria||label)+'"><span>'+label+'</span></button>'
+ }
+ function pad(){
+  const rows=symbols?['1234567890','-/:()@!?,','。？！、…~.']:['qwertyuiop','asdfghjkl','zxcvbnm'];
+  return '<div class="pad">'+rows.map((row,n)=>'<div class="keys">'+(n===2?key('shift',symbols?'ABC':icon('shift'),'fn shift','切换大小写或字母'):'')+[...row].map(x=>key('char'+x,shift?x.toUpperCase():x)).join('')+(n===2?key('del',icon('delete'),'fn shift','删除'):'')+'</div>').join('')+'<div class="keys">'+key('symbols',symbols?'ABC':'123','fn shift')+key('switch',src==='zh'?'英':'中','fn shift','切换输入语言')+key('space',src==='zh'?'空格':'space','space')+key('enter',android?icon('enter'):'换行','fn wide','换行')+'</div></div>'
+ }
+ function candidates(){
+  if(py){
+   const found=[...scenes,...again].filter(x=>x.p===py).map(x=>Array.isArray(x.zh)?x.zh[0]:x.zh);
+   const list=[...new Set(found.concat(({wo:['我','握'],lai:['来'],ba:['吧'],wolai:['我来']})[py]||[]))];
+   return '<span class="pinyin"></span>'+(list.length?list.map(x=>'<button data-act="pick'+x+'">'+x+'</button>').join(''):'<button data-act="space" class="hint">确认拼音</button>')
+  }
+  if(!valid()||target()==='off')return '<button data-act="reset" class="hint">载入示例</button>';
+  if(practice)return '<button data-act="reveal" class="intent">'+icon('eye')+(mask?'想一想，点此揭晓':'再想一次')+'</button><button class="intent" data-act="base">返回原句</button>';
+  return choices().map(j=>'<button data-act="scene'+j+'" class="intent '+(j===i?'selected':'')+'" aria-pressed="'+(j===i)+'">'+icon(scenes[j].ic)+scenes[j].name+'</button>').join('')
+ }
+ function panel(){
+  if(!view)return '<div class="candidates">'+candidates()+'</div>'+pad();
+  if(view==='lang')return '<div class="panel"><h3>输入'+labels[src]+'时，想看什么？</h3><div class="grid">'+Object.keys(tags).filter(t=>t!==src).map(t=>'<button class="option '+(target()===t?'active':'')+'" data-act="lang'+t+'">'+labels[t]+'</button>').join('')+'</div><div class="choices"><button data-act="close">返回键盘</button></div></div>';
+  return '<div class="panel"><div class="page"><div class="info"><span>'+scenes[i].name+' · '+labels[target()]+'</span><span>用法</span></div><h2>'+value(target())+'</h2><p>'+scenes[i][target()][2]+'</p></div><div class="choices"><button data-act="close">返回键盘</button><button data-act="practice">换句试试</button></div></div>'
+ }
+ function render(){
+  const t=target(),ok=valid()&&t!=='off',has=saved.has(keyId());
+  root.innerHTML='<div class="platform"><b>'+(android?'Android':'iOS')+'</b><button data-act="switch">'+labels[src]+icon('next')+labels[t]+'</button></div>'+
+  '<section class="phone"><div class="top"><div class="inline">'+logo+'<div><b>林小满</b><small>模拟对话</small></div></div><button class="inline swap" data-act="switch">'+icon('swap')+'切换中英</button></div>'+
+  '<div class="chat"><div class="time">今天 12:08</div><div class="msg">'+(practice?again[i]:scenes[i]).q[src==='zh'?0:1]+'</div>'+(sent?'<div class="msg mine"></div>':'')+'</div>'+
+  '<div class="compose"><textarea rows="1" aria-label="模拟消息" maxlength="90" placeholder="输入消息" autocomplete="off" spellcheck="false"></textarea><button class="send" data-act="send" aria-label="模拟发送原文" '+(!draft.trim()||py?'disabled':'')+'>'+icon(android?'plane':'send')+'</button></div>'+
+  '<div class="keyboard"><div class="learn"><button class="lang" data-act="lang" aria-label="选择学习语言">'+tags[t]+icon('down')+'</button><button class="line" lang="'+t+'" data-act="detail" '+(!ok?'disabled':'')+'>'+line()+'</button><button aria-label="收藏表达" aria-pressed="'+has+'" class="icon '+(ok&&has?'on':'')+'" data-act="save" '+(!ok?'disabled':'')+'>'+icon('save')+'</button></div>'+panel()+
+  '<div class="footer"><button class="inline" data-act="practice" '+(!ok?'disabled':'')+'>'+icon('book')+(practice?'再练一次':ok&&has?'练习已收藏的表达':'换句练习')+'</button><button class="inline" data-act="reset">'+icon('reset')+'恢复示例</button></div><div class="bar"></div></div></section>';
+  id('textarea').value=draft;id('textarea').scrollTop=id('textarea').scrollHeight;if(sent)id('.mine').textContent=sent;if(py)id('.pinyin').textContent=py;
+ }
+ root.oninput=e=>{
+  if(!e.target.matches('textarea')||e.isComposing)return;
+  const p=e.target.selectionStart;draft=e.target.value;py=view='';match();render();id('textarea').focus({preventScroll:true});id('textarea').setSelectionRange(p,p)
+ };
+ root.oncompositionend=e=>root.oninput(e);
+ root.onclick=e=>{
+  const btn=e.target.closest('[data-act]');if(!btn||btn.disabled)return;
+  const a=btn.dataset.act;
+  if(a==='switch'){
+   original=null;
+   const demo=valid()&&!practice&&draft===value(src);
+   src=src==='zh'?'en':'zh';
+   if(demo)return setScene(0);
+   view='';mask=false;match();return render()
+  }
+  if(a==='reset'){original=null;return setScene(0)}
+  if(a==='base'){
+   if(!original||original.i!==i)return setScene(i);
+   draft=original.draft;sent=original.sent;original=null;practice=mask=false;view=py='';return render()
+  }
+  if(a.startsWith('scene')){i=+a.slice(5);return render()}
+  if(a==='practice'){
+   if(!practice)original={draft,sent,i};
+   return setScene(i,true)
+  }
+  if(a==='lang')view=view==='lang'?'':'lang';
+  else if(a.startsWith('lang')){prefs[src]=a.slice(4);view='';mask=practice}
+  else if(a==='detail'){if(mask)mask=false;else view=view==='detail'?'':'detail'}
+  else if(a==='reveal')mask=!mask;
+  else if(a==='save'){if(saved.has(keyId()))saved.delete(keyId());else saved.add(keyId())}
+  else if(a==='close')view='';
+  else if(a==='send'){sent=draft;draft=view=py='';original=null}
+  else if(a==='shift'){if(symbols)symbols=false;else shift=!shift}
+  else if(a==='symbols'){symbols=!symbols;shift=false}
+  else {
+   if(a==='del'){if(py)py=py.slice(0,-1);else draft=[...draft].slice(0,-1).join('')}
+   if(a.startsWith('char')){const x=a.slice(4);if(src==='zh'&&!symbols)py+=x;else draft+=shift?x.toUpperCase():x;shift=false}
+   if(a.startsWith('pick')){draft+=a.slice(4);py=''}
+   if(a==='space'||a==='enter'){draft+=py|| (a==='space'?' ':'\n');py=''}
+   draft=draft.slice(0,90);py=py.slice(0,24);match()
+  }
+  render()
+ };
+ setScene(0)
+}
+mount(document.querySelector('.ios'),false);mount(document.querySelector('.android'),true);
+</script>
+</html>

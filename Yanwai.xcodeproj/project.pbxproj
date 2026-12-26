@@ -1,0 +1,524 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0DB16E4A05602E5A127D7769 /* Jieba-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = B2A9EA5C1D70BB99F6A3819C /* Jieba-LICENSE.txt */; };
+		16DE681ED65A7D4C6A39E6C6 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A825C1D087ABCF202A6A456 /* Theme.swift */; };
+		2B2D613C659DECA207F9B22A /* Learning.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D59EDBC136BF083A09ECAD /* Learning.swift */; };
+		32DD2A3E728073AC765C264B /* StudyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 511B059DB9B24878E605E758 /* StudyStore.swift */; };
+		3395265833471D08D1DCAC72 /* Jieba-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = B2A9EA5C1D70BB99F6A3819C /* Jieba-LICENSE.txt */; };
+		6100C2021F90737991DFBE0B /* Pinyin.tsv in Resources */ = {isa = PBXBuildFile; fileRef = EAC9C8BE20D48618AE11470D /* Pinyin.tsv */; };
+		61CB17E05243728FA0BCF7A0 /* StudyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 511B059DB9B24878E605E758 /* StudyStore.swift */; };
+		624AA6F4FEDB94157773697C /* KeyboardController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0DEB640538EE0D1EC9861F6 /* KeyboardController.swift */; };
+		6C3E0BF141D73DF7DBC7CB61 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E95AE60C7C8045FD71A2950F /* PrivacyInfo.xcprivacy */; };
+		8F1A8B56772ABB80084D155A /* Pinyin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CBA264B2C6C62C6AD1E7D05 /* Pinyin.swift */; };
+		908D4B55DC4729F49CED57E7 /* Notebook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43EF27AEF2B706B5A2D9ECF5 /* Notebook.swift */; };
+		90DBDB6A035B191FA11AADFD /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E95AE60C7C8045FD71A2950F /* PrivacyInfo.xcprivacy */; };
+		9CB0AF37347925D6CFAA812B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AC9F9095D66357B8F9BFAC97 /* Assets.xcassets */; };
+		B06BA4CFE711138FD7E64A13 /* Setup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4444B6E814E45D86EB1ACF3 /* Setup.swift */; };
+		B973F6A151A2FC37C2F8DE72 /* KeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21FAA02F3DCE966E4A115881 /* KeyboardView.swift */; };
+		C5D9FE9B182F652CC3ACA0FC /* Coach.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73832CBAB57BF8FC7AF4F035 /* Coach.swift */; };
+		CE8190C35CCB567AD501B5C1 /* YanwaiKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2A1D0A6DA6D03272A696307D /* YanwaiKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E6A2ACF633455581EEF663D3 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A825C1D087ABCF202A6A456 /* Theme.swift */; };
+		E9FA60F5FADDCE37A22A169D /* Pinyin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CBA264B2C6C62C6AD1E7D05 /* Pinyin.swift */; };
+		EA9F6D3D16FB381AA4EDD9CA /* Learning.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D59EDBC136BF083A09ECAD /* Learning.swift */; };
+		EB6B2E8F711121C7EBF372CF /* Pinyin.tsv in Resources */ = {isa = PBXBuildFile; fileRef = EAC9C8BE20D48618AE11470D /* Pinyin.tsv */; };
+		F7E0AEB073BB2DC29D1316E0 /* YanwaiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD2509FDB7E82F35ED73681D /* YanwaiApp.swift */; };
+		FFC3D2076227B3FD89FB2332 /* KeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21FAA02F3DCE966E4A115881 /* KeyboardView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C8EFCB592673264A78F12B65 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3ADA11D879EB28F9E8E4F087 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 34095F5E40B95A46754F5DE8;
+			remoteInfo = YanwaiKeyboard;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		0D2D3165C6C100EDAECD9C23 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				CE8190C35CCB567AD501B5C1 /* YanwaiKeyboard.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		08D59EDBC136BF083A09ECAD /* Learning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Learning.swift; sourceTree = "<group>"; };
+		21FAA02F3DCE966E4A115881 /* KeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardView.swift; sourceTree = "<group>"; };
+		2A1D0A6DA6D03272A696307D /* YanwaiKeyboard.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = YanwaiKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		2CBA264B2C6C62C6AD1E7D05 /* Pinyin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pinyin.swift; sourceTree = "<group>"; };
+		2EDD554CA62F87FE43BD10CC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		423CCD3AB95EE12825B7074C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		43EF27AEF2B706B5A2D9ECF5 /* Notebook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notebook.swift; sourceTree = "<group>"; };
+		511B059DB9B24878E605E758 /* StudyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyStore.swift; sourceTree = "<group>"; };
+		5A825C1D087ABCF202A6A456 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		73832CBAB57BF8FC7AF4F035 /* Coach.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Coach.swift; sourceTree = "<group>"; };
+		945CB66FD3DE18CCE53FABED /* Yanwai.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Yanwai.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AC9F9095D66357B8F9BFAC97 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B2A9EA5C1D70BB99F6A3819C /* Jieba-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Jieba-LICENSE.txt"; sourceTree = "<group>"; };
+		D0DEB640538EE0D1EC9861F6 /* KeyboardController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardController.swift; sourceTree = "<group>"; };
+		E95AE60C7C8045FD71A2950F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		EAC9C8BE20D48618AE11470D /* Pinyin.tsv */ = {isa = PBXFileReference; path = Pinyin.tsv; sourceTree = "<group>"; };
+		F4444B6E814E45D86EB1ACF3 /* Setup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Setup.swift; sourceTree = "<group>"; };
+		FD2509FDB7E82F35ED73681D /* YanwaiApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YanwaiApp.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		2157386269365AAFCFCA3D50 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				08D59EDBC136BF083A09ECAD /* Learning.swift */,
+				2CBA264B2C6C62C6AD1E7D05 /* Pinyin.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		25CA8F4E44B6FAB60BCBF7B6 /* Keyboard */ = {
+			isa = PBXGroup;
+			children = (
+				2EDD554CA62F87FE43BD10CC /* Info.plist */,
+				D0DEB640538EE0D1EC9861F6 /* KeyboardController.swift */,
+			);
+			path = Keyboard;
+			sourceTree = "<group>";
+		};
+		26286990A12412922776CF90 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				B2A9EA5C1D70BB99F6A3819C /* Jieba-LICENSE.txt */,
+				EAC9C8BE20D48618AE11470D /* Pinyin.tsv */,
+				E95AE60C7C8045FD71A2950F /* PrivacyInfo.xcprivacy */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		3AE0D3A61840EA080C641D7F = {
+			isa = PBXGroup;
+			children = (
+				963DA0AA730588F20EE487EB /* App */,
+				2157386269365AAFCFCA3D50 /* Core */,
+				25CA8F4E44B6FAB60BCBF7B6 /* Keyboard */,
+				26286990A12412922776CF90 /* Resources */,
+				8C83D569CC365C7210CCD7D2 /* Shared */,
+				DD1186A1DF2BA325D8530EE2 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		8C83D569CC365C7210CCD7D2 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				21FAA02F3DCE966E4A115881 /* KeyboardView.swift */,
+				511B059DB9B24878E605E758 /* StudyStore.swift */,
+				5A825C1D087ABCF202A6A456 /* Theme.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		963DA0AA730588F20EE487EB /* App */ = {
+			isa = PBXGroup;
+			children = (
+				AC9F9095D66357B8F9BFAC97 /* Assets.xcassets */,
+				73832CBAB57BF8FC7AF4F035 /* Coach.swift */,
+				423CCD3AB95EE12825B7074C /* Info.plist */,
+				43EF27AEF2B706B5A2D9ECF5 /* Notebook.swift */,
+				F4444B6E814E45D86EB1ACF3 /* Setup.swift */,
+				FD2509FDB7E82F35ED73681D /* YanwaiApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		DD1186A1DF2BA325D8530EE2 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				945CB66FD3DE18CCE53FABED /* Yanwai.app */,
+				2A1D0A6DA6D03272A696307D /* YanwaiKeyboard.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		34095F5E40B95A46754F5DE8 /* YanwaiKeyboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E26E4222ABD741AE0E6BF127 /* Build configuration list for PBXNativeTarget "YanwaiKeyboard" */;
+			buildPhases = (
+				BFC8FC9520EBF29D6352A381 /* Sources */,
+				E40AC1ABC93A7C88A8E3E92B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = YanwaiKeyboard;
+			packageProductDependencies = (
+			);
+			productName = YanwaiKeyboard;
+			productReference = 2A1D0A6DA6D03272A696307D /* YanwaiKeyboard.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		436C60F20A3548B9565047BA /* Yanwai */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ADF7E0AD6BD37A6D6DA56F77 /* Build configuration list for PBXNativeTarget "Yanwai" */;
+			buildPhases = (
+				533093E315A3E0A1805F7B63 /* Sources */,
+				8C3240BC39D448CE1CD77497 /* Resources */,
+				0D2D3165C6C100EDAECD9C23 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AF942CAEC8B3DDEB5F422039 /* PBXTargetDependency */,
+			);
+			name = Yanwai;
+			packageProductDependencies = (
+			);
+			productName = Yanwai;
+			productReference = 945CB66FD3DE18CCE53FABED /* Yanwai.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		3ADA11D879EB28F9E8E4F087 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					34095F5E40B95A46754F5DE8 = {
+						ProvisioningStyle = Automatic;
+					};
+					436C60F20A3548B9565047BA = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 9F78E83B6AB766B0A2894B43 /* Build configuration list for PBXProject "Yanwai" */;
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				"zh-Hans",
+			);
+			mainGroup = 3AE0D3A61840EA080C641D7F;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = DD1186A1DF2BA325D8530EE2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				436C60F20A3548B9565047BA /* Yanwai */,
+				34095F5E40B95A46754F5DE8 /* YanwaiKeyboard */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		8C3240BC39D448CE1CD77497 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9CB0AF37347925D6CFAA812B /* Assets.xcassets in Resources */,
+				0DB16E4A05602E5A127D7769 /* Jieba-LICENSE.txt in Resources */,
+				EB6B2E8F711121C7EBF372CF /* Pinyin.tsv in Resources */,
+				90DBDB6A035B191FA11AADFD /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E40AC1ABC93A7C88A8E3E92B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3395265833471D08D1DCAC72 /* Jieba-LICENSE.txt in Resources */,
+				6100C2021F90737991DFBE0B /* Pinyin.tsv in Resources */,
+				6C3E0BF141D73DF7DBC7CB61 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		533093E315A3E0A1805F7B63 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C5D9FE9B182F652CC3ACA0FC /* Coach.swift in Sources */,
+				FFC3D2076227B3FD89FB2332 /* KeyboardView.swift in Sources */,
+				2B2D613C659DECA207F9B22A /* Learning.swift in Sources */,
+				908D4B55DC4729F49CED57E7 /* Notebook.swift in Sources */,
+				E9FA60F5FADDCE37A22A169D /* Pinyin.swift in Sources */,
+				B06BA4CFE711138FD7E64A13 /* Setup.swift in Sources */,
+				61CB17E05243728FA0BCF7A0 /* StudyStore.swift in Sources */,
+				E6A2ACF633455581EEF663D3 /* Theme.swift in Sources */,
+				F7E0AEB073BB2DC29D1316E0 /* YanwaiApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BFC8FC9520EBF29D6352A381 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				624AA6F4FEDB94157773697C /* KeyboardController.swift in Sources */,
+				B973F6A151A2FC37C2F8DE72 /* KeyboardView.swift in Sources */,
+				EA9F6D3D16FB381AA4EDD9CA /* Learning.swift in Sources */,
+				8F1A8B56772ABB80084D155A /* Pinyin.swift in Sources */,
+				32DD2A3E728073AC765C264B /* StudyStore.swift in Sources */,
+				16DE681ED65A7D4C6A39E6C6 /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AF942CAEC8B3DDEB5F422039 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 34095F5E40B95A46754F5DE8 /* YanwaiKeyboard */;
+			targetProxy = C8EFCB592673264A78F12B65 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		01671CA585B49694FE231E0B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = Keyboard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.duang777.yanwai.keyboard;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		534B0DA600C7B742D87193BD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		6DDE0E7AAD8C5813EC3290D0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.duang777.yanwai;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		98F10A98EC1D7A1DF34E1754 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = Keyboard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.duang777.yanwai.keyboard;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		9FE913EC0D58115BB5FFFC85 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.duang777.yanwai;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		C993247D62C3A62143F15317 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		9F78E83B6AB766B0A2894B43 /* Build configuration list for PBXProject "Yanwai" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C993247D62C3A62143F15317 /* Debug */,
+				534B0DA600C7B742D87193BD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		ADF7E0AD6BD37A6D6DA56F77 /* Build configuration list for PBXNativeTarget "Yanwai" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6DDE0E7AAD8C5813EC3290D0 /* Debug */,
+				9FE913EC0D58115BB5FFFC85 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E26E4222ABD741AE0E6BF127 /* Build configuration list for PBXNativeTarget "YanwaiKeyboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				98F10A98EC1D7A1DF34E1754 /* Debug */,
+				01671CA585B49694FE231E0B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 3ADA11D879EB28F9E8E4F087 /* Project object */;
+}

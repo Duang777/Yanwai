@@ -1,0 +1,11 @@
+.DS_Store
+.build/
+DerivedData/
+**/xcuserdata/
+*.xcuserstate
+.swiftpm/
+*.mobileprovision
+*.p12
+.env*
+# Local design reference downloaded from Stringers
+/DESIGN.md
