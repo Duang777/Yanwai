@@ -56,12 +56,7 @@ struct Setup: View {
         }.padding(20)
       }.background(Color.paper).navigationTitle("键盘")
         .sheet(isPresented: $preview) { TryKeyboard(store: store) }
-        .translationTask(config) { session in
-          do {
-            try await session.prepareTranslation()
-            status = "语言已就绪。"
-          } catch { status = "未完成。请检查设备和语言支持，或稍后重试。" }
-        }
+        .translationTask(config, action: TranslationWork.action { status = $0 })
     }
   }
 }

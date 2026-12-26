@@ -59,7 +59,7 @@ struct LearnView: View {
                 guard lang != store.source else { return }
                 let translated = active?.text(lang)
                 store.source = lang
-                draft = translated ?? ""
+                if let translated { draft = translated }
               }
             }
           } label: {
@@ -147,18 +147,11 @@ struct LearnView: View {
       Coach(input: draft, target: store.target, lesson: active)
         .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
     }
-    .translationTask(config) { session in
-      let id = requestID
-      do {
-        let response = try await session.translate(draft)
-        guard !Task.isCancelled, id == requestID else { return }
-        result = response.targetText
-      } catch {
-        guard !Task.isCancelled, id == requestID else { return }
-        result = "翻译未完成。请检查系统语言包或稍后重试。"
-      }
+    .translationTask(config, action: TranslationWork.action(text: draft) { [id = requestID] message in
+      guard !Task.isCancelled, id == requestID else { return }
+      result = message
       working = false
-    }
+    })
   }
 
   private func language(_ lang: Language) -> some View {
