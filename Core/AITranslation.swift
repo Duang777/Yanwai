@@ -28,10 +28,12 @@ struct ModelService: Codable, Equatable, Sendable {
 }
 
 enum AIError: LocalizedError {
-  case address, configuration, unavailable, access, empty, invalid, authentication, limit, offline,
+  case teacher, address, configuration, unavailable, access, empty, invalid, authentication, limit,
+    offline,
     timeout, storage
   var errorDescription: String? {
     switch self {
+    case .teacher: "老师需要通用对话模型。当前模型只支持翻译。"
     case .address: "请输入以 /chat/completions 结尾的 HTTPS 接口地址，不要在网址中放密钥。"
     case .configuration: "请检查模型名称和密钥。"
     case .unavailable: "设备端模型不可用，可在「键盘」里配置 AI 服务。"
@@ -95,12 +97,6 @@ private final class NoRedirects: NSObject, URLSessionTaskDelegate {
 enum ChatTranslator {
   static func request(_ input: LearningRequest, service: ModelService) throws -> URLRequest {
     guard (1...300).contains(input.text.count) else { throw AIError.empty }
-    var request = URLRequest(url: service.endpoint, timeoutInterval: 24)
-    request.httpMethod = "POST"
-    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    if !service.key.isEmpty {
-      request.setValue("Bearer " + service.key, forHTTPHeaderField: "Authorization")
-    }
     var messages = [
       ["role": "system", "content": TranslationPrompt.instructions(input)],
       ["role": "user", "content": input.text],
@@ -113,6 +109,30 @@ enum ChatTranslator {
         : TranslationPrompt.instructions(input) + "\n\n"
       messages = [["role": "user", "content": prompt + input.text]]
     }
+    return try build(messages, service: service)
+  }
+
+  static func teacherRequest(_ tutor: TutorRequest, service: ModelService) throws -> URLRequest {
+    guard !service.model.lowercased().contains("hy-mt") else { throw AIError.teacher }
+    guard (1...300).contains(tutor.input.text.count), (tutor.practiceFocus?.count ?? 0) <= 80 else {
+      throw AIError.invalid
+    }
+    return try build(
+      [
+        ["role": "system", "content": tutor.instructions],
+        ["role": "user", "content": tutor.content],
+      ], service: service)
+  }
+
+  private static func build(_ messages: [[String: String]], service: ModelService) throws
+    -> URLRequest
+  {
+    var request = URLRequest(url: service.endpoint, timeoutInterval: 24)
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    if !service.key.isEmpty {
+      request.setValue("Bearer " + service.key, forHTTPHeaderField: "Authorization")
+    }
     request.httpBody = try JSONSerialization.data(withJSONObject: [
       "model": service.model,
       "messages": messages,
@@ -122,6 +142,10 @@ enum ChatTranslator {
   }
 
   static func decode(_ data: Data, status: Int, input: LearningRequest) throws -> String {
+    try TranslationPrompt.validated(content(data, status: status), for: input)
+  }
+
+  static func content(_ data: Data, status: Int) throws -> String {
     struct Response: Decodable {
       struct Choice: Decodable {
         struct Message: Decodable { let content: String }
@@ -138,10 +162,15 @@ enum ChatTranslator {
     guard let result = try? JSONDecoder().decode(Response.self, from: data),
       let text = result.choices.first?.message.content
     else { throw AIError.invalid }
-    return try TranslationPrompt.validated(text, for: input)
+    return text
   }
 
   static func translate(_ input: LearningRequest, service: ModelService) async throws -> String {
+    let raw = try await send(request(input, service: service))
+    return try TranslationPrompt.validated(raw, for: input)
+  }
+
+  static func send(_ request: URLRequest) async throws -> String {
     let config = URLSessionConfiguration.ephemeral
     config.urlCache = nil
     config.httpCookieStorage = nil
@@ -150,14 +179,14 @@ enum ChatTranslator {
     let session = URLSession(configuration: config, delegate: NoRedirects(), delegateQueue: nil)
     defer { session.invalidateAndCancel() }
     do {
-      let (stream, response) = try await session.bytes(for: request(input, service: service))
+      let (stream, response) = try await session.bytes(for: request)
       var data = Data()
       for try await byte in stream {
         guard data.count < 131072 else { throw AIError.invalid }
         data.append(byte)
       }
       try Task.checkCancellation()
-      return try decode(data, status: (response as? HTTPURLResponse)?.statusCode ?? 0, input: input)
+      return try content(data, status: (response as? HTTPURLResponse)?.statusCode ?? 0)
     } catch let error as URLError {
       throw error.code == .timedOut ? AIError.timeout : AIError.offline
     }

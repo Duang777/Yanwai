@@ -2,11 +2,13 @@
 
 输入自己想说的话，挑出一个词，听它怎么读，再试着把它放回句子。可直接在 iPhone 的第三方键盘中使用，学习和答题不会替换正在编辑的原文。
 
-**0.7.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
+**0.8.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
 
-<img src="docs/screens/v7/selectkey.png" width="30%" alt="在信息搜索框的言外键盘选中 want to go"> <img src="docs/screens/v7/selected.png" width="30%" alt="自填译文的重点与逐词读音"> <img src="docs/screens/v7/mismatch.png" width="30%" alt="拼句时保留正确的前五块">
+<img src="docs/screens/v8/live.png" width="30%" alt="键盘私教解释日常说法"> <img src="docs/screens/v8/polite.png" width="30%" alt="同一请求的礼貌说法"> <img src="docs/screens/v8/utility.png" width="30%" alt="日语快捷回复和中文对照">
 
-iPhone 17 Pro 模拟器（iOS 26.5）实测。左图在「信息」搜索框使用离线句型，未开启完全访问，未发送消息。中图和右图展示同一张自填译文卡。
+iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。前两张使用运行在 Mac 的通用模型，右图是离线快捷回复。未发送消息。
+
+[拼音候选](docs/screens/v8/pinyin.png) · [英文补全](docs/screens/v8/eng.png) · [补全后看中文](docs/screens/v8/completed.png) · [常用语](docs/screens/v8/pinned.png) · [表情](docs/screens/v8/emoji.png)
 
 [拼音上屏](docs/screens/v7/typing.png) · [听读重点](docs/screens/v7/finishkey.png) · [遮词选择](docs/screens/v7/quiz.png) · [答错提示](docs/screens/v7/wrongkey.png) · [订正跟读](docs/screens/v7/passkey.png)
 
@@ -24,6 +26,19 @@ iPhone 17 Pro 模拟器（iOS 26.5）实测。左图在「信息」搜索框使�
 4. 点「主题」选择主界面或键盘。主界面有[声纹留白](docs/screens/v5/voice.png)、[夜读书房](docs/screens/v5/library.png)、[旅行邮局](docs/screens/v5/post.png)、[柠檬海报](docs/screens/v5/lemon.png)。键盘可选 12 套预设和 3 个自定义保存位。点「自己设计」设置底色、键帽、强调色、RGB、字形、字号、圆角和阴影。键盘右上角调色板也可打开编辑器。
 5. 输入 `woxiangqubowuguan` 并选「我想去博物馆」。点译文 → 荧光笔 → want → go → 应用重点。现在可以单独听 want to go，或做遮词练习。选重点只改变当前学习卡，宿主里的中文保持原样。
 6. 点书签收藏。想在主 App 练习，可勾选「同时加入表达本」。已有的键盘收藏也能点书本图标，核对内容后选择「确认复制」。从键盘学习设置开启「到期时，先遮住收藏的重点」，到期前照常显示译文。
+
+## 打字时用私教
+
+- 用言外输入「帮我开窗」，选词后点「AI 私教」。选通用、朋友聊天、工作沟通或初次见面，核对原句和服务地址再请求。只想翻译可直接点旁边的翻译图标。
+- 在「日常说」和「更礼貌」间切换，听整句，看用法。点「开口练」先口头补全，再揭晓答案。合适的例句会用同一个重点[换句练习](docs/screens/v8/appdrill.png)，否则[回想原句](docs/screens/v8/livepractice.png)。练习不录音。
+- [输入原句](docs/screens/v8/waittyped.png)后，轻点译文可以[听读和追加](docs/screens/v8/waitstudy.png)。仅在主动点追加时把[译文放到原文后面](docs/screens/v8/waitinsert.png)，不会自动替换或发送。键盘中重遇已收藏的完整原句，可在模型可用时选练已有重点。主 App 的「表达本 → 待巩固 → …」也能针对单张错题请求讲解。
+- 私教需要通用对话模型或可用的 Apple 设备端模型。HY-MT 仅用于翻译。没连接模型时试试输入「我想去博物馆」，点私教里的「离线小课」，对比[直接说](docs/screens/v8/off.png)和[委婉说](docs/screens/v8/off3.png)，再[换个地点练](docs/screens/v8/off2.png)。离线对照限部分中译英语句。
+
+## 用键盘少打几个字
+
+空格左右滑动移动光标，双击 Shift 锁定大写，长按删除连续退格。拼音候选行点向下箭头展开同音字。英文输入至少两个字母后点补全，只追加剩余字母和空格。
+
+点右侧四格图标，可以切换中英日韩快捷回复，选表情、符号，或精确移动光标。用言外打完一句后，到「常用语」点保存，下次直接点选插入。「管理」里可以删除。上限 30 条，仅保存在本机键盘。
 
 ## 把自己的表达练熟
 
@@ -60,14 +75,14 @@ iPhone 17 Pro 模拟器（iOS 26.5）实测。左图在「信息」搜索框使�
 | 输入 | 简体中文全拼、英文、数字和常用符号。支持分段选词、拼音组合和删除。还没有九宫格、模糊音、用户词频或成熟的整句纠错 |
 | 学习 | 中文和英文分别记住学习语言。支持中英双向和日语、韩语译文。内置 28 条多语境示范，并支持从实际输入和自填译文生成重点、遮词练习与复习卡。日语、韩语暂不支持直接键入 |
 | 自定义内容 | 主 App 和键盘支持主动请求 AI 翻译。离线中英词典含 36,027 个基础词条，另有部分多语种组合句型。任意整句翻译需要可用的模型 |
-| 端侧 AI | 主 App 在 iOS 26+ 使用 Apple Foundation Models，按朋友、工作或初次见面讲解语气。需要已就绪的 Apple 智能、受支持的设备与语言。不可用时显示说明和已有离线用法 |
+| 端侧 AI | 主 App 与键盘在 iOS 26+ 可使用 Apple Foundation Models，按场合讲解语气。需要已就绪的 Apple 智能、受支持的设备与语言。不可用时显示说明和已有离线用法 |
 | 记忆 | 主 App 支持朗读、搜索收藏、遮词回忆和间隔复习。「我来吧」的请客义项提供咖啡场景迁移练习，其他条目以原句挖空为主。键盘内可选收藏重现时遮词 |
 
 ## 数据如何处理
 
-- 键盘可选完全访问，只有联网翻译需要它。学习提示最多使用本次键入的最近 80 个字符，检查光标前文本后缀是否仍匹配，切换输入框、隐藏或暂停时清空学习片段。拼音候选使用本地索引。输入内容不写入历史记录。
+- 键盘可选完全访问，联网翻译和联网私教需要它。学习提示最多使用本次键入的最近 80 个字符，检查光标前文本后缀是否仍匹配，切换输入框、隐藏或暂停时清空学习片段。拼音候选使用本地索引。输入内容不写入历史记录。
 - 主动收藏自定义内容时，本机保存所选词对或句对（含原文和译文）、学习重点及复习状态。未收藏的草稿不会写入表达本。主 App 和键盘各自保存。若选择复制，单条收藏会暂存于本机共享钥匙串，主 App 取回后移除暂存项。两处的学习记录、删除操作互不影响。主题通过共享钥匙串在主 App 和扩展间传递，无法共享时保留本地设置。
-- 主 App 与键盘只在明确操作后请求翻译。服务地址、模型和密钥保存在钥匙串，外部服务有自己的保留与计费政策，请勿在预览版输入敏感信息。详见 [AI 数据边界](docs/AI.md) 和 [Apple 键盘开放访问说明](https://developer.apple.com/documentation/uikit/configuring-open-access-for-a-custom-keyboard)。
+- 主 App 与键盘只在明确操作后请求翻译或私教。服务地址、模型和密钥保存在钥匙串，外部服务有自己的保留与计费政策，请勿在预览版输入敏感信息。详见 [AI 数据边界](docs/AI.md) 和 [Apple 键盘开放访问说明](https://developer.apple.com/documentation/uikit/configuring-open-access-for-a-custom-keyboard)。
 - 四套主题参考 Stringers 的 [Glowbar Ballad、Jewel Serif Night、Airmail Perf 和 Lemon Primer](https://stringers.io/styles/?pick=glowbar-ballad,jewel-serif-night,airmail-perf,lemon-primer)，界面和插画由 SwiftUI 实现。
 
 ## 维护

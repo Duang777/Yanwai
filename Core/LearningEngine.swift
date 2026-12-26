@@ -39,6 +39,26 @@ private final class Lexicon {
     sqlite3_close(db)
   }
 
+  func completions(_ prefix: String) -> [String] {
+    var statement: OpaquePointer?
+    // Both bounds use the primary-key index. Limit the range before sorting.
+    let sql = "SELECT term FROM words WHERE term > ?1 AND term < ?1 || '{' LIMIT 48"
+    guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else {
+      return []
+    }
+    defer { sqlite3_finalize(statement) }
+    return prefix.withCString { buffer in
+      guard sqlite3_bind_text(statement, 1, buffer, -1, nil) == SQLITE_OK else { return [] }
+      defer { sqlite3_clear_bindings(statement) }
+      var words = [String]()
+      while !Task.isCancelled && sqlite3_step(statement) == SQLITE_ROW {
+        let word = String(cString: sqlite3_column_text(statement, 0))
+        if word.allSatisfy({ $0.isASCII && $0.isLetter }) { words.append(word) }
+      }
+      return words.sorted { $0.count < $1.count }
+    }
+  }
+
   func lookup(_ word: String) -> Entry? {
     let key = word.lowercased()
     return key.withCString { buffer in
@@ -67,6 +87,27 @@ actor LearningEngine {
   ]
   init(url: URL? = Bundle.main.url(forResource: "Words", withExtension: "sqlite")) {
     lexicon = Lexicon(url: url)
+  }
+
+  func completions(for input: String) -> [String] {
+    guard (2...28).contains(input.count), input.allSatisfy({ $0.isASCII && $0.isLetter }) else {
+      return []
+    }
+    let prefix = input.lowercased()
+    let frequent = [
+      "hello", "help", "thanks", "thank", "please", "sorry", "tomorrow", "tonight", "today",
+      "morning", "afternoon", "evening", "after", "meeting", "message", "minute", "minutes",
+      "really", "ready", "right", "remember", "sounds", "works", "great", "good", "going", "want",
+      "would", "could", "should", "there", "their", "the", "because", "where", "when", "what",
+      "which", "your", "with", "will", "welcome", "weekend", "happy", "birthday", "beautiful",
+      "restaurant", "coffee", "museum", "interesting", "important", "looking", "forward",
+      "appreciate", "understand", "umbrella",
+    ]
+    var seen = Set([prefix])
+    let matches = frequent.filter { $0.hasPrefix(prefix) } + (lexicon?.completions(prefix) ?? [])
+    return matches.filter { seen.insert($0).inserted }.prefix(4).map { word in
+      input == input.uppercased() ? word.uppercased() : input + word.dropFirst(input.count)
+    }
   }
 
   /// Find vocabulary actually present in the input. Never concatenate glosses into a sentence.

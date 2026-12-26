@@ -101,7 +101,7 @@ struct LearnView: View {
               focused = false
               showCoach = true
             } label: {
-              Label("语气和用法", systemImage: "quote.bubble")
+              Label("AI 私教", systemImage: "graduationcap.fill")
             }
           }.font(.subheadline.weight(.medium)).padding(.horizontal, 5).frame(minHeight: 44)
         }
@@ -140,8 +140,7 @@ struct LearnView: View {
       pending = false
     }
     .sheet(isPresented: $showCoach) {
-      Coach(input: draft, target: store.target, lesson: active?.personal == nil ? active : nil)
-        .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+      Coach(request: TutorRequest(input: request), store: store)
     }
     .sheet(item: $choosing) { item in
       FocusPicker(item, from: store.source, to: store.target, cancel: { choosing = nil }) {

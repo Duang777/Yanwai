@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The only path from a keyboard action to the host. No translation or lesson can write text.
+/// The only path to the host. Model completion alone never inserts or deletes text.
 @MainActor @Observable
 final class InputSession {
   private let dictionary: () -> Pinyin
@@ -15,6 +15,7 @@ final class InputSession {
     didSet {
       defaults.set(paused, forKey: "paused")
       recent = ""
+      truncated = false
       revision += 1
     }
   }
@@ -22,9 +23,68 @@ final class InputSession {
   var insert: (String) -> Void = { _ in }
   var delete: () -> Void = {}
   var advance: (() -> Void)?
+  var move: (Int) -> Void = { _ in }
+  var matchesHost: (String) -> Bool = { _ in false }
+  private(set) var shortcuts: [String]
+  private(set) var truncated = false
+
+  var completionPrefix: String? {
+    guard !disabled, pinyin.isEmpty, translationInput(at: revision) != nil else { return nil }
+    let prefix = String(recent.reversed().prefix { $0.isASCII && $0.isLetter }.reversed())
+    guard (2...28).contains(prefix.count) else { return nil }
+    return prefix
+  }
+
+  func complete(_ candidate: String, at version: Int) {
+    guard revision == version, let prefix = completionPrefix,
+      candidate.allSatisfy({ $0.isASCII && $0.isLetter }),
+      candidate.count > prefix.count, candidate.lowercased().hasPrefix(prefix.lowercased())
+    else { return }
+    let tail = String(candidate.dropFirst(prefix.count))
+    commit((prefix == prefix.uppercased() ? tail.uppercased() : tail) + " ")
+  }
+
+  func moveCursor(by offset: Int) {
+    guard pinyin.isEmpty, offset != 0 else { return }
+    clear()
+    move(max(-20, min(20, offset)))
+  }
+
+  // Pinned phrases are opt-in. No automatic clipboard, frequency or keystroke log.
+  func pin(_ text: String, at version: Int) {
+    guard !truncated, text == translationInput(at: version), Self.isShortcut(text),
+      !shortcuts.contains(text), shortcuts.count < 30
+    else { return }
+    shortcuts.insert(text, at: 0)
+    defaults.set(shortcuts, forKey: "keyboardShortcuts")
+  }
+
+  func unpin(_ text: String) {
+    shortcuts.removeAll { $0 == text }
+    defaults.set(shortcuts, forKey: "keyboardShortcuts")
+  }
+
+  private static func isShortcut(_ text: String) -> Bool {
+    (1...80).contains(text.count) && text.isSingleLineInput
+  }
+
+  func insertShortcut(_ text: String) {
+    guard pinyin.isEmpty, text.isSingleLineInput else { return }
+    commit(text)
+  }
+
+  func appendTranslation(_ text: String, for input: String, at version: Int) {
+    guard !truncated, translationInput(at: version) == input, text.isSingleLineInput,
+      matchesHost(recent)
+    else { return }
+    commit((recent.last?.isWhitespace == true ? "" : " ") + text)
+    clear()
+  }
 
   init(defaults: UserDefaults = .standard, dictionary: @escaping () -> Pinyin = { .bundled }) {
     self.defaults = defaults
+    shortcuts = Array(
+      (defaults.stringArray(forKey: "keyboardShortcuts") ?? []).filter(Self.isShortcut).prefix(30))
     self.dictionary = dictionary
     paused = defaults.bool(forKey: "paused")
   }
@@ -89,6 +149,7 @@ final class InputSession {
   func clear(restricted: Bool? = nil) {
     if let restricted { self.restricted = restricted }
     recent = ""
+    truncated = false
     compose("")
     revision += 1
   }
@@ -112,9 +173,18 @@ final class InputSession {
 
   private func commit(_ text: String) {
     if !disabled {
-      recent = text.contains("\n") ? "" : String((recent + text).suffix(80))
+      let combined = recent + text
+      truncated = !text.contains("\n") && (truncated || combined.count > 80)
+      recent = text.contains("\n") ? "" : String(combined.suffix(80))
     }
     revision += 1
     insert(text)
+  }
+}
+
+extension String {
+  var isSingleLineInput: Bool {
+    !isEmpty && count <= 650 && self == trimmingCharacters(in: .whitespacesAndNewlines)
+      && !unicodeScalars.contains { CharacterSet.controlCharacters.union(.newlines).contains($0) }
   }
 }

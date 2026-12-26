@@ -6,6 +6,7 @@ struct StudyPanel: View {
   let player: Pronouncer
   let colors: KeyColors
   @Binding var quiz: RecallQuiz?
+  let append: (() -> Void)?
   let close: () -> Void
 
   var body: some View {
@@ -17,6 +18,7 @@ struct StudyPanel: View {
       }
       HStack(spacing: 10) {
         Button(action: close) { Label("返回键盘", systemImage: "keyboard").pill(height: 44) }
+        if let append { Button("追加译文", action: append).pill(height: 44) }
         if let lesson {
           Button {
             player.stop()

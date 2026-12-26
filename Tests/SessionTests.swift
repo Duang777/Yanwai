@@ -181,4 +181,81 @@ struct SessionTests {
       #expect(store.cards.first?.successes == 1)
     }
   }
+  @Test func cursorInvalidatesTheDraftButNeverCommitsPinyin() throws {
+    try withSession { session, _ in
+      var moves = [Int]()
+      session.move = { moves.append($0) }
+      session.type("hi", composing: false)
+      let ticket = session.revision
+      session.moveCursor(by: -2)
+      #expect(moves == [-2] && session.recent.isEmpty)
+      #expect(session.translationInput(at: ticket) == nil)
+      session.type("wo", composing: true)
+      session.moveCursor(by: 1)
+      #expect(moves == [-2] && session.pinyin == "wo")
+    }
+  }
+
+  @Test func shortcutsPersistOnlyAfterAnExplicitSave() throws {
+    try withSession { session, defaults in
+      session.type("这是常用语", composing: false)
+      #expect(InputSession(defaults: defaults).shortcuts.isEmpty)
+      session.pin("不同的文字", at: session.revision)
+      #expect(session.shortcuts.isEmpty)
+      session.pin("这是常用语", at: session.revision)
+      session.pin("这是常用语", at: session.revision)
+      #expect(InputSession(defaults: defaults).shortcuts == ["这是常用语"])
+      session.unpin("这是常用语")
+      #expect(InputSession(defaults: defaults).shortcuts.isEmpty)
+      for text in ["1234", "x@y", String(repeating: "a", count: 81)] {
+        session.clear()
+        session.type(text, composing: false)
+        session.pin(session.recent, at: session.revision)
+        #expect(session.shortcuts.isEmpty)
+      }
+    }
+  }
+
+  @Test func manualAppendRejectsStaleSensitiveAndMultilineText() throws {
+    try withSession { session, _ in
+      var host = ""
+      session.insert = { host += $0 }
+      session.type("请稍等", composing: false)
+      let version = session.revision
+      session.appendTranslation("Wait.", for: "请稍等", at: version)
+      #expect(host == "请稍等")
+      session.matchesHost = { host.hasSuffix($0) }
+      session.appendTranslation("Wait.\n", for: "请稍等", at: version)
+      session.appendTranslation("Wait.", for: "请稍等", at: version - 1)
+      session.appendTranslation("Wait.", for: "稍等", at: version)
+      #expect(host == "请稍等")
+      session.appendTranslation("Wait.", for: "请稍等", at: version)
+      session.appendTranslation("Wait.", for: "请稍等", at: version)
+      #expect(host == "请稍等 Wait." && session.recent.isEmpty)
+      session.clear(restricted: true)
+      session.type("hi", composing: false)
+      session.appendTranslation("你好", for: "hi", at: session.revision)
+      #expect(host == "请稍等 Wait.hi")
+    }
+  }
+
+  @Test func completionAddsOnlyMissingLetters() throws {
+    try withSession { session, _ in
+      var host = ""
+      session.insert = { host += $0 }
+      session.type("See you tomor", composing: false)
+      let ticket = session.revision
+      #expect(session.completionPrefix == "tomor")
+      session.complete("tonight", at: ticket)
+      session.complete("tomorrow", at: ticket)
+      session.complete("tomorrow", at: ticket)
+      #expect(host == "See you tomorrow ")
+      session.type("HE", composing: false)
+      session.complete("hello", at: session.revision)
+      #expect(host == "See you tomorrow HELLO ")
+      session.type("wo", composing: true)
+      session.insertShortcut("未提交")
+      #expect(session.pinyin == "wo" && !host.contains("未提交"))
+    }
+  }
 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-private enum Panel { case keys, languages, cards, note, style, ai, focus }
+private enum Panel { case keys, languages, cards, note, style, ai, focus, tutor, tools, expanded }
 private struct Request: Equatable {
   let revision: Int
   let source, target: Language
@@ -18,6 +18,13 @@ struct KeyboardView: View {
   @State private var quiz: RecallQuiz?
   private var colors: KeyColors { wardrobe.colors }
   @State private var shift = false
+  @State private var capsLock = false
+  @State private var lastShift = Date.distantPast
+  @State private var cursorSteps = 0
+  @State private var scrubbing = false
+  @State private var completions: [String] = []
+  @State private var tutorInput: LearningRequest?
+  @State private var savedFocus: String?
   @State private var symbols = false
   @State private var selected = 0
   @State private var panel = Panel.keys
@@ -56,7 +63,7 @@ struct KeyboardView: View {
     if disabled { return "学习已暂停" }
     if !typing.pinyin.isEmpty { return "选择下方候选词" }
 
-    if unavailable { return "点 AI 翻译整句" }
+    if unavailable { return "点私教学这句，或点翻译" }
     if typing.translationInput(at: typing.revision) == nil {
       return "言外  |  " + (source == .zh ? "拼音" : "English")
     }
@@ -65,7 +72,34 @@ struct KeyboardView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      if panel == .focus, let item = lesson {
+      if panel == .tools {
+        QuickTools(
+          typing: typing, colors: colors, source: source, settings: { panel = .languages },
+          close: { panel = .keys })
+      } else if panel == .expanded {
+        expanded
+      } else if panel == .tutor, let input = tutorInput {
+        let id = token
+        TutorPanel(
+          request: TutorRequest(input: input), keyboard: colors,
+          networkAllowed: field.networkAllowed, savedFocus: savedFocus,
+          translate: { previewTranslation(input) },
+          insert: typing.truncated
+            ? nil
+            : { text in
+              guard id == token else { return }
+              typing.appendTranslation(text, for: input.text, at: id.revision)
+              panel = .keys
+            }, close: { panel = .keys }
+        ) { item in
+          guard token == id, !disabled else { return }
+          generated = [item]
+          resolved = id
+          selected = 0
+          revealed = true
+          panel = .note
+        }
+      } else if panel == .focus, let item = lesson {
         FocusPicker(item, from: source, to: target, keyboard: colors, cancel: { panel = .note }) {
           updated in
           generated = store.prioritizing(updated, among: lessons)
@@ -143,7 +177,7 @@ struct KeyboardView: View {
           StudyPanel(
             lesson: lesson, source: reviewing?.from ?? source, target: learningLanguage,
             player: speaker,
-            colors: colors, quiz: $quiz
+            colors: colors, quiz: $quiz, append: appendAction
           ) {
             panel = reviewing == nil ? .keys : .cards
           }
@@ -157,6 +191,7 @@ struct KeyboardView: View {
             }
             key(symbols ? "ABC" : "123") {
               symbols.toggle()
+              capsLock = false
               shift = false
             }.frame(width: 49)
             key(source == .zh ? "英" : "中") {
@@ -165,14 +200,12 @@ struct KeyboardView: View {
               }
               store.source = source.other
               typing.clear()
+              capsLock = false
               shift = false
               symbols = false
               panel = .keys
             }.frame(width: 46)
-            key(source == .zh ? "空格" : "space", role: .space) {
-              typing.space()
-              panel = .keys
-            }
+            spaceKey
             key(typing.pinyin.isEmpty ? field.returnTitle : "拼音", role: .action) {
               typing.confirmLiteral()
               panel = .keys
@@ -201,6 +234,10 @@ struct KeyboardView: View {
     }
     .onChange(of: panel) { _, newPanel in
       if newPanel != .ai { ai.cancel() }
+      if newPanel != .tutor {
+        tutorInput = nil
+        savedFocus = nil
+      }
       if newPanel != .note {
         confirmSave = false
         reviewing = nil
@@ -217,7 +254,8 @@ struct KeyboardView: View {
       reviewing = nil
       confirmSave = false
       unavailable = false
-      panel = .keys
+      completions = []
+      if panel != .tools { panel = .keys }
       revealed = false
     }
     .onChange(of: typing.recent) { _, _ in selected = 0 }
@@ -363,16 +401,24 @@ struct KeyboardView: View {
   private var toolbar: some View {
     HStack(spacing: 0) {
       if let text = typing.translationInput(at: typing.revision) {
+        let input = LearningRequest(text, from: source, to: target)
         Button {
-          ai.prepare(
-            LearningRequest(text, from: source, to: target), networkAllowed: field.networkAllowed)
-          panel = .ai
+          if let lesson, lesson.text(source) == text, store.saved(lesson),
+            lesson.segments(target).1.count <= 80
+          {
+            savedFocus = lesson.segments(target).1
+          }
+          tutorInput = input
+          panel = .tutor
         } label: {
-          Text("AI").font(.system(size: 15, weight: .bold, design: .rounded))
-            .frame(width: 39, height: 29).background(
-              colors.accent, in: RoundedRectangle(cornerRadius: 9)
-            )
-            .foregroundStyle(colors.inverse).frame(width: 45, height: 41)
+          Text("AI 私教").font(.system(size: 13, weight: .bold, design: .rounded))
+            .frame(width: 61, height: 30).background(colors.accent, in: Capsule())
+            .foregroundStyle(colors.inverse).frame(width: 65, height: 41)
+        }
+        Button {
+          previewTranslation(input)
+        } label: {
+          Image(systemName: "translate").frame(width: 37, height: 41)
         }.accessibilityLabel("AI 翻译")
       }
       if !typing.pinyin.isEmpty {
@@ -383,9 +429,22 @@ struct KeyboardView: View {
         } label: {
           Label("回忆一下 · 点此揭晓", systemImage: "eye").frame(maxWidth: .infinity, minHeight: 41)
         }
+      } else if !completions.isEmpty && (lesson == nil || lesson?.personal?.kind == .word) {
+        let version = typing.revision
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(spacing: 5) {
+            ForEach(completions, id: \.self) { word in
+              Button {
+                typing.complete(word, at: version)
+              } label: {
+                Text(word).font(.subheadline.weight(.medium)).padding(.horizontal, 12)
+                  .frame(height: 31).background(colors.cap, in: Capsule()).frame(height: 41)
+              }.accessibilityLabel("补全" + word)
+            }
+          }
+        }.id(version)
       } else if lessons.contains(where: { $0.personal != nil }) {
-        Text(lesson?.personal?.kind == .word ? "学词" : "重点")
-          .font(.caption.weight(.semibold)).padding(.horizontal, 8)
+
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: 5) {
             ForEach(Array(lessons.enumerated()), id: \.element.id) { i, entry in
@@ -441,11 +500,11 @@ struct KeyboardView: View {
       }
       if typing.pinyin.isEmpty {
         Button {
-          panel = .languages
+          panel = .tools
         } label: {
-          Image(systemName: "slider.horizontal.3").font(.system(size: 16)).frame(
+          Image(systemName: "square.grid.2x2").font(.system(size: 16)).frame(
             width: 44, height: 41)
-        }.accessibilityLabel("学习设置")
+        }.accessibilityLabel("键盘工具")
       }
     }.padding(.horizontal, 6).font(.system(size: 14)).frame(height: 41)
   }
@@ -476,7 +535,84 @@ struct KeyboardView: View {
           }
         }
       }.id(typing.pinyin)
+      if !typing.choices.isEmpty {
+        Button {
+          panel = .expanded
+        } label: {
+          Image(systemName: "chevron.down").frame(width: 38, height: 41)
+        }.accessibilityLabel("展开候选")
+      }
     }
+  }
+
+  private var appendAction: (() -> Void)? {
+    let id = token
+    guard reviewing == nil, quiz == nil, let item = lesson, !typing.truncated,
+      let text = typing.translationInput(at: id.revision),
+      item.text(source) == text, item.text(target).isSingleLineInput
+    else { return nil }
+    let translation = item.text(target)
+    return {
+      guard id == token else { return }
+      typing.appendTranslation(translation, for: text, at: id.revision)
+      panel = .keys
+    }
+  }
+
+  private func previewTranslation(_ input: LearningRequest) {
+    ai.prepare(input, networkAllowed: field.networkAllowed)
+    panel = .ai
+  }
+
+  private var expanded: some View {
+    VStack(spacing: 6) {
+      HStack {
+        Text(typing.pinyin).lineLimit(1).truncationMode(.head).font(.headline)
+        Spacer()
+        Button("收起") { panel = .keys }.frame(minWidth: 50, minHeight: 42)
+      }
+      ScrollView {
+        WordFlow {
+          ForEach(typing.choices, id: \.self) { candidate in
+            Button {
+              typing.select(candidate)
+            } label: {
+              Text(candidate.text).font(.title3).padding(.horizontal, 12).frame(
+                minWidth: 48, minHeight: 44
+              )
+              .background(colors.cap, in: RoundedRectangle(cornerRadius: 10))
+            }
+          }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+      }
+    }.padding(.horizontal, 10)
+  }
+
+  private var spaceKey: some View {
+    let title = source == .zh ? "空格" : "space"
+    return Button {
+      typing.space()
+      panel = .keys
+    } label: {
+      Text(scrubbing ? "←   光标   →" : title)
+    }.buttonStyle(
+      KeyboardKeyStyle(
+        design: wardrobe.design, role: .space, colors: colors, custom: wardrobe.custom)
+    )
+    .accessibilityHint("左右滑动移动光标")
+    .highPriorityGesture(
+      DragGesture(minimumDistance: 10, coordinateSpace: .global)
+        .onChanged { gesture in
+          guard typing.pinyin.isEmpty else { return }
+          let steps = Int(gesture.translation.width / 12)
+          guard steps != cursorSteps else { return }
+          scrubbing = true
+          typing.moveCursor(by: steps - cursorSteps)
+          cursorSteps = steps
+        }.onEnded { _ in
+          cursorSteps = 0
+          scrubbing = false
+        })
   }
 
   private var letters: some View {
@@ -491,15 +627,30 @@ struct KeyboardView: View {
       ForEach(0..<3) { i in
         HStack(spacing: 0) {
           if i == 2 {
-            key("", system: shift ? "shift.fill" : "shift", label: "大写") {
-              if symbols { symbols = false } else { shift.toggle() }
+            key(
+              "",
+              system: symbols ? "abc" : capsLock ? "capslock.fill" : shift ? "shift.fill" : "shift",
+              label: symbols ? "字母" : capsLock ? "取消大写锁定" : "大写"
+            ) {
+              if symbols {
+                symbols = false
+              } else if capsLock {
+                capsLock = false
+                shift = false
+                lastShift = .distantPast
+              } else if shift && Date().timeIntervalSince(lastShift) < 0.42 {
+                capsLock = true
+              } else {
+                lastShift = .now
+                shift.toggle()
+              }
             }.frame(width: 48)
           }
           ForEach(Array(rows[i]), id: \.self) { char in
             let letter = shift ? String(char).uppercased() : String(char)
             key(letter, role: .letter) {
               typing.type(letter, composing: source == .zh && !symbols && !shift)
-              shift = false
+              shift = capsLock
             }
           }
           if i == 2 {
@@ -625,6 +776,11 @@ struct KeyboardView: View {
 
   @MainActor private func refresh() async {
     let id = token
+    if source == .en, let prefix = typing.completionPrefix {
+      let matches = await LearningEngine.shared.completions(for: prefix)
+      guard id == token, !Task.isCancelled else { return }
+      completions = matches
+    }
     guard typing.suggestions(from: source).isEmpty,
       let input = typing.translationInput(at: id.revision)
     else { return }

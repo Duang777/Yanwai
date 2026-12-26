@@ -31,6 +31,7 @@ struct Notebook: View {
   @AppStorage("practiceMode") private var mode = PracticeMode.choice
   @State private var removal: Card?
   @State private var choosing: Card?
+  @State private var coaching: Card?
   @State private var message: String?
 
   private var subtitle: String {
@@ -81,6 +82,14 @@ struct Notebook: View {
     }.background(Mist()).scrollDismissesKeyboard(.interactively)
       .onAppear { NotebookInbox.receive(into: store) }
       .sheet(item: $round) { Practice(store: store, round: $0) }
+      .sheet(item: $coaching) { card in
+        if let lesson = card.lesson {
+          let input = LearningRequest(lesson.text(card.from), from: card.from, to: card.to)
+          Coach(
+            request: TutorRequest(input: input, practiceFocus: lesson.segments(card.to).1),
+            store: store)
+        }
+      }
       .sheet(item: $choosing) { card in
         if let item = card.lesson {
           FocusPicker(
@@ -103,6 +112,9 @@ struct Notebook: View {
         "管理收藏", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
         presenting: removal
       ) { card in
+        if let lesson = card.lesson, lesson.segments(card.to).1.count <= 80 {
+          Button(card.needsWork ? "AI 私教 · 针对错题练" : "AI 私教 · 换个场景练") { coaching = card }
+        }
         if card.lesson?.allowsSelection(in: card.to) == true {
           Button("另选重点") { choosing = card }
         }

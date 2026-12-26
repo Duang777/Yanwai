@@ -37,6 +37,15 @@ final class KeyboardController: UIInputViewController {
   override func viewDidLoad() {
     super.viewDidLoad()
     typing.insert = { [weak self] text in self?.textDocumentProxy.insertText(text) }
+    typing.matchesHost = { [weak self] suffix in
+      guard let self, self.fieldID == self.textDocumentProxy.documentIdentifier,
+        self.textDocumentProxy.selectedText?.isEmpty != false
+      else { return false }
+      return self.textDocumentProxy.documentContextBeforeInput?.hasSuffix(suffix) == true
+    }
+    typing.move = { [weak self] offset in
+      self?.textDocumentProxy.adjustTextPosition(byCharacterOffset: offset)
+    }
     typing.delete = { [weak self] in self?.textDocumentProxy.deleteBackward() }
 
     let host = UIHostingController(
