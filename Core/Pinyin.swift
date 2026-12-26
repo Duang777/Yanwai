@@ -1,22 +1,38 @@
 import Foundation
 
-struct Candidate: Equatable, Hashable {
+struct Candidate: Hashable {
   let text: String
   let consumed: Int
 }
 
 struct Pinyin {
-  private let index: [String: [String]]
+  static let maxInput = 48
+  private let bytes: [UInt8]
+  private let rows: [String: Range<Int>]
+  private let longest: Int
 
+  // Index the word ranges without materializing every candidate on the first keypress.
   init(tsv: String) {
-    var entries = [String: [String]]()
-    for line in tsv.split(separator: "\n") {
-      let pair = line.split(separator: "\t", maxSplits: 1)
-      if pair.count == 2 {
-        entries[String(pair[0])] = pair[1].split(separator: " ").map(String.init)
+    let bytes = Array(tsv.utf8)
+    var rows = [String: Range<Int>]()
+    var longest = 0
+    var start = 0
+    var separator = 0
+    for i in 0...bytes.count {
+      if i == bytes.count || bytes[i] == 10 {
+        if start < separator, separator + 1 < i {
+          let key = String(decoding: bytes[start..<separator], as: UTF8.self)
+          rows[key] = (separator + 1)..<i
+          longest = max(longest, separator - start)
+        }
+        start = i + 1
+      } else if bytes[i] == 9 {
+        separator = i
       }
     }
-    index = entries
+    self.bytes = bytes
+    self.rows = rows
+    self.longest = longest
   }
 
   static let bundled: Pinyin = {
@@ -27,33 +43,42 @@ struct Pinyin {
   }()
 
   func candidates(_ input: String) -> [Candidate] {
-    guard !input.isEmpty, input.count <= 48 else { return [] }
-    let keys = Array(input)
+    let keys = Array(input.utf8)
     let count = keys.count
-    // Best complete segmentation, preferring fewer words and longer first matches.
+    guard (1...Self.maxInput).contains(count), longest > 0,
+      keys.allSatisfy({ (97...122).contains($0) })
+    else { return [] }
+
+    // For each suffix keep the shortest segmentation. A tie prefers a longer first word.
     var best = [(text: String, cost: Int)?](repeating: nil, count: count + 1)
     best[count] = ("", 0)
-    var groups = [(Int, [String])]()
+    var groups = [[Candidate]]()
     for start in (0..<count).reversed() {
-      for end in (start + 1...min(count, start + 24)).reversed() {
-        guard let words = index[String(keys[start..<end])], let word = words.first else { continue }
-        if start == 0 { groups.append((end, words)) }
-        if let rest = best[end], rest.cost + 1 < (best[start]?.cost ?? Int.max) {
+      for end in (start + 1...min(count, start + longest)).reversed() {
+        let rest = best[end]
+        let improves = rest.map { $0.cost + 1 < (best[start]?.cost ?? Int.max) } ?? false
+        guard start == 0 || improves,
+          let range = rows[String(decoding: keys[start..<end], as: UTF8.self)]
+        else { continue }
+        let line = bytes[range]
+        if start == 0 {
+          groups.append(
+            line.split(separator: 32).map {
+              Candidate(text: String(decoding: $0, as: UTF8.self), consumed: end)
+            })
+        }
+        if improves, let rest {
+          let word = String(decoding: line.prefix { $0 != 32 }, as: UTF8.self)
           best[start] = (word + rest.text, rest.cost + 1)
         }
       }
     }
-    var result = [Candidate]()
-    if let full = best[0] { result.append(Candidate(text: full.text, consumed: count)) }
-    for offset in [0, 6] {
-      for (length, words) in groups {
-        let slice = offset == 0 ? words.prefix(6) : words.dropFirst(6)
-        for word in slice {
-          let candidate = Candidate(text: word, consumed: length)
-          if candidate != result.first { result.append(candidate) }
-        }
-      }
-    }
+
+    // Surface partial matches before the long tail of homophones.
+    let full = best[0].map { Candidate(text: $0.text, consumed: count) }
+    var result = full.map { [$0] } ?? []
+    for group in groups { result.append(contentsOf: group.prefix(6).filter { $0 != full }) }
+    for group in groups { result.append(contentsOf: group.dropFirst(6).filter { $0 != full }) }
     return result
   }
 }
