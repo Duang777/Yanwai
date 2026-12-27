@@ -36,6 +36,20 @@ swift test
 
 主词库有约 4.4 万条拼音与字词的对应关系，另有 200,376 个去重后的扩展词。精确拼音索引和动态规划结合，优先分词数更少的组合，再列出可部分上屏的前缀。每次最多处理 160 个拼音按键。整句按离线词类和搭配重排，自动转写有多音字误差。请用实际输入任务衡量候选质量，不能用词条数推算首选命中率。
 
+## 0.22.0 26 键直接组句、换词与续写
+
+iPhone 17 Pro 模拟器，iOS 26.5，构建 21 和 22。使用同一皮肤，在「信息」搜索框逐键输入合成文本。以下是键盘扩展截图，未开启完全访问，未发送消息，结束时已清空搜索框。
+
+| 操作 | 起点 | 结果 |
+| --- | --- | --- |
+| 不点简拼，直接打 wmmtxwzgsjm | [构建 21 只出现「我们」](screens/v22/before.png) | [构建 22 给整句](screens/v22/after.png) |
+| 先选中「我们明天下午」再打 zgs | [构建 21 给出子公司](screens/v22/beforeNext.png) | [构建 22 保留原候选并展示续写](screens/v22/afterNext.png) → [点顶栏追加](screens/v22/confirmed.png) |
+| 词内混拼 | wom + mingt + z + gs + kh | [我们明天在公司开会](screens/v22/blend.png) |
+| 局部修改 | [几点切换到九点](screens/v22/question.png) | [继续输入 ma](screens/v22/chosen.png) → [撤销后保留吗](screens/v22/undo.png) |
+| 中英文 | [我用 iPhone](screens/v22/mixed.png) | [thank you 连写候选](screens/v22/english.png) |
+
+复用 KeyboardView 候选栏、顶栏按钮、ReadingSwitches 和 SentenceEditor。新增测试覆盖自动组句、词内混拼、字母和数字隔离、光标还原、过期操作、续写、完整人称词组、个人词条优先、混输及纠错共存。6 项 XCTest、169 项 Swift Testing、严格格式、词表重新生成比对、未签名 iOS Release 构建和资源检查通过。未测实体手机、窄屏和其他宿主。
+
 ## 0.21.0 九宫格续写与智能联想
 
 iPhone 17 Pro 模拟器，iOS 26.5。以下是构建 20 和 21 的键盘扩展在「信息」搜索框里的实际截图。输入均为虚构例句，完全访问保持关闭，未发送消息，结束时清空搜索框。

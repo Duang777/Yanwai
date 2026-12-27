@@ -31,7 +31,10 @@ import Foundation
       print("predictions", targets.count, "first", first, "top3", topThree)
       return
     }
-    let corpus = try read(file).split(separator: "\n")
+    let automatic = file == "--letters"
+    let corpus = try (automatic ? Array(CommandLine.arguments.dropFirst(2)) : [file]).flatMap {
+      try read($0).split(separator: "\n")
+    }
     let full = Pinyin(tsv: try read("Resources/Pinyin.tsv"))
     let short = Pinyin(tsv: try read("Keyboard/PinyinShortcuts.tsv"))
 
@@ -50,7 +53,7 @@ import Foundation
         dictionary: { full })
     #endif
     let evaluation = file.hasSuffix("SentenceSamples.tsv") ? Array(corpus.suffix(20)) : corpus
-    for keypad in [false, true] {
+    for keypad in automatic ? [false] : [false, true] {
       var hits = 0
       var topThree = 0
       var evaluationHits = 0
@@ -64,7 +67,9 @@ import Foundation
           let delta = ContinuousClock().measure {
             session.type(String(letter), composing: true)
             #if !BASELINE
-              if file.contains("Compact") && session.pinyin.count == 4 && !session.compactMode {
+              if !automatic && file.contains("Compact") && session.pinyin.count == 4
+                && !session.compactMode
+              {
                 session.toggleCompact()
               }
             #endif

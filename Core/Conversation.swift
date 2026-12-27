@@ -12,6 +12,7 @@ struct Conversation {
   struct Word: Hashable {
     let text, spelling, tag: String
   }
+  var syllables = [String: String]()
   var initials = [String: String]()
   var readings = [String: [Word]]()
   var digits = [String: [Word]]()
@@ -71,8 +72,9 @@ struct Conversation {
       links[tag] = Set(fields[1].split(separator: ",").map(String.init))
       for term in fields[2].split(separator: " ") {
         let pair = term.split(separator: "/").map(String.init)
-        guard (2...3).contains(pair.count) else { continue }
-        if pair.count == 3 { initials[pair[0]] = pair[2] }
+        guard (2...4).contains(pair.count) else { continue }
+        if pair.count >= 3 { initials[pair[0]] = pair[2] }
+        if pair.count == 4 { syllables[pair[0]] = pair[3] }
         let word = Word(text: pair[0], spelling: pair[1], tag: tag)
         primaryReading[word.text] = word.spelling
         classes[word.text] = tag
@@ -190,8 +192,15 @@ struct Conversation {
   /// Narrow ambiguities where changing a single word may change a plan.
   /// Recheck each position against the raw mask, including letters typed on QWERTY.
   func switches(for path: SentencePath, mask: String) -> [WordSwitch] {
-    guard mask.contains(where: \.isNumber) else { return [] }
+    let numeric = mask.contains(where: \.isNumber)
     return path.parts.compactMap { part in
+      if !numeric {
+        guard part.spelling.hasSuffix("ta") else { return nil }
+        let others = (readings[part.spelling] ?? []).filter {
+          isRelatedChoice(part.text, $0.text) && $0.text != part.text
+        }
+        return others.isEmpty ? nil : WordSwitch(part: part, choices: others)
+      }
       guard let tag = classes[part.text],
         ["clock", "period", "weather", "meal", "food", "travel"].contains(tag)
           || ["早", "晚"].contains(part.text)
@@ -217,6 +226,8 @@ struct Conversation {
     var score = links[tag]?.contains(word.tag) == true ? 4 : 0
     if continuations[text]?.contains(word.text) == true { score += 2 }
     if tag == "at" && word.tag == "place" { score += 2 }
+    if text == "在" && word.tag == "do" { score += 8 }
+    if tag == "do" && word.text == "什么" { score += 5 }
     // Context across a day or time expression is more informative than raw digit frequency.
     if before?.tag == "condition" && tag == "day" && word.tag == "weather" { score += 5 }
     if before?.tag == "at" && tag == "place" && word.tag == "meet" { score += 3 }

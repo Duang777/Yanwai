@@ -383,7 +383,7 @@ struct KeyboardView: View {
   }
 
   private var strip: some View {
-    let replacements = nine && panel == .keys ? typing.compactShortcuts : []
+    let replacements = chinese && !symbols && panel == .keys ? typing.compactShortcuts : []
     return HStack(spacing: 0) {
       Button {
         panel = panel == .languages ? .keys : .languages
@@ -403,7 +403,7 @@ struct KeyboardView: View {
         Label(glideHint, systemImage: "scribble")
           .font(.subheadline.weight(.medium)).lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 12)
-      } else if panel == .keys, nine, typing.wordSwitches.isEmpty,
+      } else if panel == .keys, chinese, !symbols, typing.wordSwitches.isEmpty,
         let phrase = typing.keyedPrediction
       {
         let revision = typing.revision
@@ -444,7 +444,7 @@ struct KeyboardView: View {
           }
         }.padding(.horizontal, 5)
           .overlay(alignment: .bottom) {
-            Text(typing.compositionLabel.uppercased()).font(.caption2.monospacedDigit()).opacity(
+            Text(typing.compositionLabel).font(.caption2.monospacedDigit()).opacity(
               0.74
             )
             .lineLimit(1).truncationMode(.middle).padding(.bottom, 2).allowsHitTesting(false)
@@ -557,7 +557,7 @@ struct KeyboardView: View {
           Image(systemName: "highlighter").frame(width: 40, height: 44)
         }.accessibilityLabel("选重点")
       }
-      if typing.compactMode, let choice = typing.choices.first, typing.canExpandCompact(choice),
+      if let choice = typing.choices.first, typing.canExpandCompact(choice),
         panel == .keys
       {
         let revision = typing.revision
@@ -580,7 +580,9 @@ struct KeyboardView: View {
       if !gliding && typing.pinyin.isEmpty && !wideTranslation {
         studyActions
       }
-      if panel == .keys && chinese && !symbols && !typing.nineKeys {
+      if panel == .keys && chinese && !symbols && !typing.nineKeys && !typing.canUndoCompactChange
+        && repairs.isEmpty
+      {
         Button {
           typing.nineKeys = true
           capsLock = false
@@ -597,7 +599,7 @@ struct KeyboardView: View {
           Text("重选").font(.subheadline.bold()).frame(width: 49, height: 31)
             .background(colors.cap, in: Capsule()).frame(width: 54, height: 44)
         }.accessibilityLabel("重选刚刚上屏的文字")
-      } else if panel == .keys && nine && typing.canUndoCompactChange {
+      } else if panel == .keys && typing.canUndoCompactChange {
         let revision = typing.revision
         Button {
           typing.undoCompactChange(at: revision)

@@ -81,7 +81,8 @@ final class InputSession {
     }
   }
   func repairQuery() -> RepairQuery? {
-    guard preferredNineKey == nil, !compactMode, compactBackup == nil, fixedReading == nil,
+    guard preferredNineKey == nil, !compactMode, compactBackup == nil,
+      fixedReading == nil,
       !disabled, repairEnabled,
       undoSpelling == nil,
       pinyin.count >= 9, !englishOnly,
@@ -93,7 +94,9 @@ final class InputSession {
     {
       return nil
     }
-    if let sentence, sentence.parts.contains(where: { personalizedTexts.contains($0.text) }) {
+    if let path = sentence ?? compactPaths.first,
+      path.parts.contains(where: { personalizedTexts.contains($0.text) })
+    {
       return nil
     }
     return RepairQuery(
@@ -109,6 +112,7 @@ final class InputSession {
     originalCaret = caret
     compose(suggestion.corrected)
     undoSpelling = original
+    compactPaths = []
     let path = suggestion.path
     let choice = Candidate(text: path.text, consumed: path.consumed)
     suggestions.choices.removeAll { $0.text == choice.text }
@@ -160,16 +164,21 @@ final class InputSession {
   @ObservationIgnored private var compactModel: Conversation?
   @ObservationIgnored private var compactDecoder = SentenceDecoder(compact: true)
   private(set) var compactMode = false
+  private var preferOrdinary = false
   private(set) var compactPaths = [SentencePath]()
   private(set) var compactLeads = [SentencePart]()
   private(set) var compactLead: SentencePart?
   private var compactEdits = CompactEdits()
   var canUndoCompactChange: Bool { compactMode && !compactEdits.isEmpty }
   var compactChanges: [CompactChange] {
-    guard compactMode, containsDigits, caret == pinyin.count else { return [] }
+    guard !compactPaths.isEmpty, caret == pinyin.count else { return [] }
     let options = CompactChange.options(compactPaths).filter { change in
       guard let first = change.replacement.first, let last = change.replacement.last else {
         return false
+      }
+      if !containsDigits {
+        return change.replacement.count == 1
+          && conversation.isRelatedChoice(change.original, change.text)
       }
       let length = last.id + last.spelling.count - first.id
       return pinyin.utf8.dropFirst(first.id).prefix(length).allSatisfy { (50...57).contains($0) }
@@ -206,6 +215,8 @@ final class InputSession {
     guard revision == version, compactChanges.contains(change),
       let path = compactPaths.first(where: { $0.text == change.target })
     else { return }
+    // An explicit word lock continues in the editable compact mode.
+    compactMode = true
     compactEdits.apply(change, path: path)
     refreshChoices()
     revision += 1
@@ -237,6 +248,7 @@ final class InputSession {
   func toggleCompact() {
     guard canToggleCompact else { return }
     compactMode.toggle()
+    preferOrdinary = !compactMode
     compactLead = nil
     refreshChoices()
     revision += 1
@@ -250,26 +262,54 @@ final class InputSession {
     revision += 1
   }
 
-  private func refreshCompact(context: String) {
+  private func decodeCompact(context: String) -> [SentencePath] {
     if compactModel == nil {
       compactModel = personalDictionary.augmentCompact(conversation.compactModel())
     }
-    guard let model = compactModel else { return }
+    guard let model = compactModel else { return [] }
     var pinned = compactEdits.pins(in: model)
     if let lead = compactLead {
       pinned[0] = .init(
         text: lead.text, spelling: lead.spelling, tag: model.classes[lead.text] ?? "")
     }
-    compactPaths = compactDecoder.paths(
+    var paths = compactDecoder.paths(
       input: pinyin, context: context, model: model, dictionary: dictionary(),
       index: keypadIndex ?? .shared, pinned: pinned)
     if let preview = compactEdits.preview {
-      compactPaths.removeAll { $0.text == preview.text }
-      compactPaths.insert(preview, at: 0)
-      if compactPaths.count > 8 { compactPaths.removeLast() }
+      paths.removeAll { $0.text == preview.text }
+      paths.insert(preview, at: 0)
+      if paths.count > 8 { paths.removeLast() }
     }
-    compactPaths = model.diversifyCompact(compactPaths, mask: pinyin, pinned: pinned)
+    return model.diversifyCompact(paths, mask: pinyin, pinned: pinned)
+  }
+
+  // Let ordinary QWERTY typing surface whole abbreviated sentences without
+  // replacing an exact word, a full pinyin sentence or an English selection.
+  private func offerLetterSentence(context: String) {
+    guard !preferOrdinary, !containsDigits, canToggleCompact, !compactMode, compactBackup == nil,
+      (5...48).contains(pinyin.utf8.count), sentence == nil,
+      !choices.contains(where: { $0.consumed == pinyin.count && hints[$0] == .english })
+    else { return }
+    if let first = choices.first, first.consumed == pinyin.count {
+      guard hints[first] == .shortcut || hints[first] == .completion else { return }
+    }
+    let paths = decodeCompact(context: context)
+    guard let first = paths.first, first.consumed == pinyin.count, first.parts.count >= 2,
+      first.parts.contains(where: {
+        $0.text.count > 1 && $0.spelling != conversation.primaryReading[$0.text]
+      }),
+      first.parts.filter({ $0.text.count > 1 }).count >= 2
+        || ((3...4).contains(first.parts.count)
+          && first.parts.first.map { conversation.classes[$0.text] == "who" } == true)
+    else { return }
+    compactPaths = paths
+    let ordinary = suggestions
     publishCompactPaths()
+    var seen = Set(choices.map(\.text))
+    for item in ordinary.choices where seen.insert(item.text).inserted {
+      suggestions.choices.append(item)
+      suggestions.hints[item] = ordinary.hints[item]
+    }
   }
 
   private func publishCompactPaths() {
@@ -299,7 +339,7 @@ final class InputSession {
   /// Expand a short reading into editable full-length spans, keeping every
   /// chosen word stable even where two full readings have the same digits.
   func expandCompact(_ choice: Candidate, at version: Int) {
-    guard version == revision, compactMode, choices.contains(choice), canExpandCompact(choice),
+    guard version == revision, choices.contains(choice), canExpandCompact(choice),
       let path = compactPaths.first(where: { $0.text == choice.text })
     else { return }
     var raw = ""
@@ -313,7 +353,7 @@ final class InputSession {
       let original = pinyin.dropFirst(part.id).prefix(part.spelling.count)
       alternatives[raw.count] = compactModel?.compactAlternatives(
         for: part, mask: String(original), paths: compactPaths)
-      if original.contains(where: \.isNumber),
+      if !containsDigits || original.contains(where: \.isNumber),
         alternatives[raw.count]?.contains(where: {
           conversation.isRelatedChoice(part.text, $0.text)
         }) == true
@@ -326,7 +366,8 @@ final class InputSession {
     }
     guard raw.count <= Pinyin.maxInput else { return }
     compactBackup = CompactExpansion(
-      input: pinyin, caret: caret, lead: compactLead, leads: compactLeads, edits: compactEdits,
+      input: pinyin, explicit: compactMode, caret: caret, lead: compactLead, leads: compactLeads,
+      edits: compactEdits,
       alternatives: alternatives, candidates: Set(compactPaths.map(\.text)), focus: focus,
       wordPreferences: corrections(from: path))
     compactMode = false
@@ -344,7 +385,7 @@ final class InputSession {
     lockedWords.removeAll()
     pinyin = backup.input
     caret = backup.caret
-    compactMode = true
+    compactMode = backup.explicit
     compactLeads = backup.leads
     compactEdits = backup.edits
     compactLead = backup.lead
@@ -424,10 +465,12 @@ final class InputSession {
     guard !disabled, predictionsEnabled, abbreviations, !truncated, !recent.isEmpty,
       !englishOnly, !compactMode, chosenReading == nil, fixedReading == nil,
       compactBackup == nil, lockedWords.isEmpty, undoSpelling == nil, caret == pinyin.count,
-      (2...12).contains(pinyin.utf8.count), pinyin.utf8.allSatisfy({ (50...57).contains($0) })
+      (2...24).contains(pinyin.utf8.count),
+      pinyin.utf8.allSatisfy({ (50...57).contains($0) })
+        || pinyin.utf8.allSatisfy({ (97...122).contains($0) })
     else { return nil }
     return conversation.next(recent, personal: [], memory: ranking).first { phrase in
-      phrase != choices.first?.text && conversation.matchesContinuation(phrase, digits: pinyin)
+      phrase != choices.first?.text && conversation.matchesContinuation(phrase, input: pinyin)
     }
   }
 
@@ -1164,6 +1207,7 @@ final class InputSession {
     readings = []
     bestReading = ""
     spellings = [:]
+    if pinyin.isEmpty { preferOrdinary = false }
     if !abbreviations || disabled || pinyin.isEmpty || pinyin.contains(where: \.isUppercase) {
       compactMode = false
       compactBackup = nil
@@ -1175,7 +1219,8 @@ final class InputSession {
       compactLead = nil
       if pinyin.isEmpty { compactDecoder = SentenceDecoder(compact: true) }
     } else {
-      refreshCompact(context: predictionsEnabled ? recent : "")
+      compactPaths = decodeCompact(context: predictionsEnabled ? recent : "")
+      publishCompactPaths()
       applyHabits(paths: compactPaths)
       return
     }
@@ -1197,6 +1242,7 @@ final class InputSession {
     defer {
       offerExtendedTerms(lower, lexicon: lexicon)
       offerPersonalTerms(lower)
+      offerLetterSentence(context: context)
       applyHabits(paths: paths)
     }
     let long = pinyin.count > 48
@@ -1267,7 +1313,8 @@ final class InputSession {
     // A complete chain of known Chinese words can cross an accidental Latin
     // abbreviation boundary (e.g. "wan ban" contains "nba").
     let knownChain =
-      path.parts.count >= 3 && path.parts.allSatisfy { activeModel.classes[$0.text] != nil }
+      (path.parts.count >= 3 || path.parts.first?.text == "我们")
+      && path.parts.allSatisfy { activeModel.classes[$0.text] != nil }
     if !long && lockedWords.isEmpty
       && (explicitMatch || (wholeKey && context.isEmpty)
         || (hint == .mixed && (containsDigits || (path.parts.count < 4 && !knownChain))))

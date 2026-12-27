@@ -41,14 +41,19 @@ for line in classes {
     precondition(!pinyin.isEmpty)
     // Capture the syllable boundaries here. Splitting flattened pinyin in the
     // extension would make readings such as xi'an ambiguous.
-    let initials = roman.folding(
+    let syllables = roman.folding(
       options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX")
-    ).lowercased().split(whereSeparator: \.isWhitespace).compactMap(\.first)
+    ).lowercased().replacingOccurrences(of: "ü", with: "v").split(whereSeparator: \.isWhitespace)
+    let initials = syllables.compactMap(\.first)
     guard initials.count == word.count, initials.allSatisfy({ $0.isASCII && $0.isLetter }) else {
       return word + "/" + pinyin
     }
     let key = String(initials)
-    return word + "/" + pinyin + "/" + (word.count == 1 ? String(pinyin.prefix(1)) : key)
+    let base = word + "/" + pinyin + "/" + (word.count == 1 ? String(pinyin.prefix(1)) : key)
+    // Only emit trustworthy boundaries. Manual pronunciation overrides
+    // may differ from the system transliteration.
+    guard (2...4).contains(word.count), syllables.joined() == pinyin else { return base }
+    return base + "/" + syllables.joined(separator: ".")
   }
   print("\(parts[0])\t\(parts[1])\t" + entries.joined(separator: " "))
 }

@@ -27,7 +27,7 @@ struct TypingOptions: View {
           }
           row("26 键滑行输入", "连滑拼音或英文，松手预览，点候选或按空格确认。", $typing.glideEnabled)
           row("长句纠错", "停顿时检查一处漏键、多键、按反或邻键错误。", $typing.repairEnabled)
-          row("智能联想", "根据前半句推荐后续内容。九宫格输入两键后，可点顶栏接上整段。", $typing.predictionsEnabled)
+          row("智能联想", "根据前半句推荐后续内容。输入两个字母或数字后，可点顶栏接上整段。", $typing.predictionsEnabled)
           if typing.predictionsEnabled {
             row("常用搭配优先", "同一开头点选两次相同联想词后优先显示。只在本机记词表位置和次数，关闭即清除。", $typing.rememberPairs)
             if typing.rememberPairs {
@@ -38,7 +38,7 @@ struct TypingOptions: View {
           }
           row("中英文混输", "输入 woyongiphone 可选「我用 iPhone」。", $typing.mixedInput)
           if typing.mixedInput { row("中英文间加空格", "只在新输入的中文和英文交界处加空格。", $typing.mixedSpacing) }
-          row("简拼与混拼", "输入 4 键后点「简拼」，九宫格顶栏有箭头时，点一下换掉不同的词。", $typing.abbreviations)
+          row("简拼与混拼", "26 键可直接混打，如 wommingt（我们明天）。输入 4 键后也可点「简拼」。", $typing.abbreviations)
           row("模糊音", "开头 z / zh、c / ch、s / sh、n / l，末尾前后鼻音", $typing.fuzzy)
           row("记住常选词", "连续两次点选同一个全拼备选词后优先显示。仅存本机词典位置，关闭即清除。", $typing.rememberChoices)
           if typing.rememberChoices {

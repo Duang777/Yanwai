@@ -17,6 +17,17 @@ enum MixedInput {
     """.split(whereSeparator: \.isWhitespace).map(String.init).filter {
       $0.utf8.allSatisfy { (65...90).contains($0) || (97...122).contains($0) }
     }
+  // QWERTY-only literal matches. No substring replacement inside pinyin,
+  // and no expansion of the much more ambiguous numeric vocabulary.
+  static let letterTerms = Dictionary(
+    uniqueKeysWithValues: [
+      "thank you", "thank you so much", "good morning", "good afternoon", "good night",
+      "how are you", "see you", "see you tomorrow", "on my way", "happy birthday",
+      "have a nice day", "no problem", "I love you", "I am sorry", "let me know",
+      "camera", "laptop", "release", "system", "timeline", "January", "download",
+      "Kotlin", "AirTag", "Microsoft", "London",
+    ].map { ($0.lowercased().replacingOccurrences(of: " ", with: ""), $0) })
+
   private static let exact = Dictionary(
     vocabulary.map { ($0.lowercased(), $0) }, uniquingKeysWith: { first, _ in first })
   private static let numbers = Dictionary(grouping: vocabulary) { KeypadIndex.code($0) }
@@ -71,6 +82,7 @@ enum MixedInput {
     }
 
     if !numeric && input != mask { add(input) }
+    if !numeric, let word = letterTerms[mask] { add(word) }
     for word in terms(code, mask: mask) { add(word) }
 
     // Recognize one embedded English term, preferring the longest complete match.
@@ -160,8 +172,9 @@ extension PinyinSuggestions {
     for (i, alternative) in alternatives.enumerated() {
       let text = alternative.text
       let mixed = text.contains(where: MixedInput.isHan)
-      let completion = !numeric && !mixed && text.count > input.count
-      let known = MixedInput.isCommon(text)
+      let literal = !numeric && MixedInput.letterTerms[input.lowercased()] == text
+      let completion = !numeric && !mixed && !literal && text.count > input.count
+      let known = literal || MixedInput.isCommon(text)
       let capitalized = input != input.lowercased() && text == input
       let primary = i == 0 && !completion && ((!exact && (mixed || known)) || capitalized)
       let secondary = completion || numeric && !known && !mixed

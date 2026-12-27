@@ -84,21 +84,24 @@ extension Conversation {
   // Match an unfinished suffix against reviewed vocabulary only. For each
   // word the user may type its initials or full pinyin, including a prefix
   // of the last word. Memoize failed offsets to bound ambiguous segmentations.
-  func matchesContinuation(_ phrase: String, digits: String) -> Bool {
-    guard (2...12).contains(digits.count), (2...10).contains(phrase.count),
+  func matchesContinuation(_ phrase: String, input: String) -> Bool {
+    let numeric = input.first?.isNumber == true
+    guard (2...(numeric ? 12 : 24)).contains(input.count), (2...10).contains(phrase.count),
       phrase.allSatisfy(MixedInput.isHan)
     else { return false }
     var failed = Set<Int>()
     func match(_ start: Int, _ offset: Int) -> Bool {
-      let state = start * (digits.count + 1) + offset
+      let state = start * (input.count + 1) + offset
       guard start < phrase.count, failed.insert(state).inserted else { return false }
-      let suffix = digits.dropFirst(offset)
+      let suffix = input.dropFirst(offset)
       let tail = phrase.dropFirst(start)
       for length in (1...min(6, tail.count)).reversed() {
         let word = String(tail.prefix(length))
         guard let full = primaryReading[word] else { continue }
-        for form in [initials[word], full].compactMap({ $0 }) {
-          let code = KeypadIndex.code(form)
+        var forms = [initials[word], full].compactMap { $0 }
+        if !numeric { forms += letterBlends(for: word) }
+        for form in forms {
+          let code = numeric ? KeypadIndex.code(form) : form
           if code.hasPrefix(suffix) { return true }
           if suffix.hasPrefix(code) && match(start + length, offset + code.count) { return true }
         }

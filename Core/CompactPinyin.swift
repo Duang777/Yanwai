@@ -1,6 +1,21 @@
 import Foundation
 
 extension Conversation {
+  /// Keep hybrid spellings out of the digit index. Collisions among
+  /// short letter groups are already frequent with nine keys.
+  func letterBlends(for text: String) -> [String] {
+    guard let dotted = syllables[text] else { return [] }
+    let pieces = dotted.split(separator: ".")
+    guard (2...4).contains(pieces.count) else { return [] }
+    return (1..<((1 << pieces.count) - 1)).map { mask in
+      var spelling = ""
+      for (index, part) in pieces.enumerated() {
+        spelling += mask & (1 << index) == 0 ? part.prefix(1) : part
+      }
+      return spelling
+    }
+  }
+
   /// Use a separate index so short ambiguous codes never crowd out full pinyin.
   /// All entries still point to the same grammar and reviewed phrase graph.
   func compactModel() -> Conversation {
@@ -22,6 +37,13 @@ extension Conversation {
         guard seen.insert(token).inserted else { continue }
         result.readings[form, default: []].append(token)
         result.digits[KeypadIndex.code(form), default: []].append(token)
+      }
+    }
+    // Exact and initial spellings keep their existing tie-break order.
+    for word in words {
+      for spelling in letterBlends(for: word.text) {
+        let token = Word(text: word.text, spelling: spelling, tag: word.tag)
+        if seen.insert(token).inserted { result.readings[spelling, default: []].append(token) }
       }
     }
     return result
@@ -126,6 +148,9 @@ extension Conversation {
       if single { cost += word.tag == "who" && atStart ? 4 : 7 }
     }
     if single && !full { cost += 2 }
+    // A partial expansion may bridge neighboring words (gl + ma vs g + lma).
+    // Prefer complete syllables or exact initials at otherwise similar scores.
+    if !full && word.spelling.count > word.text.count && syllables[word.text] != nil { cost += 4 }
     if atStart {
       if ["who", "day", "now", "ask", "condition", "thanks"].contains(word.tag) { cost -= 5 }
       if ["我", "你", "我们", "请", "麻烦你"].contains(word.text) { cost -= 3 }
@@ -337,6 +362,7 @@ extension Conversation {
 /// Keep alternatives in full-pinyin coordinates after expanding the draft.
 struct CompactExpansion {
   let input: String
+  let explicit: Bool
   let caret: Int
   let lead: SentencePart?
   let leads: [SentencePart]
@@ -350,7 +376,10 @@ struct CompactExpansion {
 extension Conversation {
   func compactAlternatives(for part: SentencePart, mask: String, paths: [SentencePath]) -> [Word] {
     let code = KeypadIndex.code(mask)
-    let entries = (digits[code] ?? []).filter { NineKey.matches($0.spelling, mask: mask) }
+    let entries =
+      mask.contains(where: \.isNumber)
+      ? (digits[code] ?? []).filter { NineKey.matches($0.spelling, mask: mask) }
+      : readings[mask] ?? []
     var seen = Set([part.text])
     var result = [Word]()
     func offer(_ text: String) {

@@ -107,6 +107,8 @@ extension Conversation {
       ("period", "下午 下雨 上午 早上 晚上 中午"),
       ("activity", "散步 跑步 旅行 露营"),
       ("recipient", "他 她 它"),
+      ("forwardTo", "发给他 发给她"),
+      ("contact", "联系他 联系她"),
       ("intent", "先 想 要"),
       ("destination", "广州 杭州 北京 上海 南京 西安 成都 深圳"),
       ("landmark", "学校 医院"),
@@ -136,7 +138,8 @@ extension Conversation {
   func diversifyCompact(_ paths: [SentencePath], mask: String, pinned: [Int: Word])
     -> [SentencePath]
   {
-    guard let top = paths.first, mask.contains(where: \.isNumber) else { return paths }
+    guard let top = paths.first else { return paths }
+    let numeric = mask.contains(where: \.isNumber)
     var output = paths
     var offered = Set([top.text])
     var inserted = 0
@@ -145,8 +148,8 @@ extension Conversation {
       let clock = classes[part.text] == "clock"
       guard group != nil || clock else { continue }
       let input = String(mask.dropFirst(part.id).prefix(part.spelling.count))
-      guard input.contains(where: \.isNumber) else { continue }
-      let matches = digits[KeypadIndex.code(part.spelling)] ?? []
+      guard !numeric || input.contains(where: \.isNumber) else { continue }
+      let matches = numeric ? digits[KeypadIndex.code(part.spelling)] ?? [] : readings[input] ?? []
       let related = matches.filter { word in
         let sameTopic = clock ? word.tag == "clock" : Self.exchangeGroups[word.text] == group
         return sameTopic && word.text != part.text && NineKey.matches(word.spelling, mask: input)

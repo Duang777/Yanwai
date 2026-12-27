@@ -838,4 +838,193 @@ struct ConversationTests {
       #expect(typing.keyedPrediction == nil)
     }
   }
+
+  @Test func letterSentencesSurfaceWithoutModeChanges() throws {
+    try session { typing, _ in
+      var host = ""
+      typing.insert = { host += $0 }
+      for (input, text) in [
+        ("wmmtxwzgsjm", "我们明天下午在公司见面"),
+        ("womenmtzgskaihui", "我们明天在公司开会"),
+        ("wommingtzgskh", "我们明天在公司开会"),
+        ("wmmtxiawzgongsijianm", "我们明天下午在公司见面"),
+        ("wozaiditiezmenkdn", "我在地铁站门口等你"),
+      ] {
+        typing.clear()
+        host = ""
+        for key in input { typing.type(String(key), composing: true) }
+        #expect(!typing.compactMode && typing.pinyin == input)
+        #expect(typing.choices.first == Candidate(text: text, consumed: input.count))
+        #expect(Set(typing.choices.map(\.text)).count == typing.choices.count)
+        #expect(host.isEmpty)
+        typing.space()
+        #expect(host == text && typing.pinyin.isEmpty && typing.compactPaths.isEmpty)
+      }
+    }
+  }
+
+  @Test func letterBlendsDoNotChangeDigitVocabulary() {
+    let model = Self.context.compactModel()
+    for spelling in ["mingt", "mtian", "ditiez", "dtzhan"] {
+      let word = spelling.hasPrefix("m") ? "明天" : "地铁站"
+      #expect(model.readings[spelling]?.contains { $0.text == word } == true)
+      #expect(
+        model.digits[KeypadIndex.code(spelling)]?.contains {
+          $0.text == word && $0.spelling == spelling
+        } != true)
+    }
+    for (text, syllables) in Self.context.syllables {
+      #expect(
+        syllables.replacingOccurrences(of: ".", with: "") == Self.context.primaryReading[text])
+      #expect(Self.context.letterBlends(for: text).count <= 14)
+    }
+  }
+
+  @Test func letterAmbiguitiesRemainLockedUntilUndone() throws {
+    try session { typing, _ in
+      typing.type("nmtjdyk", composing: true)
+      let change = try #require(typing.compactShortcuts.first { $0.text == "九点" })
+      let stale = typing.revision
+      typing.replaceCompact(change, at: stale)
+      typing.type("ma", composing: true)
+      #expect(typing.choices.first?.text == "你明天九点有空吗")
+      typing.undoCompactChange(at: stale)
+      #expect(typing.canUndoCompactChange)
+      typing.undoCompactChange(at: typing.revision)
+      #expect(typing.choices.first?.text == "你明天几点有空吗")
+      #expect(typing.pinyin == "nmtjdykma" && typing.recent.isEmpty)
+      typing.clear()
+      typing.type("nmtjdkycf", composing: true)
+      #expect(typing.compactShortcuts.contains { $0.text == "吃饭" })
+      typing.clear()
+      typing.type("qnfgyjgt", composing: true)
+      #expect(!typing.compactChanges.contains { $0.text == "文件" })
+      #expect(typing.compactShortcuts.contains { $0.text == "她" })
+    }
+  }
+
+  @Test func editAndRestorePreserveAutomaticLetterInput() throws {
+    try session { typing, _ in
+      let raw = "wommingtzgskh"
+      typing.type(raw, composing: true)
+      let choice = try #require(typing.choices.first)
+      typing.moveInComposition(by: -3)
+      typing.expandCompact(choice, at: typing.revision)
+      #expect(typing.sentence?.text == choice.text)
+      #expect(typing.pinyin == "womenmingtianzaigongsikaihui")
+      typing.restoreCompact()
+      #expect(!typing.compactMode && typing.caret == raw.count - 3 && typing.pinyin == raw)
+      typing.toggleCompact()
+      typing.toggleCompact()
+      #expect(typing.compactPaths.isEmpty)
+      typing.cancelComposition()
+      typing.type(raw, composing: true)
+      #expect(!typing.compactPaths.isEmpty)
+    }
+  }
+
+  @Test func letterContinuationsRespectTypedLettersAndHost() throws {
+    try session { typing, _ in
+      var host = ""
+      typing.insert = { host += $0 }
+      typing.matchesHost = { host.hasSuffix($0) }
+      for spelling in ["zgs", "zaigs", "zaigongs", "zgongsij", "zaigongsijian"] {
+        typing.clear()
+        host = ""
+        typing.type("我们明天下午", composing: false)
+        typing.type(spelling, composing: true)
+        let phrase = try #require(typing.keyedPrediction, "\(spelling)")
+        #expect(phrase == "在公司见面")
+        let revision = typing.revision
+        typing.acceptKeyedPrediction(phrase, at: revision - 1)
+        #expect(host == "我们明天下午")
+        typing.acceptKeyedPrediction(phrase, at: revision)
+        typing.acceptKeyedPrediction(phrase, at: revision)
+        #expect(host == "我们明天下午在公司见面")
+      }
+      for raw in ["wgs", "ZGS", "94s", "zgsjmextra"] {
+        typing.clear()
+        typing.type("我们明天下午", composing: false)
+        typing.type(raw, composing: true)
+        #expect(typing.keyedPrediction == nil)
+      }
+      typing.clear()
+      typing.type("我们明天下午", composing: false)
+      typing.type("zgs", composing: true)
+      host = "别的输入框"
+      typing.acceptKeyedPrediction("在公司见面", at: typing.revision)
+      #expect(host == "别的输入框" && typing.pinyin == "zgs")
+      typing.space()
+      #expect(!host.contains("见面"))
+    }
+  }
+
+  @Test func letterAutoModeDoesNotOverridePersonalTermsOrPrivacyControls() throws {
+    try session { typing, _ in
+      var terms = PersonalDictionary()
+      try terms.save(
+        PersonalTerm(text: "星河书屋", spelling: "xingheshuwu", shortcut: "wmmtxwzgsjm", kind: .place))
+      typing.reloadTerms(terms)
+      typing.type("wmmtxwzgsjm", composing: true)
+      #expect(typing.choices.first?.text == "星河书屋" && typing.compactPaths.isEmpty)
+      typing.reloadTerms(PersonalDictionary())
+      #expect(typing.choices.first?.text == "我们明天下午在公司见面")
+      typing.paused = true
+      #expect(typing.compactPaths.isEmpty)
+      typing.paused = false
+      typing.abbreviations = false
+      #expect(typing.compactPaths.isEmpty)
+      typing.abbreviations = true
+      typing.clear(restricted: true)
+      typing.type("wmmtxwzgsjm", composing: true)
+      #expect(typing.compactPaths.isEmpty)
+    }
+  }
+
+  @Test func ordinaryPinyinAndEnglishHavePriorityOverLetterBlends() throws {
+    try session { typing, _ in
+      for (key, target) in [
+        ("womenmingtian", "我们明天"), ("nihaoshijie", "你好世界"), ("nizaiganshenme", "你在干什么"),
+        ("nixianzaizaiganshenme", "你现在在干什么"), ("happybirthday", "happy birthday"),
+        ("thankyou", "thank you"), ("seeyoutomorrow", "see you tomorrow"),
+        ("meeting", "meeting"), ("woyongiphone", "我用 iPhone"), ("qingfagepdf", "请发个 PDF"),
+        ("GitHub", "GitHub"),
+      ] {
+        typing.clear()
+        typing.type(key, composing: true)
+        #expect(
+          typing.choices.first?.text == target && typing.compactPaths.isEmpty,
+          "\(key) \(typing.choices.first?.text ?? "-")")
+      }
+      typing.clear()
+      typing.type("qingnibawenjianfageita", composing: true)
+      let item = try #require(typing.wordSwitches.first)
+      let other = try #require(item.choices.first { $0.text == "发给她" })
+      typing.switchWord(item, to: other, at: typing.revision)
+      #expect(typing.choices.first?.text == "请你把文件发给她")
+      typing.clear()
+      typing.type("wozaidengta", composing: true)
+      let standalone = try #require(typing.wordSwitches.first)
+      let it = try #require(standalone.choices.first { $0.text == "它" })
+      typing.switchWord(standalone, to: it, at: typing.revision)
+      #expect(typing.choices.first?.text == "我在等它")
+    }
+  }
+
+  @Test func anAutomaticReadingDoesNotSuppressLongSentenceRepairs() throws {
+    try session { typing, _ in
+      let raw = "wojintianxiabnhuiwanyidian"
+      typing.type(raw, composing: true)
+      #expect(!typing.compactPaths.isEmpty)
+      let query = try #require(typing.repairQuery())
+      let suggestion = try #require(
+        TypoRepair(model: Self.context).suggestions(query).first {
+          $0.text == "我今天下班会晚一点"
+        })
+      typing.applyRepair(suggestion)
+      #expect(typing.compactPaths.isEmpty && typing.choices.first?.text == suggestion.text)
+      typing.undoRepair()
+      #expect(typing.pinyin == raw && typing.recent.isEmpty)
+    }
+  }
 }
