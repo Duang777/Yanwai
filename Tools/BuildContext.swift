@@ -13,9 +13,21 @@ let readings = Dictionary(
     return (String(fields[0]), String(fields[1]))
   })
 var vocabulary = Set<String>()
-for line in try lines("Tools/Conversation.txt") {
+var daily = [String: [Substring]]()
+for line in try lines("Tools/DailyTerms.txt") {
+  let fields = line.split(separator: " ")
+  daily[String(fields[0]), default: []].append(contentsOf: fields.dropFirst())
+}
+let classes = try lines("Tools/Conversation.txt")
+let existing = Set(
+  classes.flatMap { line in
+    line.split(separator: " ").dropFirst(2).map { String($0.prefix(while: { $0 != "/" })) }
+  })
+for line in classes {
   let parts = line.split(separator: " ")
-  let entries = parts.dropFirst(2).map { entry -> String in
+  let additions = daily.removeValue(forKey: String(parts[0])) ?? []
+  let new = additions.filter { !existing.contains(String($0.prefix(while: { $0 != "/" }))) }
+  let entries = (Array(parts.dropFirst(2)) + new).map { entry -> String in
     let pair = entry.split(separator: "/")
     let word = String(pair[0])
     vocabulary.insert(word)
@@ -41,6 +53,7 @@ for line in try lines("Tools/Conversation.txt") {
   print("\(parts[0])\t\(parts[1])\t" + entries.joined(separator: " "))
 }
 
+precondition(daily.isEmpty, "Unknown daily word class")
 var next = [String: [String]]()
 for line in try lines("Tools/NextWords.txt") {
   let words = line.split(separator: " ").map {

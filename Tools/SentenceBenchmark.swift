@@ -17,7 +17,7 @@ import Foundation
       let session = InputSession(
         defaults: domain, keypadIndex: number, shortcutsDictionary: short, dictionary: { full })
     #else
-      let context = Conversation(tsv: try read("Keyboard/Context.tsv"))
+      let context = try loadConversation(read("Keyboard/Context.tsv"))
       let session = InputSession(
         defaults: domain, conversation: context, keypadIndex: number, shortcutsDictionary: short,
         dictionary: { full })

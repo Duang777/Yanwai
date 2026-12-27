@@ -11,7 +11,8 @@ struct ConversationTests {
     return (try? Data(contentsOf: root.appendingPathComponent(path))) ?? Data()
   }
   private static let context = Conversation(
-    tsv: String(decoding: resource("Keyboard/Context.tsv"), as: UTF8.self))
+    tsv: String(decoding: resource("Keyboard/Context.tsv"), as: UTF8.self),
+    extended: ExtendedLexicon(data: resource("Keyboard/Extended.tsv")))
   private static let dictionary = Pinyin(
     tsv: String(decoding: resource("Resources/Pinyin.tsv"), as: UTF8.self))
   private static let shortcuts = Pinyin(

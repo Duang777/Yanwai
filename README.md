@@ -2,13 +2,15 @@
 
 输入自己想说的话，挑出一个词，听它怎么读，再试着把它放回句子。可直接在 iPhone 的第三方键盘中使用，学习和答题不会替换正在编辑的原文。
 
-**0.16.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
+**0.17.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
 
-<img src="docs/screens/v16/newQuick.png" width="30%" alt="九宫格九个数字输入整句"> <img src="docs/screens/v16/newLead.png" width="30%" alt="不改按键，选择以我开头"> <img src="docs/screens/v16/commit.png" width="30%" alt="选词上屏并显示 company 和音标">
+<img src="docs/screens/v17/finalAfter.png" width="30%" alt="九宫格输入我想去自习室"> <img src="docs/screens/v17/persist.png" width="30%" alt="重开键盘后仍优先显示常选的米"> <img src="docs/screens/v17/personal.png" width="30%" alt="个人短码用于整句">
 
 iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启完全访问，没有发送消息。
 
-[简拼前后](docs/Engineering.md) · [全键盘混拼](docs/screens/v16/mixedReady.png) · [逐句改词](docs/screens/v16/list.png) · [普通模式固定读音](docs/screens/v16/rain.png)
+[旧版首选](docs/screens/v17/before.png) · [九宫格学习设置](docs/screens/v17/empty.png) · [忘记一组偏好](docs/screens/v17/forgetNow.png) · [按数字找个人词条](docs/screens/v17/search.png)
+
+[九宫格简拼](docs/screens/v16/newQuick.png) · [换开头](docs/screens/v16/newLead.png) · [上屏学发音](docs/screens/v16/commit.png) · [简拼前后](docs/Engineering.md) · [全键盘混拼](docs/screens/v16/mixedReady.png) · [逐句改词](docs/screens/v16/list.png) · [普通模式固定读音](docs/screens/v16/rain.png)
 
 [旧版九宫格](docs/screens/v15/before.png) · [新版九宫格](docs/screens/v15/finalMeal.png) · [早上和早饭](docs/screens/v15/morning.png) · [切换到晚上](docs/screens/v15/evening.png) · [上屏结果](docs/screens/v15/finalCommit.png)
 
@@ -57,9 +59,15 @@ iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启�
 
 在「键盘 → 个人词库」点添加，选人名、地点或常用词。输入「星河书屋」后可核对并修改全拼 `xingheshuwu` 和短码 `xhsw`。重新调出键盘后，输入 `xhsw` 或九宫格 `9479` 即可点选这个地名。键盘四格工具里的「词库」也可以手动保存当前输入。点主 App 中的词条可编辑，点垃圾桶并确认可删除。
 
-词库最多 100 条，仅保存在本机共享钥匙串中。全拼不超过 20 键的纯汉字词条还会参与长句组词。敏感输入框及学习暂停时不使用个人词库。不会自动收录聊天记录。请避免保存敏感信息。
+个人词库最多 500 条，仅保存在本机共享钥匙串中。全拼不超过 20 键的纯汉字词条还会参与长句组词。简拼中可用 `wmtqxhsw` 或 `96879479` 输入「我明天去星河书屋」。按九宫格数字搜索可查看同码词，编辑短码时会提示冲突。敏感输入框及学习暂停时不使用个人词库。不会自动收录聊天记录。请避免保存敏感信息。
 
 把 `mingtianshangwujiudianzaigongsikaihui` 中的 `mingtian` 漏打成 `mingtan`。如果看见[纠错按钮](docs/screens/v13/typo.png)，点开[对照建议](docs/screens/v13/repair.png)，选一项[修正组词区](docs/screens/v13/repaired.png)。点回转箭头可撤销本次修正，确认候选后才写入当前 App。支持一处漏按、多按、相邻按键换序或邻键误触。默认开启，可在「输入偏好」关闭。建议仅来自本机日常词表，不能覆盖所有人名、混输、简拼或多处错误。
+
+## 九宫格按习惯排词
+
+- 键盘左上角语言按钮 → 输入偏好 → 学习九宫格选词。默认关闭。打开后试试输入 `64`，连续两次点选「米」。第三次输入时「米」带「常选」标记，手选读音依然优先。
+- 简拼下手选开头并点选整句两次，遇到同码开头和相同第二个词时，键盘会优先展示相应候选。普通模式与简拼分开学习。按空格接受默认首选不会计次。
+- 展开候选后点「忘记这组偏好」可单独重置。输入偏好中可清除全部九宫格记录，关闭这项也会清除。不会删除个人词库。键盘只保存本地编号和次数，编号可能通过枚举候选还原。暂停学习和受限输入框不记录也不调用这项排序。
 
 ## 长句简拼和混拼
 

@@ -19,6 +19,11 @@ struct TypingOptions: View {
             Text("26 键全拼").tag(false)
             Text("九宫格").tag(true)
           }.pickerStyle(.segmented)
+          row("学习九宫格选词", "同码连续点选两次后优先显示。简拼也会记住手选的开头搭配。只存本机，关闭即清除。", $typing.learnNineKeys)
+          if typing.learnNineKeys {
+            Button("清除九宫格偏好（\(typing.habitCount)）") { typing.clearHabits() }
+              .frame(minHeight: 38).disabled(typing.habitCount == 0)
+          }
           row("26 键滑行输入", "连滑拼音或英文，松手预览，点候选或按空格确认。", $typing.glideEnabled)
           row("长句纠错", "停顿时检查一处漏键、多键、按反或邻键错误。", $typing.repairEnabled)
           row("智能联想", "按本次输入给出后续词句，点选才写入。", $typing.predictionsEnabled)

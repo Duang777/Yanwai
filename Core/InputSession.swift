@@ -76,7 +76,8 @@ final class InputSession {
     }
   }
   func repairQuery() -> RepairQuery? {
-    guard !compactMode, compactBackup == nil, fixedReading == nil, !disabled, repairEnabled,
+    guard preferredNineKey == nil, !compactMode, compactBackup == nil, fixedReading == nil,
+      !disabled, repairEnabled,
       undoSpelling == nil,
       pinyin.count >= 9, !englishOnly,
       chosenReading == nil, lockedWords.isEmpty, !pinyin.contains(where: \.isUppercase),
@@ -125,6 +126,10 @@ final class InputSession {
   func reloadTerms(_ terms: PersonalDictionary) {
     guard personalDictionary != terms else { return }
     lockedWords = lockedWords.filter { !personalizedTexts.contains($0.value.text) }
+    compactModel = nil
+    compactDecoder = SentenceDecoder(compact: true)
+    compactLead = nil
+    compactBackup = nil
     personalDictionary = terms
     personalizedTexts = Set(terms.entries.map(\.text))
     personalized = terms.entries.isEmpty ? nil : terms.augment(conversation)
@@ -158,7 +163,7 @@ final class InputSession {
     guard let path = compactPaths.first(where: { $0.text == candidate.text }), path.parts.count > 1
     else { return false }
     return path.parts.reduce(0) {
-      $0 + (conversation.primaryReading[$1.text]?.count ?? Pinyin.maxInput + 1)
+      $0 + (compactModel?.primaryReading[$1.text]?.count ?? Pinyin.maxInput + 1)
     } <= Pinyin.maxInput
   }
   var canToggleCompact: Bool {
@@ -184,7 +189,9 @@ final class InputSession {
   }
 
   private func refreshCompact(context: String) {
-    if compactModel == nil { compactModel = conversation.compactModel() }
+    if compactModel == nil {
+      compactModel = personalDictionary.augmentCompact(conversation.compactModel())
+    }
     guard let model = compactModel else { return }
     var pinned = [Int: Conversation.Word]()
     if let lead = compactLead {
@@ -227,20 +234,20 @@ final class InputSession {
     var alternatives = [Int: [Conversation.Word]]()
     var locks = [Int: Conversation.Word]()
     for part in path.parts {
-      guard let spelling = conversation.primaryReading[part.text], spelling.count <= 20 else {
+      guard let spelling = compactModel?.primaryReading[part.text], spelling.count <= 20 else {
         return
       }
       let original = pinyin.dropFirst(part.id).prefix(part.spelling.count)
       alternatives[raw.count] = compactModel?.compactAlternatives(
         for: part, mask: String(original), paths: compactPaths)
       locks[raw.count] = .init(
-        text: part.text, spelling: spelling, tag: conversation.classes[part.text] ?? "")
+        text: part.text, spelling: spelling, tag: activeModel.classes[part.text] ?? "")
       raw += original.allSatisfy(\.isNumber) ? KeypadIndex.code(spelling) : spelling
     }
     guard raw.count <= Pinyin.maxInput else { return }
     compactBackup = CompactExpansion(
       input: pinyin, caret: caret, lead: compactLead, leads: compactLeads,
-      alternatives: alternatives)
+      alternatives: alternatives, candidates: Set(compactPaths.map(\.text)))
     compactMode = false
     compactLead = nil
     pinyin = raw
@@ -377,6 +384,7 @@ final class InputSession {
     }
     for word in compactBackup?.alternatives[part.id] ?? [] { add(word.text, word.spelling) }
     for text in lexicon.direct(key, limit: 2) { add(text, key) }
+    for word in conversation.extended.matches(key, limit: 4) { add(word.text, word.spelling) }
     for text in conversation.related(part.text) {
       if let spelling = conversation.primaryReading[text] { add(text, spelling) }
     }
@@ -416,8 +424,22 @@ final class InputSession {
   }
 
   func confirmSentence(_ parts: [SentencePart], at version: Int) {
-    guard validatedEdits(parts, at: version) != nil else { return }
+    guard let edits = validatedEdits(parts, at: version) else { return }
     let value = parts.map(\.text).joined()
+    // Only a confirmed, same-code correction can teach the original code.
+    // Changing an appointment to a new time must not bind unrelated keys.
+    if !edits.isEmpty && acceptsHabits && canLearn(Candidate(text: value, consumed: pinyin.count)) {
+      if let backup = compactBackup {
+        if backup.input.utf8.allSatisfy({ (50...57).contains($0) }),
+          backup.candidates.contains(value)
+        {
+          habits.record(
+            backup.input, compact: true, choice: value, filteredPath: nil, defaults: defaults)
+        }
+      } else if choices.contains(Candidate(text: value, consumed: pinyin.count)) {
+        habits.record(pinyin, compact: false, choice: value, filteredPath: nil, defaults: defaults)
+      }
+    }
     compose("")
     commit(value, separating: true)
   }
@@ -459,6 +481,71 @@ final class InputSession {
     }
     caret = input.count
     return true
+  }
+
+  private var habits: TypingHabits
+  private(set) var preferredNineKey: Candidate?
+  var habitCount: Int { habits.count }
+  var learnNineKeys: Bool {
+    didSet {
+      defaults.set(learnNineKeys, forKey: "learnNineKeys")
+      if !learnNineKeys { habits.clear(defaults) }
+      refreshChoices()
+      revision += 1
+    }
+  }
+
+  func clearHabits() {
+    habits.clear(defaults)
+    refreshChoices()
+    revision += 1
+  }
+
+  func forgetCurrentCode(at version: Int) {
+    guard revision == version, preferredNineKey != nil else { return }
+    habits.forget(pinyin, compact: compactMode, path: compactPaths.first, defaults: defaults)
+    refreshChoices()
+    revision += 1
+  }
+
+  private var acceptsHabits: Bool {
+    learnNineKeys && !disabled && !englishOnly && undoSpelling == nil && pinyin.count >= 2
+      && pinyin.utf8.allSatisfy { (50...57).contains($0) }
+  }
+
+  private func canLearn(_ choice: Candidate) -> Bool {
+    choice.consumed == pinyin.count && choice.text.allSatisfy(MixedInput.isHan)
+      && hints[choice] != .personal && hints[choice]?.needsConfirmation != true
+      && !personalizedTexts.contains(where: choice.text.contains)
+  }
+
+  private func applyHabits(paths: [SentencePath]) {
+    guard acceptsHabits, chosenReading == nil, fixedReading == nil, compactLead == nil,
+      lockedWords.isEmpty, choices.first.flatMap({ hints[$0] }) != .personal,
+      let match = habits.preferred(pinyin, compact: compactMode, among: choices, paths: paths),
+      canLearn(match)
+    else { return }
+    if let reading = spellings[match], let position = readings.firstIndex(of: reading) {
+      readings.remove(at: position)
+      readings.insert(reading, at: 0)
+    }
+    suggestions.choices.removeAll { $0 == match }
+    suggestions.choices.insert(match, at: 0)
+    preferredNineKey = match
+    if compactMode {
+      if let index = compactPaths.firstIndex(where: { $0.text == match.text }) {
+        let path = compactPaths.remove(at: index)
+        compactPaths.insert(path, at: 0)
+        bestReading = path.parts.map(\.spelling).joined(separator: " ")
+      }
+    } else {
+      sentence = paths.first(where: {
+        $0.text == match.text && $0.consumed == pinyin.count && $0.parts.count > 1
+      })
+      wordSwitches = sentence.map { conversation.switches(for: $0, mask: pinyin) } ?? []
+      bestReading =
+        sentence?.parts.map(\.spelling).joined(separator: " ") ?? spellings[match] ?? match.text
+    }
   }
 
   private var memory: CandidateMemory
@@ -594,6 +681,8 @@ final class InputSession {
     mixedInput = defaults.object(forKey: "mixedInput") as? Bool ?? true
     mixedSpacing = defaults.object(forKey: "mixedSpacing") as? Bool ?? true
     self.shortcutsDictionary = shortcutsDictionary
+    habits = TypingHabits(defaults: defaults)
+    learnNineKeys = defaults.bool(forKey: "learnNineKeys")
     memory = CandidateMemory(defaults: defaults)
     abbreviations = defaults.object(forKey: "abbreviations") as? Bool ?? true
     fuzzy = defaults.bool(forKey: "fuzzy")
@@ -648,6 +737,12 @@ final class InputSession {
 
   func select(_ choice: Candidate, explicit: Bool = true) {
     guard choices.contains(choice) else { return }
+    if explicit, compactBackup == nil, acceptsHabits, canLearn(choice) {
+      let filteredPath = compactLead == nil ? nil : compactPaths.first { $0.text == choice.text }
+      habits.record(
+        pinyin, compact: compactMode, choice: choice.text, filteredPath: filteredPath,
+        defaults: defaults)
+    }
     if explicit, !compactMode, rememberChoices, !disabled, hints[choice] != .personal,
       hints[choice]?.needsConfirmation != true,
       choice.text.first.map(MixedInput.isHan) == true
@@ -761,7 +856,49 @@ final class InputSession {
     revision += 1
   }
 
+  private func offerExtendedTerms(_ mask: String, lexicon: Pinyin) {
+    guard !englishOnly, lockedWords.isEmpty, mask.count <= 24,
+      !pinyin.contains(where: \.isUppercase)
+    else { return }
+    let entries = conversation.extended.matches(mask, limit: 48)
+    guard !entries.isEmpty else { return }
+    if let chosenReading, !readings.contains(chosenReading) {
+      suggestions = PinyinSuggestions()
+      bestReading = chosenReading
+    }
+    var known = Set(choices.map(\.text))
+    let exact =
+      containsDigits
+      ? !readings.isEmpty && readings.contains(where: { $0.count == mask.count })
+      : lexicon.rowID(mask) != nil
+    let first = choices.first
+    let protect = exact || first.flatMap { hints[$0] } != nil || sentence != nil
+    var slot = protect ? min(choices.count, 3) : min(1, choices.count)
+    var inserted = false
+    for word in entries {
+      if containsDigits && !readings.contains(word.spelling) { readings.append(word.spelling) }
+      guard chosenReading == nil || chosenReading == word.spelling, known.insert(word.text).inserted
+      else { continue }
+      let choice = Candidate(text: word.text, consumed: mask.count)
+      if !inserted && !protect
+        && (word.text.count >= 3 || first?.consumed != mask.count || chosenReading != nil)
+      {
+        slot = 0
+      }
+      inserted = true
+      suggestions.choices.insert(choice, at: slot)
+      spellings[choice] = word.spelling
+      if slot == 0 && containsDigits {
+        bestReading = word.spelling
+        readings.removeAll { $0 == word.spelling }
+        readings.insert(word.spelling, at: 0)
+      }
+      slot += 1
+    }
+  }
+
   private func refreshChoices() {
+    preferredNineKey = nil
     sentence = nil
     wordSwitches = []
     readings = []
@@ -778,6 +915,7 @@ final class InputSession {
       if pinyin.isEmpty { compactDecoder = SentenceDecoder(compact: true) }
     } else {
       refreshCompact(context: predictionsEnabled ? recent : "")
+      applyHabits(paths: compactPaths)
       return
     }
     guard !pinyin.isEmpty else {
@@ -792,10 +930,14 @@ final class InputSession {
     }
     let lower = lookupMask
     let context = !disabled && predictionsEnabled ? recent : ""
-    defer { offerPersonalTerms(lower) }
     let paths = decoder.paths(
       input: lower, context: context, model: activeModel, dictionary: lexicon,
       index: keypadIndex ?? .shared, pinned: lockedWords)
+    defer {
+      offerExtendedTerms(lower, lexicon: lexicon)
+      offerPersonalTerms(lower)
+      applyHabits(paths: paths)
+    }
     let long = pinyin.count > 48
     let lookup = long ? String(lower.prefix(24)) : lower
     let decoded = paths.first.flatMap { path -> String? in

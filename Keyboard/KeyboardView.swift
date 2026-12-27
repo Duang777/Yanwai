@@ -790,7 +790,9 @@ struct KeyboardView: View {
                       size: candidate.text.count > 12 ? 16 : 18,
                       weight: candidate == typing.choices.first ? .semibold : .regular))
                 }
-                if let hint = typing.hints[candidate], hint != .sentence,
+                if candidate == typing.preferredNineKey {
+                  Text("常选").font(.caption2.bold()).foregroundStyle(colors.accent)
+                } else if let hint = typing.hints[candidate], hint != .sentence,
                   candidate == typing.choices.first || hint.needsConfirmation
                 {
                   Text(hint.title).font(.system(size: 12, weight: .medium)).opacity(0.78).lineLimit(
@@ -857,6 +859,11 @@ struct KeyboardView: View {
           Button(typing.englishOnly ? "全部" : "只看英文") { typing.filterEnglish() }.frame(minHeight: 42)
         }
         Spacer()
+        if typing.preferredNineKey != nil {
+          Button("忘记这组偏好") { typing.forgetCurrentCode(at: version) }.font(.subheadline).frame(
+            height: 42
+          ).fixedSize()
+        }
         Button("收起") { panel = .keys }.frame(minWidth: 50, minHeight: 42)
       }
       ScrollView {

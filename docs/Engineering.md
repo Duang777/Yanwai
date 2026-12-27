@@ -27,12 +27,28 @@ python3 Tools/BuildKeypad.py /tmp/yanwai-dict/lib/python*/site-packages/jieba/di
 cp /tmp/Keypad.tsv Keyboard/Keypad.tsv
 swift Tools/BuildContext.swift /tmp/yanwai-dict/lib/python*/site-packages/jieba/dict.txt > /tmp/Context.tsv
 cp /tmp/Context.tsv Keyboard/Context.tsv
+swift Tools/BuildExtended.swift /tmp/yanwai-dict/lib/python*/site-packages/jieba/dict.txt > /tmp/Extended.tsv
+cp /tmp/Extended.tsv Keyboard/Extended.tsv
 swift test
 ```
 
 0.14 的 [词语读音](../Resources/Readings.tsv) 供全拼、简拼、长句及手动新增词条共用。九宫格和滑行使用更新后的全拼。生成升级映射需本地含有 a99fcd5。改动词典后请检查映射与新版本兼容性。
 
-当前约 4.4 万条拼音与字词的对应关系。精确拼音索引和动态规划结合，优先分词数更少的组合，再列出可部分上屏的前缀。每次最多处理 160 个拼音按键。整句按离线词类和搭配重排，自动转写有多音字误差。请用实际输入任务衡量候选质量，不能用词条数推算首选命中率。
+主词库有约 4.4 万条拼音与字词的对应关系，另有 200,376 个去重后的扩展词。精确拼音索引和动态规划结合，优先分词数更少的组合，再列出可部分上屏的前缀。每次最多处理 160 个拼音按键。整句按离线词类和搭配重排，自动转写有多音字误差。请用实际输入任务衡量候选质量，不能用词条数推算首选命中率。
+
+## 0.17.0 词库和九宫格偏好验收
+
+iPhone 17 Pro 模拟器，iOS 26.5。主 App 和「信息」搜索框使用虚构词条、合成句。未开启完全访问或发送消息。对照组为 0.16 构建 16，其余为 0.17 构建 17。
+
+| 操作 | 之前 | 之后 |
+| --- | --- | --- |
+| 输入同一串 woxiangquzixishi 对应的数字 | [旧版](screens/v17/before.png) | [新版首选](screens/v17/finalAfter.png) |
+| 主动开启学习，按 64 两次点选「米」 | [默认选你](screens/v17/miBefore.png) | [重开后仍优先显示米](screens/v17/persist.png) |
+| 清除一组偏好 | [展开候选](screens/v17/forgetNow.png) | [恢复原排序](screens/v17/forgot.png) |
+| 手选「我明天在公司开会」两次，改用见面结尾 | [选我们](screens/v17/leadBefore.png) | [选我](screens/v17/leadAfter.png) |
+| 手动添加星河书屋 | [主 App 数字搜索](screens/v17/search.png) | [简拼整句](screens/v17/personal.png) |
+
+关闭学习后重新打开，[两条偏好](screens/v17/count.png)清至[零条](screens/v17/off.png)。最后再次[关闭开关](screens/v17/empty.png)，清除模拟器测试词。复用 WordBook、TypingOptions 与候选展开区。短码冲突、个人词撤销、容量限制和同码修改提交由核心测试覆盖。6 项 XCTest、136 项 Swift Testing、严格格式检查、未签名 iOS Release 及资源核对通过。未验证真机、满容量钥匙串读写或云端模型。
 
 ## 0.16.0 少按键和改词验收
 

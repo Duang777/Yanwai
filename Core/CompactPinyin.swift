@@ -108,9 +108,20 @@ extension Conversation {
     return cost
   }
 
-  func compactBonus(from prior: Word, to word: Word) -> Int {
+  func compactBonus(from prior: Word, to word: Word, before: Word?) -> Int {
     guard !prior.text.isEmpty else { return 0 }
     if prior.text == word.text { return -10 }
+    if ["今天", "明天", "后天", "昨天"].contains(prior.text) && word.tag == "period" && word.text.count > 1
+    {
+      return 7
+    }
+    if before?.tag == "who" && prior.tag == "day" && word.tag == "who" { return -8 }
+    // Prefer the longer known continuation over an unrelated same-code word.
+    if let before, before.tag == "who",
+      continuations[before.text + prior.text]?.contains(word.text) == true
+    {
+      return 9
+    }
     if prior.tag == "place" && ["看展", "散步", "旅游"].contains(word.text) { return 9 }
     if prior.tag == "city" && ["出差", "旅行", "旅游"].contains(word.text) { return 9 }
     if prior.tag == "soon" && word.tag == "send" { return 6 }
@@ -157,6 +168,7 @@ struct CompactExpansion {
   let lead: SentencePart?
   let leads: [SentencePart]
   let alternatives: [Int: [Conversation.Word]]
+  let candidates: Set<String>
 }
 
 extension Conversation {

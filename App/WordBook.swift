@@ -8,15 +8,9 @@ struct WordBook: View {
   @State private var removal: PersonalTerm?
   @State private var message: String?
   @State private var search = ""
-  private var visible: [PersonalTerm] {
-    words.entries.filter {
-      search.isEmpty || $0.text.localizedCaseInsensitiveContains(search)
-        || $0.spelling.contains(search.lowercased()) || $0.shortcut.contains(search.lowercased())
-    }
-  }
-
   var body: some View {
-    ScrollView {
+    let visible = words.search(search)
+    return ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         Text("把常用的人名和地点加进来，下次打全拼或短码就能选。")
           .font(.subheadline).foregroundStyle(Color.muted)
@@ -28,7 +22,7 @@ struct WordBook: View {
         if !words.entries.isEmpty {
           HStack {
             Image(systemName: "magnifyingglass")
-            TextField("搜索词条、拼音或短码", text: $search).autocorrectionDisabled()
+            TextField("词条、拼音、短码或九宫格数字", text: $search).autocorrectionDisabled()
           }.padding(.horizontal, 16).frame(height: 46).background(Color.sheet, in: Capsule())
         }
         if let message { Text(message).foregroundStyle(.red) }
@@ -41,28 +35,30 @@ struct WordBook: View {
         } else if visible.isEmpty {
           Text("没有找到匹配的词条。")
         }
-        ForEach(visible) { item in
-          HStack(spacing: 10) {
-            Button {
-              edit = item
-            } label: {
-              VStack(alignment: .leading, spacing: 6) {
-                Text(item.kind.rawValue).font(.caption.bold()).foregroundStyle(look.tint)
-                Text(item.text).font(.title3.bold())
-                Text(item.spelling).font(.subheadline.monospaced()).foregroundStyle(Color.muted)
-                if !item.shortcut.isEmpty {
-                  Text(item.shortcut + "  ·  " + KeypadIndex.code(item.shortcut))
-                    .font(.subheadline.bold().monospaced())
-                }
-              }.frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
-                .contentShape(Rectangle())
-            }.buttonStyle(.plain)
-            Button {
-              removal = item
-            } label: {
-              Image(systemName: "trash").frame(width: 40, height: 44)
-            }.accessibilityLabel("删除" + item.text)
-          }.paperCard()
+        LazyVStack(spacing: 12) {
+          ForEach(visible) { item in
+            HStack(spacing: 10) {
+              Button {
+                edit = item
+              } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                  Text(item.kind.rawValue).font(.caption.bold()).foregroundStyle(look.tint)
+                  Text(item.text).font(.title3.bold())
+                  Text(item.spelling).font(.subheadline.monospaced()).foregroundStyle(Color.muted)
+                  if !item.shortcut.isEmpty {
+                    Text(item.shortcut + "  ·  " + KeypadIndex.code(item.shortcut))
+                      .font(.subheadline.bold().monospaced())
+                  }
+                }.frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
+                  .contentShape(Rectangle())
+              }.buttonStyle(.plain)
+              Button {
+                removal = item
+              } label: {
+                Image(systemName: "trash").frame(width: 40, height: 44)
+              }.accessibilityLabel("删除" + item.text)
+            }.paperCard()
+          }
         }
         Text(
           "已保存 \(words.entries.count) / \(PersonalDictionary.limit) 条。词库只保存在本机，主 App 和言外键盘共用。重新调出键盘即可载入。请勿添加密码等敏感内容。"
@@ -72,7 +68,7 @@ struct WordBook: View {
     }.clipped().background(Mist()).navigationTitle("个人词库").navigationBarTitleDisplayMode(.inline)
       .onAppear { reload() }
       .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
-      .sheet(item: $edit, onDismiss: reload) { entry in WordEditor(initial: entry) }
+      .sheet(item: $edit, onDismiss: reload) { entry in WordEditor(initial: entry, words: words) }
       .confirmationDialog(
         "删除这个词条？", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
         presenting: removal
@@ -95,6 +91,7 @@ struct WordBook: View {
 
 private struct WordEditor: View {
   let initial: PersonalTerm
+  let words: PersonalDictionary
   @State private var text: String
   @State private var reading: String
   @State private var shortcut: String
@@ -102,7 +99,8 @@ private struct WordEditor: View {
   @State private var errorText: String?
   @Environment(\.dismiss) private var dismiss
 
-  init(initial: PersonalTerm) {
+  init(initial: PersonalTerm, words: PersonalDictionary) {
+    self.words = words
     self.initial = initial
     _text = State(initialValue: initial.text)
     _reading = State(initialValue: initial.spelling)
@@ -139,6 +137,12 @@ private struct WordEditor: View {
             LabeledContent("九宫格全拼", value: KeypadIndex.code(entry.spelling))
             if !entry.shortcut.isEmpty {
               LabeledContent("九宫格短码", value: KeypadIndex.code(entry.shortcut))
+              let conflicts = words.conflicts(with: entry)
+              if !conflicts.isEmpty {
+                Text("与「" + conflicts.prefix(3).joined(separator: "」「") + "」同码。可以保留，或换一个短码。").font(
+                  .footnote
+                ).foregroundStyle(.secondary)
+              }
             }
           }
         } footer: {

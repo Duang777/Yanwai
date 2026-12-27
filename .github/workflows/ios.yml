@@ -28,6 +28,7 @@ jobs:
           test -s "$extension/PinyinShortcuts.tsv"
           test -s "$extension/Keypad.tsv"
           test -s "$extension/Context.tsv"
+          test -s "$extension/Extended.tsv"
           for bundle in "$app" "$extension"; do
             test -s "$bundle/Readings.tsv"
             test -s "$bundle/PreferenceMap.tsv"

@@ -28,7 +28,7 @@ import Foundation
 
   @MainActor static func main() throws {
     func read(_ path: String) throws -> String { try String(contentsOfFile: path, encoding: .utf8) }
-    let model = Conversation(tsv: try read("Keyboard/Context.tsv"))
+    let model = try loadConversation(read("Keyboard/Context.tsv"))
     let words = Pinyin(tsv: try read("Resources/Pinyin.tsv"))
     let short = Pinyin(tsv: try read("Keyboard/PinyinShortcuts.tsv"))
     let index = KeypadIndex(data: try Data(contentsOf: URL(fileURLWithPath: "Keyboard/Keypad.tsv")))

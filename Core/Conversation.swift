@@ -12,10 +12,10 @@ struct Conversation {
   struct Word: Hashable {
     let text, spelling, tag: String
   }
-  private(set) var initials = [String: String]()
+  var initials = [String: String]()
   var readings = [String: [Word]]()
   var digits = [String: [Word]]()
-  private(set) var primaryReading = [String: String]()
+  var primaryReading = [String: String]()
   var classes = [String: String]()
   var links = [String: Set<String>]()
   var continuations = [String: [String]]()
@@ -42,7 +42,9 @@ struct Conversation {
 
   private var rowIDs = [String: Int]()
 
-  init(tsv: String) {
+  let extended: ExtendedLexicon
+  init(tsv: String, extended: ExtendedLexicon = .bundled) {
+    self.extended = extended
     for line in tsv.split(separator: "\n") {
       let fields = line.split(separator: "\t").map(String.init)
       guard fields.count >= 3 else { continue }
@@ -365,8 +367,11 @@ struct SentenceDecoder {
           let reading =
             numberMode
             ? index.words("p" + key).first(where: { NineKey.matches($0, mask: mask) }) : key
-          guard let reading, let text = dictionary.direct(reading, limit: 1).first else { continue }
-          words = [.init(text: text, spelling: reading, tag: "")]
+          if let reading, let text = dictionary.direct(reading, limit: 1).first {
+            words = [.init(text: text, spelling: reading, tag: "")]
+          } else if end - start >= 7 {
+            words = model.extended.matches(mask, limit: 3).filter { $0.text.count >= 3 }
+          }
         }
         for (rank, word) in words.prefix(compact ? 28 : 16).enumerated() {
           let cost =
@@ -383,7 +388,9 @@ struct SentenceDecoder {
             let score =
               item.score - cost + (cues.map { cueScore($0, endingAt: start, state: item) } ?? 0)
               + model.transition(from: item.word.text, tag: item.word.tag, to: word, before: before)
-            let adjusted = compact ? score + model.compactBonus(from: item.word, to: word) : score
+            let adjusted =
+              compact
+              ? score + model.compactBonus(from: item.word, to: word, before: before) : score
             let option = State(score: adjusted, previous: slot, word: word)
             if adjusted > (first?.score ?? Int.min) {
               second = first

@@ -66,7 +66,7 @@ struct PersonalTerm: Codable, Equatable, Identifiable, Sendable {
 }
 
 struct PersonalDictionary: Equatable, Sendable {
-  static let limit = 100
+  static let limit = 500
   private(set) var entries = [PersonalTerm]()
   private var codes = [String: [String]]()
   enum Failure: LocalizedError {
@@ -125,6 +125,50 @@ struct PersonalDictionary: Equatable, Sendable {
   }
 
   func matches(_ code: String) -> [String] { codes[code] ?? [] }
+
+  func search(_ value: String) -> [PersonalTerm] {
+    let key = PersonalTerm.clean(value)
+    guard !key.isEmpty else { return entries }
+    let digits = key.utf8.allSatisfy { (50...57).contains($0) }
+    return entries.filter { entry in
+      if digits {
+        return KeypadIndex.code(entry.spelling).contains(key)
+          || KeypadIndex.code(entry.shortcut).contains(key)
+      }
+      return entry.text.localizedCaseInsensitiveContains(
+        value.trimmingCharacters(in: .whitespacesAndNewlines)) || entry.spelling.contains(key)
+        || entry.shortcut.contains(key)
+    }
+  }
+
+  func conflicts(with entry: PersonalTerm) -> [String] {
+    guard !entry.shortcut.isEmpty else { return [] }
+    let digits = KeypadIndex.code(entry.shortcut)
+    return entries.filter {
+      $0.id != entry.id
+        && (KeypadIndex.code($0.shortcut) == digits || KeypadIndex.code($0.spelling) == digits)
+    }.map(\.text)
+  }
+
+  func augmentCompact(_ base: Conversation) -> Conversation {
+    var model = base
+    for term in entries.reversed()
+    where term.spelling.count <= 20 && term.text.allSatisfy(MixedInput.isHan) {
+      // A user can give an existing term a new short code without changing
+      // how an existing dictionary reading expands in the sentence editor.
+      if let canonical = model.primaryReading[term.text], canonical != term.spelling { continue }
+      model.primaryReading[term.text] = term.spelling
+      let tag = model.classes[term.text] ?? term.kind.tag
+      model.classes[term.text] = tag
+      for form in [term.spelling, term.shortcut] where !form.isEmpty {
+        let token = Conversation.Word(text: term.text, spelling: form, tag: tag)
+        guard model.readings[form]?.contains(token) != true else { continue }
+        model.readings[form, default: []].insert(token, at: 0)
+        model.digits[KeypadIndex.code(form), default: []].insert(token, at: 0)
+      }
+    }
+    return model
+  }
 
   func augment(_ base: Conversation) -> Conversation {
     var model = base

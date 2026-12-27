@@ -13,6 +13,7 @@ struct NineKeyTests {
     tsv: String(decoding: resource("Resources/Pinyin.tsv"), as: UTF8.self))
   private static let initials = Pinyin(
     tsv: String(decoding: resource("Keyboard/PinyinShortcuts.tsv"), as: UTF8.self))
+  private static let extended = ExtendedLexicon(data: resource("Keyboard/Extended.tsv"))
   private static let table = KeypadIndex(data: resource("Keyboard/Keypad.tsv"))
 
   @MainActor private func withSession(_ body: (InputSession, UserDefaults) throws -> Void) throws {
@@ -23,7 +24,8 @@ struct NineKeyTests {
       InputSession(
         defaults: defaults,
         conversation: Conversation(
-          tsv: String(decoding: Self.resource("Keyboard/Context.tsv"), as: UTF8.self)),
+          tsv: String(decoding: Self.resource("Keyboard/Context.tsv"), as: UTF8.self),
+          extended: Self.extended),
         keypadIndex: Self.table, shortcutsDictionary: Self.initials,
         dictionary: { Self.lexicon }), defaults)
   }
@@ -373,6 +375,208 @@ struct NineKeyTests {
       #expect(typing.compactMode && typing.pinyin == raw)
       typing.clear()
       #expect(typing.compactLead == nil && !typing.canRestoreCompact)
+    }
+  }
+
+  @Test func extendedIndexHonorsLiteralKeysAndFileBoundaries() {
+    let lexicon = ExtendedLexicon(data: Data("23\tad/甲乙\n234\tadi/甲乙丙 bei/贝伊\n99\txx/学习".utf8))
+    #expect(lexicon.matches("23").map(\.text) == ["甲乙"])
+    #expect(lexicon.matches("b34").map(\.text) == ["贝伊"])
+    #expect(lexicon.matches("99").first?.text == "学习")
+    #expect(lexicon.matches("24").isEmpty)
+    #expect(lexicon.matches("2").isEmpty)
+    #expect(ExtendedLexicon(data: Data()).matches("23").isEmpty)
+    for (key, word) in [
+      ("beihaigongyuan", "北海公园"), ("diqiuyi", "地球仪"), ("gaodengshuxue", "高等数学"), ("zixishi", "自习室"),
+    ] {
+      #expect(Self.extended.matches(key).contains { $0.text == word })
+      #expect(Self.extended.matches(KeypadIndex.code(key)).contains { $0.text == word })
+    }
+  }
+
+  @MainActor @Test func newTermsComposeOnBothKeyboards() throws {
+    try withSession { typing, _ in
+      for (roman, expected) in [
+        ("woxiangquzixishi", "我想去自习室"), ("wozaikuaidiguidengni", "我在快递柜等你"),
+        ("qingbashouhuodizhifageiwo", "请把收货地址发给我"), ("dengwokaiwanhuizaigennilianxi", "等我开完会再跟你联系"),
+      ] {
+        for key in [roman, KeypadIndex.code(roman)] {
+          typing.clear()
+          typing.type(key, composing: true)
+          #expect(
+            typing.choices.first == Candidate(text: expected, consumed: key.count),
+            "\(key) \(typing.choices.prefix(3))")
+        }
+      }
+      typing.clear()
+      typing.type("9494744", composing: true)
+      #expect(typing.choices.first?.text == "自习室" && typing.readings.first == "zixishi")
+      typing.chooseReading("xiyishi")
+      #expect(typing.choices.first?.text == "洗衣室")
+      #expect(!typing.choices.contains { $0.text == "自习室" })
+    }
+  }
+
+  @MainActor @Test func learnAcrossReadingsAndForgetOneCode() throws {
+    try withSession { typing, defaults in
+      #expect(!typing.learnNineKeys)
+      let rice = Candidate(text: "米", consumed: 2)
+      typing.type("64", composing: true)
+      typing.select(rice)
+      #expect(typing.habitCount == 0)
+      typing.learnNineKeys = true
+      for _ in 0..<2 {
+        typing.clear()
+        typing.type("64", composing: true)
+        #expect(typing.choices.first?.text == "你")
+        typing.select(rice)
+      }
+      let restored = InputSession(
+        defaults: defaults, keypadIndex: Self.table, shortcutsDictionary: Self.initials,
+        dictionary: { Self.lexicon })
+      restored.type("64", composing: true)
+      #expect(restored.choices.first == rice && restored.bestReading == "mi")
+      restored.chooseReading("ni")
+      #expect(restored.choices.first?.text == "你" && restored.preferredNineKey == nil)
+      restored.chooseReading("ni")
+      restored.forgetCurrentCode(at: restored.revision - 1)
+      #expect(restored.preferredNineKey == rice)
+      restored.forgetCurrentCode(at: restored.revision)
+      #expect(restored.choices.first?.text == "你" && restored.habitCount == 0)
+      #expect(defaults.data(forKey: TypingHabits.key) == nil)
+    }
+  }
+
+  @MainActor @Test func habitsDoNotLearnAutomaticOrPrivateInput() throws {
+    try withSession { typing, defaults in
+      typing.learnNineKeys = true
+      for _ in 0..<2 {
+        typing.type("64", composing: true)
+        typing.space()
+      }
+      var personal = PersonalDictionary()
+      try personal.save(
+        .init(text: "星河书屋", spelling: "xingheshuwu", shortcut: "xhsw", kind: .place))
+      typing.reloadTerms(personal)
+      typing.type("9479", composing: true)
+      let entry = try #require(typing.choices.first)
+      #expect(entry.text == "星河书屋")
+      typing.select(entry)
+      typing.paused = true
+      typing.type("64", composing: true)
+      typing.select(Candidate(text: "米", consumed: 2))
+      typing.paused = false
+      typing.clear(restricted: true)
+      typing.type("64", composing: true)
+      typing.select(Candidate(text: "米", consumed: 2))
+      #expect(typing.habitCount == 0 && defaults.data(forKey: TypingHabits.key) == nil)
+    }
+  }
+
+  @MainActor @Test func personalShortcodesCanParticipateInCompactSentences() throws {
+    try withSession { typing, _ in
+      var book = PersonalDictionary()
+      let entry = PersonalTerm(
+        text: "星河书屋", spelling: "xingheshuwu", shortcut: "xhsw", kind: .place)
+      try book.save(entry)
+      typing.reloadTerms(book)
+      for key in ["wmtqxhsw", KeypadIndex.code("wmtqxhsw")] {
+        typing.clear()
+        typing.type(key, composing: true)
+        typing.toggleCompact()
+        let path = try #require(typing.choices.first { $0.text == "我明天去星河书屋" }, "\(typing.choices)")
+        typing.expandCompact(path, at: typing.revision)
+        #expect(typing.sentence?.text == path.text)
+        typing.restoreCompact()
+      }
+      book.remove(entry.id)
+      typing.reloadTerms(book)
+      #expect(!typing.choices.contains { $0.text.contains("星河书屋") })
+    }
+  }
+
+  @MainActor @Test func compactLearningTracksTheRightSentenceAndItsOpening() throws {
+    try withSession { typing, defaults in
+      typing.learnNineKeys = true
+      for _ in 0..<2 {
+        typing.clear()
+        typing.type("966894754", composing: true)
+        typing.toggleCompact()
+        let lead = try #require(typing.compactLeads.first { $0.text == "我" })
+        typing.chooseCompactLead(lead, at: typing.revision)
+        typing.select(try #require(typing.choices.first))
+      }
+      let stored = String(
+        decoding: try #require(defaults.data(forKey: TypingHabits.key)), as: UTF8.self)
+      #expect(!stored.contains("我明天") && !stored.contains("966894754"))
+      typing.clear()
+      typing.type("966894754", composing: true)
+      #expect(typing.preferredNineKey == nil)
+      typing.toggleCompact()
+      #expect(typing.choices.first?.text == "我明天在公司开会")
+      #expect(typing.compactPaths.first?.text == typing.preferredNineKey?.text)
+      typing.clear()
+      typing.type(KeypadIndex.code("wmmtzgsjm"), composing: true)
+      typing.toggleCompact()
+      #expect(typing.preferredNineKey?.text.hasPrefix("我明天") == true, "\(typing.choices)")
+      typing.learnNineKeys = false
+      #expect(typing.habitCount == 0 && defaults.data(forKey: TypingHabits.key) == nil)
+    }
+  }
+
+  @Test func personalSearchAndCollisionWarnings() throws {
+    var book = PersonalDictionary()
+    let shop = PersonalTerm(text: "星河书屋", spelling: "xingheshuwu", shortcut: "xhsw", kind: .place)
+    let park = PersonalTerm(
+      text: "云海公园", spelling: "yunhaigongyuan", shortcut: "yiqw", kind: .place)
+    try book.save(shop)
+    try book.save(park)
+    #expect(book.search("9479").count == 2)
+    #expect(book.search("xing he") == [shop])
+    #expect(book.search("946443") == [shop])
+    #expect(book.conflicts(with: shop) == ["云海公园"])
+    #expect(book.search("云海") == [park])
+  }
+
+  @Test func habitStorageIsBoundedAndLimitedToCurrentCandidates() throws {
+    let name = UUID().uuidString
+    let defaults = try #require(UserDefaults(suiteName: name))
+    defer { defaults.removePersistentDomain(forName: name) }
+    var memory = TypingHabits(defaults: defaults)
+    for n in 0..<300 {
+      memory.record(String(n), compact: false, choice: "测试", filteredPath: nil, defaults: defaults)
+    }
+    memory.record("299", compact: false, choice: "测试", filteredPath: nil, defaults: defaults)
+    let restored = TypingHabits(defaults: defaults)
+    #expect(restored.count == 256)
+    let item = Candidate(text: "测试", consumed: 3)
+    #expect(restored.preferred("299", compact: false, among: [item], paths: []) == item)
+    #expect(restored.preferred("299", compact: false, among: [], paths: []) == nil)
+    #expect(restored.preferred("299", compact: true, among: [item], paths: []) == nil)
+  }
+
+  @MainActor @Test func confirmedCompactCorrectionTeachesOnlyTheOriginalCode() throws {
+    try withSession { typing, _ in
+      typing.learnNineKeys = true
+      let raw = "966894754"
+      for _ in 0..<2 {
+        typing.clear()
+        typing.type(raw, composing: true)
+        typing.toggleCompact()
+        let top = try #require(typing.choices.first)
+        #expect(top.text == "我们明天在公司开会")
+        typing.expandCompact(top, at: typing.revision)
+        var parts = try #require(typing.sentence?.parts)
+        let end = try #require(parts.firstIndex { $0.text == "开会" })
+        parts[end].text = "集合"
+        typing.confirmSentence(parts, at: typing.revision)
+        #expect(typing.recent == "我们明天在公司集合")
+      }
+      typing.clear()
+      typing.type(raw, composing: true)
+      #expect(typing.preferredNineKey == nil)
+      typing.toggleCompact()
+      #expect(typing.preferredNineKey?.text == "我们明天在公司集合")
     }
   }
 }
