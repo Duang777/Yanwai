@@ -39,7 +39,10 @@ struct SentenceEditor: View {
           tooLong = false
         }.disabled(parts == original).opacity(
           parts == original ? 0.5 : 1)
-        Button("返回", action: close).frame(width: 60, height: 38)
+        Button("返回") {
+          if typing.canRestoreCompact { typing.restoreCompact() }
+          close()
+        }.frame(width: 60, height: 38)
       }
       ScrollView {
         WordFlow(gap: 4) {

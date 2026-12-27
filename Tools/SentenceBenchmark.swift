@@ -34,7 +34,14 @@ import Foundation
         let code = keypad ? KeypadIndex.code(roman) : roman
         session.clear()
         for letter in code {
-          let delta = ContinuousClock().measure { session.type(String(letter), composing: true) }
+          let delta = ContinuousClock().measure {
+            session.type(String(letter), composing: true)
+            #if !BASELINE
+              if file.contains("Compact") && session.pinyin.count == 4 && !session.compactMode {
+                session.toggleCompact()
+              }
+            #endif
+          }
           times.append(
             Double(delta.components.seconds) * 1e6 + Double(delta.components.attoseconds) / 1e12)
         }

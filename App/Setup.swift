@@ -32,7 +32,7 @@ struct Setup: View {
     }
     var tip: String {
       switch self {
-      case .keypad: "输入 64，点左侧 ni 或 mi 切换同音键。"
+      case .keypad: "想少按几次？输入 966894754，再点「1 简拼」，试试「我们明天在公司开会」。"
       case .glide: "英文模式试试 hello。松手后按空格确认，按删除取消。"
       case .mixed: "九宫格点「字母」可临时输入英文，点「中」返回。"
       case .next: "点「接龙」能预览和撤回联想词，确认后再追加到原文。"

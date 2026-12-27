@@ -328,7 +328,13 @@ struct KeyboardView: View {
       unavailable = false
       repairs = []
       completions = []
-      if panel != .tools && panel != .typingOptions { panel = .keys }
+      if typing.canRestoreCompact && typing.sentence != nil
+        && (panel == .keys || panel == .expanded)
+      {
+        panel = .sentence
+      } else if panel != .tools && panel != .typingOptions {
+        panel = .keys
+      }
       revealed = false
       let known = typing.suggestions(from: source)
       let items = typing.pinyin.isEmpty ? store.includingSavedFocuses(known) : known
@@ -407,6 +413,13 @@ struct KeyboardView: View {
               }
             } else if panel == .keys && typing.pinyin.count == Pinyin.maxInput {
               Text("已到 160 键，先选词再继续").font(.subheadline.bold())
+            } else if panel == .keys && typing.compactMode {
+              VStack(alignment: .leading, spacing: 1) {
+                Text(typing.bestReading.isEmpty ? "简拼 · 继续输入" : typing.bestReading)
+                  .font(.subheadline.bold()).lineLimit(1).truncationMode(.head)
+                Text(typing.compositionLabel).font(.caption.monospacedDigit()).lineLimit(1)
+                  .truncationMode(.middle).opacity(0.76)
+              }
             } else if panel == .keys, let sentence = typing.sentence,
               typing.caret == typing.pinyin.count
             {
@@ -470,7 +483,18 @@ struct KeyboardView: View {
           Image(systemName: "highlighter").frame(width: 40, height: 44)
         }.accessibilityLabel("选重点")
       }
-      if typing.sentence != nil && panel == .keys {
+      if typing.compactMode, let choice = typing.choices.first, typing.canExpandCompact(choice),
+        panel == .keys
+      {
+        let revision = typing.revision
+        Button {
+          typing.expandCompact(choice, at: revision)
+        } label: {
+          Text("改词").font(.subheadline.bold()).frame(width: 52, height: 31)
+            .background(colors.accent, in: Capsule()).foregroundStyle(colors.inverse).frame(
+              height: 44)
+        }.accessibilityLabel("修改简拼首选")
+      } else if typing.sentence != nil && panel == .keys {
         Button {
           panel = .sentence
         } label: {
@@ -492,13 +516,30 @@ struct KeyboardView: View {
             .frame(width: 36, height: 44)
         }.accessibilityLabel("切换到九宫格")
       }
-      if panel == .keys && typing.undoSpelling != nil {
+      if panel == .keys && typing.canRestoreCompact {
+        Button("还原") { typing.restoreCompact() }.font(.subheadline.bold()).frame(
+          width: 47, height: 44
+        ).accessibilityLabel("还原简拼")
+      } else if panel == .keys && !nine && typing.fixedReading != nil {
+        Button("解锁") { typing.releaseReading() }.frame(width: 48, height: 44).accessibilityLabel(
+          "解除固定读音")
+      } else if panel == .keys && typing.undoSpelling != nil {
         Button {
           typing.undoRepair()
         } label: {
           Image(systemName: "arrow.uturn.backward.circle.fill").font(.title2).frame(
             width: 42, height: 44)
         }.accessibilityLabel("撤销纠错")
+      } else if panel == .keys && !nine && !symbols && chinese && typing.canToggleCompact {
+        Button {
+          typing.toggleCompact()
+        } label: {
+          Text(typing.compactMode ? "普通" : "简拼").font(.subheadline.bold()).frame(
+            width: 48, height: 31
+          )
+          .background(colors.cap, in: Capsule()).frame(width: 53, height: 44)
+        }
+        if !repairs.isEmpty { Button("纠错") { panel = .repair }.frame(width: 45, height: 44) }
       } else if panel == .keys && !repairs.isEmpty {
         Button {
           panel = .repair
@@ -734,7 +775,7 @@ struct KeyboardView: View {
             } label: {
               HStack(spacing: 5) {
                 if candidate.text.count > 15 && typing.hints[candidate] == .sentence {
-                  let preview = typing.sentence.flatMap {
+                  let preview = (typing.sentence ?? typing.compactPaths.first).flatMap {
                     $0.text == candidate.text ? $0.twoLines : nil
                   }
                   Text(preview ?? candidate.text).font(
@@ -762,7 +803,9 @@ struct KeyboardView: View {
             }
           }
         }
-      }.id(typing.pinyin + (typing.chosenReading ?? "") + (typing.englishOnly ? "abc" : ""))
+      }.id(
+        typing.pinyin + (typing.compactMode ? "quick" : "") + (typing.chosenReading ?? "")
+          + (typing.englishOnly ? "abc" : ""))
       if !typing.choices.isEmpty {
         Button {
           panel = .expanded
@@ -806,7 +849,8 @@ struct KeyboardView: View {
   }
 
   private var expanded: some View {
-    VStack(spacing: 6) {
+    let version = typing.revision
+    return VStack(spacing: 6) {
       HStack {
         Text(typing.pinyin).lineLimit(1).truncationMode(.head).font(.headline)
         if typing.containsDigits && typing.hasEnglish {
@@ -816,21 +860,44 @@ struct KeyboardView: View {
         Button("收起") { panel = .keys }.frame(minWidth: 50, minHeight: 42)
       }
       ScrollView {
-        WordFlow {
-          ForEach(typing.choices, id: \.self) { candidate in
-            Button {
-              typing.select(candidate)
-            } label: {
-              VStack(spacing: 1) {
-                Text(candidate.text).font(.title3)
-                if let hint = typing.hints[candidate] { Text(hint.title).font(.caption2) }
-              }.padding(.horizontal, 12).frame(
-                minWidth: 48, minHeight: 44
-              )
-              .background(colors.cap, in: RoundedRectangle(cornerRadius: 10))
+        if typing.compactMode {
+          VStack(spacing: 5) {
+            ForEach(typing.choices, id: \.self) { candidate in
+              HStack(spacing: 6) {
+                Button {
+                  if version == typing.revision { typing.select(candidate) }
+                } label: {
+                  Text(candidate.text).font(.headline).multilineTextAlignment(.leading)
+                    .padding(.horizontal, 12).frame(
+                      maxWidth: .infinity, minHeight: 44, alignment: .leading
+                    )
+                    .background(colors.cap, in: RoundedRectangle(cornerRadius: 12))
+                }
+                if typing.canExpandCompact(candidate) {
+                  Button("改词") { typing.expandCompact(candidate, at: version) }
+                    .font(.subheadline.bold()).frame(width: 52, height: 44)
+                    .accessibilityLabel("修改" + candidate.text)
+                }
+              }
             }
           }
-        }.frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+          WordFlow {
+            ForEach(typing.choices, id: \.self) { candidate in
+              Button {
+                typing.select(candidate)
+              } label: {
+                VStack(spacing: 1) {
+                  Text(candidate.text).font(.title3)
+                  if let hint = typing.hints[candidate] { Text(hint.title).font(.caption2) }
+                }.padding(.horizontal, 12).frame(
+                  minWidth: 48, minHeight: 44
+                )
+                .background(colors.cap, in: RoundedRectangle(cornerRadius: 10))
+              }
+            }
+          }.frame(maxWidth: .infinity, alignment: .leading)
+        }
       }
     }.padding(.horizontal, 10)
   }
@@ -840,7 +907,9 @@ struct KeyboardView: View {
   }
 
   private var spaceKey: some View {
-    let title = gliding ? (glideChoices.isEmpty ? "返回" : "选首词") : chinese ? "空格" : "space"
+    let title =
+      gliding
+      ? (glideChoices.isEmpty ? "返回" : "选首词") : typing.compactMode ? "简拼" : chinese ? "空格" : "space"
     return Button {
       if gliding { acceptFirstGlide() } else { typing.space() }
       panel = .keys

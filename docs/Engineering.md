@@ -34,6 +34,23 @@ swift test
 
 当前约 4.4 万条拼音与字词的对应关系。精确拼音索引和动态规划结合，优先分词数更少的组合，再列出可部分上屏的前缀。每次最多处理 160 个拼音按键。整句按离线词类和搭配重排，自动转写有多音字误差。请用实际输入任务衡量候选质量，不能用词条数推算首选命中率。
 
+## 0.16.0 少按键和改词验收
+
+以下为 iOS 26.5、iPhone 17 Pro 模拟器的「信息」搜索框实测，使用合成按键。未开启完全访问或发送消息，最后清空测试内容。
+
+| 操作 | 起点 | 结果 |
+| --- | --- | --- |
+| 同一串 966894754 | [0.15 构建 15](screens/v16/beforeDemo.png) | [0.16 构建 16 切到简拼](screens/v16/newQuick.png) |
+| 筛选开头 | [我们](screens/v16/newQuick.png) | [我](screens/v16/newLead.png) |
+| 第二条候选的改词按钮 | [选「集合」所在句](screens/v16/list.png) | [同码换成「开会」](screens/v16/swap.png) |
+| 续打 ba | [仍是草稿](screens/v16/fixed.png) | [按空格上屏并出现音标](screens/v16/commit.png) |
+| 误判的回家和回来 | [原首选](screens/v16/ambig.png) | [改词备选](screens/v16/ambigOptions.png)和[修改后](screens/v16/ambigCorrect.png) |
+| 普通九宫格选读音 | [94298](screens/v16/filter.png) | [固定 xiayu 后继续输入](screens/v16/rain.png) |
+
+复测了 [26 键混拼](screens/v16/mixedReady.png)、进入改词再返回和跨布局切换。复用 NineKeyPad 的左侧读音区、KeyboardView 的候选栏与 SentenceEditor。展开列表增加逐句改词入口，普通候选继续使用 WordFlow。未添加独立的输入页面。
+
+本地通过 6 项 XCTest 和 127 项 Swift Testing 测试、严格格式检查、Release 未签名构建及键盘和词库资源检查。未测真机、横屏或线上翻译。测试样本与局限见[回放记录](Performance.md)。
+
 ## 0.15.0 九宫格和长句验收
 
 iPhone 17 Pro 模拟器、iOS 26.5，使用系统「信息」搜索框和合成拼写。未开启完全访问，未发送消息。对照为 0.14.0 构建 14（e83be85）和 0.15.0 构建 15 的键盘扩展截图。

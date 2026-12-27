@@ -2,11 +2,13 @@
 
 输入自己想说的话，挑出一个词，听它怎么读，再试着把它放回句子。可直接在 iPhone 的第三方键盘中使用，学习和答题不会替换正在编辑的原文。
 
-**0.15.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
+**0.16.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
 
-<img src="docs/screens/v15/finalMeal.png" width="30%" alt="九宫格同码餐食备选"> <img src="docs/screens/v15/finalEdit.png" width="30%" alt="修改吃早饭为吃晚饭"> <img src="docs/screens/v15/finalLong.png" width="30%" alt="保留改词继续输入，长句按词分行">
+<img src="docs/screens/v16/newQuick.png" width="30%" alt="九宫格九个数字输入整句"> <img src="docs/screens/v16/newLead.png" width="30%" alt="不改按键，选择以我开头"> <img src="docs/screens/v16/commit.png" width="30%" alt="选词上屏并显示 company 和音标">
 
 iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启完全访问，没有发送消息。
+
+[简拼前后](docs/Engineering.md) · [全键盘混拼](docs/screens/v16/mixedReady.png) · [逐句改词](docs/screens/v16/list.png) · [普通模式固定读音](docs/screens/v16/rain.png)
 
 [旧版九宫格](docs/screens/v15/before.png) · [新版九宫格](docs/screens/v15/finalMeal.png) · [早上和早饭](docs/screens/v15/morning.png) · [切换到晚上](docs/screens/v15/evening.png) · [上屏结果](docs/screens/v15/finalCommit.png)
 
@@ -58,6 +60,15 @@ iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启�
 词库最多 100 条，仅保存在本机共享钥匙串中。全拼不超过 20 键的纯汉字词条还会参与长句组词。敏感输入框及学习暂停时不使用个人词库。不会自动收录聊天记录。请避免保存敏感信息。
 
 把 `mingtianshangwujiudianzaigongsikaihui` 中的 `mingtian` 漏打成 `mingtan`。如果看见[纠错按钮](docs/screens/v13/typo.png)，点开[对照建议](docs/screens/v13/repair.png)，选一项[修正组词区](docs/screens/v13/repaired.png)。点回转箭头可撤销本次修正，确认候选后才写入当前 App。支持一处漏按、多按、相邻按键换序或邻键误触。默认开启，可在「输入偏好」关闭。建议仅来自本机日常词表，不能覆盖所有人名、混输、简拼或多处错误。
+
+## 长句简拼和混拼
+
+1. 九宫格按 `966894754`，对应 `wm mt z gs kh`。按到第 4 键后随时可以点「1 简拼」。点「我们明天在公司开会」上屏，也可以先在左栏选「我」，让候选改为「我明天在公司开会」。再点同一开头解除筛选。
+2. 26 键输入 `womenmtzgskaihui` 后点右上角「简拼」。可以按词混用首字母和全拼。点「普通」恢复原按键的常规候选。上屏或清空后自动回到普通模式。简拼期间数字和标点仍可从「123」进入。
+3. 点「改词」编辑首选，或点向下箭头，从其他候选右边进入改词。点词替换，选「继续输入」转为可编辑全拼草稿，或点「整句上屏」。未确认时点「返回」可回到简拼。
+4. 普通九宫格输入 `94298`，左栏选 `xiayu` 后继续打 `lejidedaisan` 对应的数字。读音会保留，点左栏带 × 的读音解除。更换为全键盘时，右上角也能解锁。
+
+简拼仅使用离线日常词表，不能覆盖所有人名或专业术语。同码候选多，建议把关键的词打全，或切回普通模式。左上角语言按钮 → 输入偏好 → 简拼与混拼可关闭此入口。
 
 ## 长句与智能联想
 

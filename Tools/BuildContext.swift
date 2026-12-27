@@ -27,7 +27,16 @@ for line in try lines("Tools/Conversation.txt") {
         .folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX"))
         .lowercased().filter { $0.isASCII && $0.isLetter }
     precondition(!pinyin.isEmpty)
-    return word + "/" + pinyin
+    // Capture the syllable boundaries here. Splitting flattened pinyin in the
+    // extension would make readings such as xi'an ambiguous.
+    let initials = roman.folding(
+      options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX")
+    ).lowercased().split(whereSeparator: \.isWhitespace).compactMap(\.first)
+    guard initials.count == word.count, initials.allSatisfy({ $0.isASCII && $0.isLetter }) else {
+      return word + "/" + pinyin
+    }
+    let key = String(initials)
+    return word + "/" + pinyin + "/" + (word.count == 1 ? String(pinyin.prefix(1)) : key)
   }
   print("\(parts[0])\t\(parts[1])\t" + entries.joined(separator: " "))
 }

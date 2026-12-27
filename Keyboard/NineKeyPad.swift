@@ -20,9 +20,19 @@ struct NineKeyPad<DeleteKey: View>: View {
           HStack(spacing: 0) {
             ForEach(1...3, id: \.self) { column in
               let digit = row * 3 + column
-              let caption = digit == 1 ? "符号" : KeypadIndex.groups[digit].uppercased()
+              let compactKey = digit == 1 && typing.canToggleCompact
+              let caption =
+                compactKey
+                ? (typing.compactMode ? "普通" : "简拼")
+                : digit == 1 ? "符号" : KeypadIndex.groups[digit].uppercased()
               Button {
-                if digit == 1 { symbols() } else { typing.type(String(digit), composing: true) }
+                if compactKey {
+                  typing.toggleCompact()
+                } else if digit == 1 {
+                  symbols()
+                } else {
+                  typing.type(String(digit), composing: true)
+                }
               } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                   Text(String(digit)).font(.system(size: 12, weight: .medium, design: .rounded))
@@ -32,7 +42,9 @@ struct NineKeyPad<DeleteKey: View>: View {
                       size: min(20, CGFloat(wardrobe.design.size)), weight: .semibold,
                       design: wardrobe.design.fontDesign))
                 }.lineLimit(1).minimumScaleFactor(0.68)
-              }.buttonStyle(style(.letter)).accessibilityLabel("\(digit) \(caption)")
+              }.buttonStyle(
+                style(compactKey ? (typing.compactMode ? .action : .function) : .letter)
+              ).accessibilityLabel("\(digit) \(caption)")
             }
           }
         }
@@ -58,7 +70,29 @@ struct NineKeyPad<DeleteKey: View>: View {
   }
 
   @ViewBuilder private var rail: some View {
-    if typing.readings.isEmpty {
+    if typing.compactMode && !typing.compactLeads.isEmpty {
+      let revision = typing.revision
+      ScrollView(.vertical, showsIndicators: false) {
+        VStack(spacing: 3) {
+          Text("开头").font(.caption2).opacity(0.8)
+          ForEach(typing.compactLeads, id: \.text) { lead in
+            let chosen = typing.compactLead == lead
+            Button {
+              typing.chooseCompactLead(lead, at: revision)
+            } label: {
+              Text(lead.text).font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(
+                0.7
+              )
+              .frame(maxWidth: .infinity, minHeight: 39)
+              .foregroundStyle(chosen ? colors.inverse : colors.ink)
+              .background(
+                chosen ? colors.accent : colors.cap, in: RoundedRectangle(cornerRadius: 10))
+            }.accessibilityLabel("筛选开头" + lead.text).accessibilityAddTraits(
+              chosen ? .isSelected : [])
+          }
+        }.padding(.horizontal, 3).padding(.vertical, 4)
+      }
+    } else if typing.readings.isEmpty {
       VStack(spacing: 0) {
         ForEach(["、", "？", "！"], id: \.self) { mark in
           Button(mark) { typing.type(mark, composing: false) }.buttonStyle(style(.function))
@@ -68,17 +102,20 @@ struct NineKeyPad<DeleteKey: View>: View {
       ScrollView(.vertical, showsIndicators: true) {
         VStack(spacing: 3) {
           ForEach(typing.readings, id: \.self) { reading in
-            let selected = typing.chosenReading == reading
+            let fixed = typing.fixedReading == reading
+            let selected = fixed || typing.chosenReading == reading
             Button {
               typing.chooseReading(reading)
             } label: {
-              Text(reading).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(
+              Text(fixed ? reading + " ×" : reading).font(.subheadline.weight(.semibold)).lineLimit(
+                1
+              ).minimumScaleFactor(
                 0.6
               )
               .frame(maxWidth: .infinity, minHeight: 38)
               .foregroundStyle(selected ? colors.inverse : colors.ink)
               .background(selected ? colors.accent : .clear, in: RoundedRectangle(cornerRadius: 9))
-            }.accessibilityLabel("筛选拼音" + reading).accessibilityAddTraits(
+            }.accessibilityLabel((fixed ? "解除固定读音" : "筛选拼音") + reading).accessibilityAddTraits(
               selected ? .isSelected : [])
           }
         }.padding(2)

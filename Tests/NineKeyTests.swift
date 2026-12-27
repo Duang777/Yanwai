@@ -200,4 +200,179 @@ struct NineKeyTests {
     session.cancelComposition()
     #expect(host.isEmpty)
   }
+
+  @MainActor @Test func compactSentencesCombineInitialsAndFullWords() throws {
+    try withSession { typing, _ in
+      var host = ""
+      typing.insert = { host += $0 }
+      for (key, target) in [
+        ("wmmtzgskh", "我们明天在公司开会"), ("womenmtzgskaihui", "我们明天在公司开会"),
+        ("mingtianxwsdkh", "明天下午三点开会"), ("nixianzaiykma", "你现在有空吗"),
+      ] {
+        for raw in [key, KeypadIndex.code(key)] {
+          typing.clear()
+          for letter in raw {
+            typing.type(String(letter), composing: true)
+            if typing.pinyin.count == 4 { typing.toggleCompact() }
+          }
+          #expect(
+            typing.choices.first == Candidate(text: target, consumed: raw.count),
+            "\(raw) \(typing.choices.first?.text ?? "")")
+          #expect(typing.compactPaths.allSatisfy { $0.consumed == raw.count })
+          #expect(typing.repairQuery() == nil && host.isEmpty)
+          typing.space()
+          #expect(host == target && !typing.compactMode)
+          host = ""
+        }
+      }
+    }
+  }
+
+  @MainActor @Test func compactFilterAndReturnPreserveOriginalMask() throws {
+    try withSession { typing, _ in
+      let raw = KeypadIndex.code("wmmtzgskh")
+      typing.type(raw, composing: true)
+      let ordinary = typing.choices
+      typing.toggleCompact()
+      let version = typing.revision
+      let lead = try #require(typing.compactLeads.first { $0.text == "我" })
+      typing.chooseCompactLead(lead, at: version - 1)
+      #expect(typing.compactLead == nil)
+      typing.chooseCompactLead(lead, at: version)
+      #expect(typing.choices.first?.text == "我明天在公司开会")
+      #expect(typing.compactPaths.allSatisfy { $0.parts.first == lead })
+      typing.toggleCompact()
+      #expect(typing.choices == ordinary && typing.pinyin == raw)
+      typing.toggleCompact()
+      typing.chooseCompactLead(lead, at: typing.revision)
+      typing.moveInComposition(by: -raw.count)
+      typing.type("2", composing: true)
+      #expect(typing.compactLead == nil)
+    }
+  }
+
+  @MainActor @Test func compactExpansionRemainsEditableAndReversible() throws {
+    try withSession { typing, _ in
+      var host = ""
+      typing.insert = { host += $0 }
+      for raw in ["wmmtzgskh", KeypadIndex.code("wmmtzgskh"), "wmmt" + KeypadIndex.code("zgskh")] {
+        typing.clear()
+        typing.type(raw, composing: true)
+        typing.toggleCompact()
+        typing.moveInComposition(by: -2)
+        let item = try #require(typing.choices.first)
+        let before = typing.revision
+        typing.expandCompact(item, at: before - 1)
+        #expect(!typing.canRestoreCompact)
+        typing.expandCompact(item, at: before)
+        #expect(typing.sentence?.text == item.text && !typing.compactMode)
+        #expect(typing.pinyin.count == "womenmingtianzaigongsikaihui".count)
+        typing.restoreCompact()
+        #expect(typing.pinyin == raw && typing.caret == raw.count - 2 && typing.compactMode)
+        typing.expandCompact(item, at: typing.revision)
+        var parts = try #require(typing.sentence?.parts)
+        let place = try #require(parts.firstIndex { $0.text == "公司" })
+        parts[place].text = "会议室"
+        #expect(typing.continueSentence(parts, at: typing.revision))
+        #expect(!typing.canRestoreCompact && typing.choices.first?.text == "我们明天在会议室开会")
+        #expect(host.isEmpty)
+      }
+    }
+  }
+
+  @MainActor @Test func compactClearsOnPauseAndNeverWritesUnmatchedInput() throws {
+    try withSession { typing, _ in
+      var host = ""
+      typing.insert = { host += $0 }
+      typing.type("zzzz", composing: true)
+      typing.toggleCompact()
+      for _ in 0..<3 { typing.backspace() }
+      typing.space()
+      typing.type("。", composing: false)
+      #expect(host.isEmpty && typing.pinyin == "z")
+      typing.paused = true
+      #expect(!typing.compactMode && !typing.canToggleCompact)
+      typing.paused = false
+      typing.clear(restricted: true)
+      typing.type("wmmtzgskh", composing: true)
+      typing.toggleCompact()
+      #expect(!typing.compactMode)
+      typing.clear(restricted: false)
+      typing.type("wmmtzgskh", composing: true)
+      typing.abbreviations = false
+      #expect(!typing.canToggleCompact)
+      typing.abbreviations = true
+      typing.toggleCompact()
+      typing.cancelComposition()
+      #expect(typing.compactPaths.isEmpty && typing.compactLeads.isEmpty && !typing.compactMode)
+    }
+  }
+
+  @MainActor @Test func chosenReadingSurvivesTypingUntilEditedOrReleased() throws {
+    try withSession { typing, _ in
+      let raw = KeypadIndex.code("xiayu")
+      typing.type(raw, composing: true)
+      typing.chooseReading("xiayu")
+      typing.type(KeypadIndex.code("lejidedaisan"), composing: true)
+      #expect(typing.fixedReading == "xiayu")
+      #expect(typing.choices.first?.text == "下雨了记得带伞")
+      #expect(!typing.choices.contains(where: { $0.text.hasPrefix("下午") }))
+      #expect(typing.repairQuery() == nil && !typing.canToggleCompact)
+      typing.chooseReading("xiayu")
+      #expect(typing.fixedReading == nil && typing.pinyin == KeypadIndex.code("xiayulejidedaisan"))
+      typing.clear()
+      typing.type(raw, composing: true)
+      typing.chooseReading("xiawu")
+      typing.nineKeys = false
+      typing.type("sandian", composing: true)
+      #expect(typing.fixedReading == "xiawu" && typing.pinyin == raw + "sandian")
+      typing.moveInComposition(by: -"sandian".count)
+      typing.backspace()
+      #expect(typing.fixedReading == nil)
+    }
+  }
+
+  @MainActor @Test func otherShortReadingsSurviveEditingANonFirstChoice() throws {
+    try withSession { typing, _ in
+      typing.type("966894754", composing: true)
+      typing.toggleCompact()
+      let candidate = try #require(typing.choices.first { $0.text == "我们明天在公司集合" })
+      typing.expandCompact(candidate, at: typing.revision)
+      var parts = try #require(typing.sentence?.parts)
+      let end = try #require(parts.firstIndex { $0.text == "集合" })
+      #expect(typing.alternatives(for: parts[end]).contains("开会"))
+      parts[end].text = "开会"
+      #expect(typing.continueSentence(parts, at: typing.revision))
+      typing.type("22", composing: true)
+      #expect(typing.sentence?.text == "我们明天在公司开会吧" && typing.recent.isEmpty)
+    }
+  }
+
+  @MainActor @Test func editedReadingDoesNotKeepAnOldConstraint() throws {
+    try withSession { typing, _ in
+      typing.type("94298", composing: true)
+      typing.chooseReading("xiawu")
+      typing.type(KeypadIndex.code("sandianjian"), composing: true)
+      var parts = try #require(typing.sentence?.parts)
+      #expect(typing.fixedReading == "xiawu")
+      parts[0].text = "上午"
+      #expect(typing.continueSentence(parts, at: typing.revision))
+      #expect(typing.fixedReading == nil && typing.pinyin == KeypadIndex.code("shangwusandianjian"))
+      #expect(typing.choices.first?.text == "上午三点见")
+    }
+  }
+
+  @MainActor @Test func veryLongCompactDraftCannotExpandBeyondTheKeyLimit() throws {
+    try withSession { typing, _ in
+      let raw = String(repeating: "wmmtzgskh", count: 7)
+      typing.type(raw, composing: true)
+      typing.toggleCompact()
+      let candidate = try #require(typing.choices.first)
+      #expect(!typing.canExpandCompact(candidate))
+      typing.expandCompact(candidate, at: typing.revision)
+      #expect(typing.compactMode && typing.pinyin == raw)
+      typing.clear()
+      #expect(typing.compactLead == nil && !typing.canRestoreCompact)
+    }
+  }
 }

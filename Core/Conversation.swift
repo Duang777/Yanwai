@@ -12,6 +12,7 @@ struct Conversation {
   struct Word: Hashable {
     let text, spelling, tag: String
   }
+  private(set) var initials = [String: String]()
   var readings = [String: [Word]]()
   var digits = [String: [Word]]()
   private(set) var primaryReading = [String: String]()
@@ -68,7 +69,8 @@ struct Conversation {
       links[tag] = Set(fields[1].split(separator: ",").map(String.init))
       for term in fields[2].split(separator: " ") {
         let pair = term.split(separator: "/").map(String.init)
-        guard pair.count == 2 else { continue }
+        guard (2...3).contains(pair.count) else { continue }
+        if pair.count == 3 { initials[pair[0]] = pair[2] }
         let word = Word(text: pair[0], spelling: pair[1], tag: tag)
         primaryReading[word.text] = word.spelling
         classes[word.text] = tag
@@ -288,6 +290,8 @@ struct SentenceDecoder {
   private var prior = ""
   private var locks = [Int: Conversation.Word]()
   private var numeric = false
+  let compact: Bool
+  init(compact: Bool = false) { self.compact = compact }
 
   // Visit the actual predecessor chain of this hypothesis. The same final
   // syllables may follow different times, places, or actions in other paths.
@@ -356,6 +360,7 @@ struct SentenceDecoder {
           ? (model.digits[key] ?? []).filter { NineKey.matches($0.spelling, mask: mask) }
           : model.readings[key] ?? []
         if let fixed = locks[start] { words = [fixed] }
+        if compact && words.isEmpty { continue }
         if words.isEmpty {
           let reading =
             numberMode
@@ -363,8 +368,11 @@ struct SentenceDecoder {
           guard let reading, let text = dictionary.direct(reading, limit: 1).first else { continue }
           words = [.init(text: text, spelling: reading, tag: "")]
         }
-        for (rank, word) in words.prefix(16).enumerated() {
-          let cost = word.tag.isEmpty ? 13 + word.text.count : 7 + min(3, rank)
+        for (rank, word) in words.prefix(compact ? 28 : 16).enumerated() {
+          let cost =
+            compact
+            ? model.compactCost(word, atStart: start == 0, rank: rank)
+            : word.tag.isEmpty ? 13 + word.text.count : 7 + min(3, rank)
           // Preserve a second predecessor. Two readings can merge at the same final word.
           let cues = model.cues[word.text]
           var first: State?
@@ -375,11 +383,12 @@ struct SentenceDecoder {
             let score =
               item.score - cost + (cues.map { cueScore($0, endingAt: start, state: item) } ?? 0)
               + model.transition(from: item.word.text, tag: item.word.tag, to: word, before: before)
-            let option = State(score: score, previous: slot, word: word)
-            if score > (first?.score ?? Int.min) {
+            let adjusted = compact ? score + model.compactBonus(from: item.word, to: word) : score
+            let option = State(score: adjusted, previous: slot, word: word)
+            if adjusted > (first?.score ?? Int.min) {
               second = first
               first = option
-            } else if score > (second?.score ?? Int.min) {
+            } else if adjusted > (second?.score ?? Int.min) {
               second = option
             }
           }
@@ -394,7 +403,7 @@ struct SentenceDecoder {
         guard endings[option.word, default: 0] < 2 else { continue }
         kept.append(option)
         endings[option.word, default: 0] += 1
-        if kept.count == 10 { break }
+        if kept.count == (compact ? 18 : 10) { break }
       }
       columns.append(kept)
     }
@@ -403,17 +412,18 @@ struct SentenceDecoder {
     // Keep the last complete stretch selectable while the user is spelling the next syllable.
     var boundary = chars.count
     while columns[boundary].isEmpty && boundary > 0 && chars.count - boundary < 6 { boundary -= 1 }
+    if compact && boundary != chars.count { return [] }
     guard boundary > 0, boundary == chars.count || boundary >= 10 else { return [] }
     let final = columns[boundary]
     func endScore(_ state: State) -> Int {
-      state.score
+      state.score + (compact ? model.compactEnding(state.word) : 0)
         + (["吗", "吧", "呢"].contains(state.word.text) && state.word.spelling.utf8.count < chars.count
           ? 5 : 0)
     }
     let ordered = final.indices.sorted { endScore(final[$0]) > endScore(final[$1]) }
     guard let top = ordered.first else { return [] }
     for i in ordered {
-      guard endScore(final[top]) - endScore(final[i]) <= 6 else { break }
+      guard endScore(final[top]) - endScore(final[i]) <= (compact ? 16 : 6) else { break }
       var end = boundary
       var slot = i
       var parts = [SentencePart]()
@@ -425,11 +435,14 @@ struct SentenceDecoder {
         parts.append(.init(id: end, spelling: step.word.spelling, text: step.word.text))
         slot = step.previous
       }
-      guard !locks.isEmpty || known >= 2 || (parts.count == 1 && !initial.isEmpty && known == 1)
+      guard
+        compact || !locks.isEmpty || known >= 2
+          || (parts.count == 1 && !initial.isEmpty && known == 1)
       else { continue }
       let path = SentencePath(parts: parts.reversed())
+      if compact, path.text.count < 4 { continue }
       if seen.insert(path.text).inserted { results.append(path) }
-      if results.count == 3 { break }
+      if results.count == (compact ? 8 : 3) { break }
     }
     return results
   }

@@ -13,6 +13,21 @@ final class InputSession {
   private let keypadIndex: KeypadIndex?
   private(set) var readings: [String] = []
   private(set) var chosenReading: String?
+  private(set) var fixedReading: String?
+
+  func releaseReading() {
+    guard fixedReading != nil else { return }
+    fixedReading = nil
+    chosenReading = nil
+    refreshChoices()
+    revision += 1
+  }
+
+  /// Keep the user's original digits intact. Only lookup sees literal letters.
+  private var lookupMask: String {
+    guard let fixedReading else { return pinyin.lowercased() }
+    return fixedReading + pinyin.dropFirst(fixedReading.count).lowercased()
+  }
   private(set) var bestReading = ""
   private(set) var englishOnly = false
   var hasEnglish: Bool { hints.values.contains(.english) }
@@ -42,6 +57,10 @@ final class InputSession {
     }
   }
   func chooseReading(_ key: String) {
+    if fixedReading == key {
+      releaseReading()
+      return
+    }
     guard readings.contains(key) else { return }
     englishOnly = false
     chosenReading = key == chosenReading ? nil : key
@@ -57,7 +76,9 @@ final class InputSession {
     }
   }
   func repairQuery() -> RepairQuery? {
-    guard !disabled, repairEnabled, undoSpelling == nil, pinyin.count >= 9, !englishOnly,
+    guard !compactMode, compactBackup == nil, fixedReading == nil, !disabled, repairEnabled,
+      undoSpelling == nil,
+      pinyin.count >= 9, !englishOnly,
       chosenReading == nil, lockedWords.isEmpty, !pinyin.contains(where: \.isUppercase),
       !containsDigits || pinyin.allSatisfy(\.isNumber)
     else { return nil }
@@ -113,7 +134,8 @@ final class InputSession {
   }
 
   private func offerPersonalTerms(_ code: String) {
-    guard !disabled, !englishOnly, chosenReading == nil, lockedWords.isEmpty else { return }
+    guard !disabled, !englishOnly, chosenReading == nil, fixedReading == nil, lockedWords.isEmpty
+    else { return }
     for value in personalDictionary.matches(code).reversed() {
       let candidate = Candidate(text: value, consumed: code.count)
       suggestions.choices.removeAll { $0.text == value }
@@ -122,6 +144,125 @@ final class InputSession {
       if containsDigits { bestReading = value }
     }
   }
+  // Compact parsing is scoped to a single composition. Never reinterpret a
+  // locked, filtered, or manually capitalized input without an explicit action.
+  @ObservationIgnored private var compactModel: Conversation?
+  @ObservationIgnored private var compactDecoder = SentenceDecoder(compact: true)
+  private(set) var compactMode = false
+  private(set) var compactPaths = [SentencePath]()
+  private(set) var compactLeads = [SentencePart]()
+  private(set) var compactLead: SentencePart?
+  private var compactBackup: CompactExpansion?
+  var canRestoreCompact: Bool { compactBackup != nil }
+  func canExpandCompact(_ candidate: Candidate) -> Bool {
+    guard let path = compactPaths.first(where: { $0.text == candidate.text }), path.parts.count > 1
+    else { return false }
+    return path.parts.reduce(0) {
+      $0 + (conversation.primaryReading[$1.text]?.count ?? Pinyin.maxInput + 1)
+    } <= Pinyin.maxInput
+  }
+  var canToggleCompact: Bool {
+    compactMode
+      || (abbreviations && fixedReading == nil && !disabled && pinyin.count >= 4 && !englishOnly
+        && chosenReading == nil
+        && lockedWords.isEmpty && undoSpelling == nil && !pinyin.contains(where: \.isUppercase))
+  }
+
+  func toggleCompact() {
+    guard canToggleCompact else { return }
+    compactMode.toggle()
+    compactLead = nil
+    refreshChoices()
+    revision += 1
+  }
+
+  func chooseCompactLead(_ lead: SentencePart, at version: Int) {
+    guard compactMode, version == revision, compactLeads.contains(lead) else { return }
+    compactLead = compactLead == lead ? nil : lead
+    refreshChoices()
+    revision += 1
+  }
+
+  private func refreshCompact(context: String) {
+    if compactModel == nil { compactModel = conversation.compactModel() }
+    guard let model = compactModel else { return }
+    var pinned = [Int: Conversation.Word]()
+    if let lead = compactLead {
+      pinned[0] = .init(
+        text: lead.text, spelling: lead.spelling, tag: model.classes[lead.text] ?? "")
+    }
+    compactPaths = compactDecoder.paths(
+      input: pinyin, context: context, model: model, dictionary: dictionary(),
+      index: keypadIndex ?? .shared, pinned: pinned)
+    suggestions = PinyinSuggestions()
+    var seen = Set<String>()
+    if let compactLead {
+      compactLeads = compactLeads.filter { lead in
+        let prefix = String(pinyin.prefix(lead.spelling.count))
+        return KeypadIndex.code(prefix) == KeypadIndex.code(lead.spelling)
+          && NineKey.matches(lead.spelling, mask: prefix)
+      }
+      if !compactLeads.contains(compactLead) { compactLeads.insert(compactLead, at: 0) }
+    } else {
+      compactLeads = compactPaths.compactMap { path in
+        guard let lead = path.parts.first, seen.insert(lead.text).inserted else { return nil }
+        return lead
+      }
+    }
+    for path in compactPaths {
+      let candidate = Candidate(text: path.text, consumed: path.consumed)
+      suggestions.choices.append(candidate)
+      suggestions.hints[candidate] = .sentence
+    }
+    bestReading = compactPaths.first?.parts.map(\.spelling).joined(separator: " ") ?? ""
+  }
+
+  /// Expand a short reading into editable full-length spans, keeping every
+  /// chosen word stable even where two full readings have the same digits.
+  func expandCompact(_ choice: Candidate, at version: Int) {
+    guard version == revision, compactMode, choices.contains(choice), canExpandCompact(choice),
+      let path = compactPaths.first(where: { $0.text == choice.text })
+    else { return }
+    var raw = ""
+    var alternatives = [Int: [Conversation.Word]]()
+    var locks = [Int: Conversation.Word]()
+    for part in path.parts {
+      guard let spelling = conversation.primaryReading[part.text], spelling.count <= 20 else {
+        return
+      }
+      let original = pinyin.dropFirst(part.id).prefix(part.spelling.count)
+      alternatives[raw.count] = compactModel?.compactAlternatives(
+        for: part, mask: String(original), paths: compactPaths)
+      locks[raw.count] = .init(
+        text: part.text, spelling: spelling, tag: conversation.classes[part.text] ?? "")
+      raw += original.allSatisfy(\.isNumber) ? KeypadIndex.code(spelling) : spelling
+    }
+    guard raw.count <= Pinyin.maxInput else { return }
+    compactBackup = CompactExpansion(
+      input: pinyin, caret: caret, lead: compactLead, leads: compactLeads,
+      alternatives: alternatives)
+    compactMode = false
+    compactLead = nil
+    pinyin = raw
+    caret = raw.count
+    lockedWords = locks
+    refreshChoices()
+    revision += 1
+  }
+
+  func restoreCompact() {
+    guard let backup = compactBackup else { return }
+    compactBackup = nil
+    lockedWords.removeAll()
+    pinyin = backup.input
+    caret = backup.caret
+    compactMode = true
+    compactLeads = backup.leads
+    compactLead = backup.lead
+    refreshChoices()
+    revision += 1
+  }
+
   @ObservationIgnored private var decoder = SentenceDecoder()
   private(set) var sentence: SentencePath?
   private(set) var wordSwitches: [WordSwitch] = []
@@ -131,6 +272,7 @@ final class InputSession {
     guard revision == version, wordSwitches.contains(item), item.choices.contains(word) else {
       return
     }
+    compactBackup = nil
     lockedWords[item.id] = word
     refreshChoices()
     revision += 1
@@ -233,13 +375,14 @@ final class InputSession {
     for word in wordSwitches.first(where: { $0.part == part })?.choices ?? [] {
       add(word.text, word.spelling)
     }
+    for word in compactBackup?.alternatives[part.id] ?? [] { add(word.text, word.spelling) }
     for text in lexicon.direct(key, limit: 2) { add(text, key) }
     for text in conversation.related(part.text) {
       if let spelling = conversation.primaryReading[text] { add(text, spelling) }
     }
     var readings = [key]
     if containsDigits {
-      let mask = String(pinyin.lowercased().dropFirst(part.id).prefix(key.count))
+      let mask = String(lookupMask.dropFirst(part.id).prefix(key.count))
       readings += (keypadIndex ?? .shared).words("p" + KeypadIndex.code(key)).filter {
         NineKey.matches($0, mask: mask) && $0 != key
       }
@@ -304,6 +447,10 @@ final class InputSession {
     }
     guard input.count <= Pinyin.maxInput else { return false }
     if !edits.isEmpty {
+      compactBackup = nil
+      if let fixedReading, edits.keys.contains(where: { $0 < fixedReading.count }) {
+        self.fixedReading = nil
+      }
       pinyin = input
       lockedWords = locks
       undoSpelling = nil
@@ -323,6 +470,7 @@ final class InputSession {
   var abbreviations: Bool {
     didSet {
       defaults.set(abbreviations, forKey: "abbreviations")
+      revision += 1
       refreshChoices()
     }
   }
@@ -482,6 +630,7 @@ final class InputSession {
         String(pinyin.prefix(caret)) + character + pinyin.dropFirst(caret),
         caret: caret + character.count, edit: caret..<caret)
     } else {
+      if compactMode && choices.isEmpty { return }
       // A punctuation key commits the whole composition, never just the first prefix.
       let prefix =
         choices.first.flatMap {
@@ -499,7 +648,7 @@ final class InputSession {
 
   func select(_ choice: Candidate, explicit: Bool = true) {
     guard choices.contains(choice) else { return }
-    if explicit, rememberChoices, !disabled, hints[choice] != .personal,
+    if explicit, !compactMode, rememberChoices, !disabled, hints[choice] != .personal,
       hints[choice]?.needsConfirmation != true,
       choice.text.first.map(MixedInput.isHan) == true
     {
@@ -523,7 +672,7 @@ final class InputSession {
       select(first, explicit: false)
     } else if pinyin.isEmpty {
       commit(" ")
-    } else if !containsDigits {
+    } else if !containsDigits && !compactMode {
       confirmLiteral()
     }
   }
@@ -580,6 +729,16 @@ final class InputSession {
 
   private func compose(_ newValue: String, caret: Int? = nil, edit: Range<Int>? = nil) {
     guard pinyin != newValue else { return }
+    compactBackup = nil
+    if let chosenReading, let edit, edit.isEmpty, edit.lowerBound >= chosenReading.count,
+      lockedWords.isEmpty
+    {
+      fixedReading = chosenReading
+    }
+    if let fixedReading, (edit?.lowerBound ?? 0) < fixedReading.count { self.fixedReading = nil }
+    if let lead = compactLead, (edit?.lowerBound ?? 0) < lead.spelling.count {
+      compactLead = nil
+    }
     undoSpelling = nil
     chosenReading = nil
     englishOnly = false
@@ -608,6 +767,19 @@ final class InputSession {
     readings = []
     bestReading = ""
     spellings = [:]
+    if !abbreviations || disabled || pinyin.isEmpty || pinyin.contains(where: \.isUppercase) {
+      compactMode = false
+      compactBackup = nil
+    }
+    compactPaths = []
+    if !compactMode {
+      if !compactLeads.isEmpty { compactLeads = [] }
+      compactLead = nil
+      if pinyin.isEmpty { compactDecoder = SentenceDecoder(compact: true) }
+    } else {
+      refreshCompact(context: predictionsEnabled ? recent : "")
+      return
+    }
     guard !pinyin.isEmpty else {
       suggestions = PinyinSuggestions()
       decoder = SentenceDecoder()
@@ -618,7 +790,7 @@ final class InputSession {
     func preferred(_ reading: String) -> String? {
       rememberChoices && !disabled ? memory.preferred(for: reading, in: lexicon) : nil
     }
-    let lower = pinyin.lowercased()
+    let lower = lookupMask
     let context = !disabled && predictionsEnabled ? recent : ""
     defer { offerPersonalTerms(lower) }
     let paths = decoder.paths(
@@ -628,7 +800,7 @@ final class InputSession {
     let lookup = long ? String(lower.prefix(24)) : lower
     let decoded = paths.first.flatMap { path -> String? in
       guard !long, lower.count >= 9, path.consumed == lower.count, path.parts.count > 1,
-        lower == pinyin, !englishOnly, chosenReading == nil
+        !pinyin.contains(where: \.isUppercase), !englishOnly, chosenReading == nil
       else { return nil }
       return path.text
     }
@@ -640,6 +812,10 @@ final class InputSession {
         lookup, filter: chosenReading, preferred: preferred, decoded: decoded)
       suggestions = result.suggestions
       readings = result.readings
+      if let fixedReading {
+        readings.removeAll { $0 == fixedReading }
+        readings.insert(fixedReading, at: 0)
+      }
       bestReading = result.bestReading
       spellings = result.spellings
     } else {
@@ -648,7 +824,7 @@ final class InputSession {
         preferred: preferred(lookup), decoded: decoded)
     }
     guard chosenReading == nil else { return }
-    if mixedInput && !long {
+    if mixedInput && !long && fixedReading == nil {
       suggestions.mergeLatin(
         input: pinyin, keypad: keypad, dictionary: lexicon, spaced: mixedSpacing,
         index: keypadIndex ?? .shared)

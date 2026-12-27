@@ -1,0 +1,184 @@
+import Foundation
+
+extension Conversation {
+  /// Use a separate index so short ambiguous codes never crowd out full pinyin.
+  /// All entries still point to the same grammar and reviewed phrase graph.
+  func compactModel() -> Conversation {
+    var result = self
+    result.readings = [:]
+    result.digits = [:]
+    let words = readings.values.joined().sorted {
+      let left = Self.common[$0.text] ?? 0
+      let right = Self.common[$1.text] ?? 0
+      if left != right { return left > right }
+      if $0.text != $1.text { return $0.text < $1.text }
+      if $0.tag != $1.tag { return $0.tag < $1.tag }
+      return $0.spelling < $1.spelling
+    }
+    var seen = Set<Word>()
+    for word in words {
+      for form in [initials[word.text], word.spelling].compactMap({ $0 }) {
+        let token = Word(text: word.text, spelling: form, tag: word.tag)
+        guard seen.insert(token).inserted else { continue }
+        result.readings[form, default: []].append(token)
+        result.digits[KeypadIndex.code(form), default: []].append(token)
+      }
+    }
+    return result
+  }
+
+  // Short input has many more collisions than full pinyin. Give ordinary
+  // word pairs a stronger vote than a generic class transition.
+  private static let collocations: [String: Set<String>] = {
+    var map = [String: Set<String>]()
+    for (left, right) in [
+      ("我 你 我们 你们 他 她", "打算 想 想去 正在 马上 已经 等会 等会儿 准备 明天 今天 晚上 现在"),
+      ("博物馆", "看展 见 见面 门口"),
+      ("我 你 他 她", "在 在路上 想去 要去 现在"),
+      ("想去 要去", "博物馆 公园 学校 上海 北京 广州 深圳"),
+      ("等会 等会儿 明天 现在", "在 到 去"),
+      ("公司", "见面 门口 开会 等你"),
+      ("请 麻烦 麻烦你 帮我", "把 发给我 发个"),
+      ("把", "地址 文件 资料 邮件 照片 链接 会议"),
+      ("地址 文件 资料 邮件 照片 链接", "发给我 发给 发 发给你"),
+      ("正在", "开会 上班 忙 吃饭 工作 学习"),
+      ("马上", "就 到 到家 过去 回来 出发"),
+      ("就", "到 到了 来 回来 回家"),
+      ("联系 告诉 回复 等 见 找 给 发给", "我 你 您 他 她"),
+      ("晚点 稍后 回头 马上", "联系 回复 打电话 给 给你 回电话"),
+      ("周末 明天 今天 后天 晚上 我们", "一起 一起去"),
+      ("上午 早上", "九点 八点 十点"),
+      ("几点", "下班 上班 到 开会 出发 见面 回来"),
+      ("明天 今天 你", "几点 什么时候 有空"),
+      ("下午", "三点 两点 四点"),
+      ("七点 六点 八点", "起床 出门 出发"),
+      ("可以 能 什么时候", "到家 到公司 见面 回来 回家"),
+      ("我想 想 想去 一起去 去", "公园 博物馆 电影院 公司 酒店 地铁站 上海 北京"),
+      ("公园 海边", "散步 跑步 玩 见面"),
+      ("上海 北京 深圳 广州 杭州", "旅游 出差 工作"),
+      ("在 到 地铁站 酒店 公司 学校 机场", "门口 附近 见面 集合"),
+      ("门口 附近", "见 见面 等我 等你 碰面"),
+      ("在 去 到", "公司 学校 家里 酒店 会议室"),
+      ("公司 会议室", "开会 见面 上班"),
+      ("请 请你 帮我 麻烦你", "发 发个 订 查 看看 看一下 给 带 带上"),
+      ("吃 喝 做", "什么"),
+      ("晚上 中午 早上 今天 你", "吃 吃饭"),
+      ("确认 需要 见面 方便 可以 到家 有空", "吗 了吗"),
+    ] {
+      let words = right.split(separator: " ").map(String.init)
+      for key in left.split(separator: " ") { map[String(key), default: []].formUnion(words) }
+    }
+    return map
+  }()
+
+  // Tie breakers for ambiguous initials, especially single digit function words.
+  private static let common: [String: Int] = {
+    var result = [String: Int]()
+    for (score, words) in [
+      (4, "我 你 我们 今天 明天 现在 一起 在 去 是 有 吗 了 的 不 要 想 和 到 就 把 给"),
+      (
+        3,
+        "上午 下午 晚上 早上 公司 会议 开会 吃饭 回家 朋友 下班 上班 时候 什么时候 几点 一下 方便 发 见 好 可以 吧 请 麻烦 帮我 他 她 需要 这个 怎么 什么 没有 谢谢"
+      ),
+      (
+        2,
+        "周末 有空 地铁站 门口 机场 等你 等我 已经 马上 正在 晚点 在路上 会议室 一起去 九点 三点 五点 七点 十点 半小时 联系 回复 消息 电话 文件 电影 公园 见面 出发 到了 想去 想吃 上海 北京 出差 老师 同事 准备 吃 喝 出来 下雨 到家 开始 结束 怎么样 地址 打电话 打算 还是 回 说 看 再 也 还 会 能 都 他 先 哪 记得"
+      ),
+    ] {
+      for word in words.split(separator: " ") {
+        result[String(word)] = max(result[String(word)] ?? 0, score)
+      }
+    }
+    return result
+  }()
+
+  func compactCost(_ word: Word, atStart: Bool, rank: Int) -> Int {
+    let single = word.text.count == 1
+    let full = word.spelling == primaryReading[word.text]
+    var cost = 12 + min(3, rank / 4) - (Self.common[word.text] ?? 0)
+    if full {
+      cost -= min(word.spelling.count, 8)
+      if single { cost += 7 }
+    }
+    if single && !full { cost += 2 }
+    if atStart {
+      if ["who", "day", "now", "ask", "condition", "thanks"].contains(word.tag) { cost -= 5 }
+      if ["我", "你", "我们", "请", "麻烦你"].contains(word.text) { cost -= 3 }
+    }
+    return cost
+  }
+
+  func compactBonus(from prior: Word, to word: Word) -> Int {
+    guard !prior.text.isEmpty else { return 0 }
+    if prior.text == word.text { return -10 }
+    if prior.tag == "place" && ["看展", "散步", "旅游"].contains(word.text) { return 9 }
+    if prior.tag == "city" && ["出差", "旅行", "旅游"].contains(word.text) { return 9 }
+    if prior.tag == "soon" && word.tag == "send" { return 6 }
+    if prior.text == "我" && word.text == "在路上" { return 10 }
+    if prior.tag == "period" && word.tag == "clock" { return 5 }
+    if prior.tag == "period" && word.text == "就" { return -6 }
+    if prior.tag == "clock" && word.tag == "place" { return 7 }
+    if prior.tag == "place" && word.tag == "travel" { return 7 }
+    if prior.tag == "who" && (word.tag == "who" || word.tag == "end") { return -7 }
+    if prior.tag == "city" && word.tag == "end" { return -3 }
+    if prior.tag == "place" && word.tag == "work" && ["公园", "博物馆", "电影院"].contains(prior.text) {
+      return -7
+    }
+    if prior.tag == "who" && word.spelling.count >= 4 && word.spelling == primaryReading[word.text]
+      && prior.spelling == primaryReading[prior.text]
+    {
+      return 6
+    }
+    if Self.collocations[prior.text]?.contains(word.text) == true { return 6 }
+    if ["end", "link"].contains(prior.tag) && ["了", "吧", "吗", "呢"].contains(prior.text)
+      && word.tag != "end"
+    {
+      return -5
+    }
+    if continuations[prior.text]?.contains(word.text) == true { return 3 }
+    if prior.tag == word.tag && !["object", "verb"].contains(word.tag) { return -6 }
+    if links[prior.tag]?.contains(word.tag) != true { return -4 }
+    return 0
+  }
+
+  func compactEnding(_ word: Word) -> Int {
+    switch word.tag {
+    case "end", "meet", "arrive", "work", "meal": return 3
+    case "prep", "at", "from", "want", "doing", "adverb", "quantity": return -6
+    default: return 0
+    }
+  }
+}
+
+/// Keep alternatives in full-pinyin coordinates after expanding the draft.
+struct CompactExpansion {
+  let input: String
+  let caret: Int
+  let lead: SentencePart?
+  let leads: [SentencePart]
+  let alternatives: [Int: [Conversation.Word]]
+}
+
+extension Conversation {
+  func compactAlternatives(for part: SentencePart, mask: String, paths: [SentencePath]) -> [Word] {
+    let code = KeypadIndex.code(mask)
+    let entries = (digits[code] ?? []).filter { NineKey.matches($0.spelling, mask: mask) }
+    var seen = Set([part.text])
+    var result = [Word]()
+    func offer(_ text: String) {
+      guard seen.insert(text).inserted, let spelling = primaryReading[text] else { return }
+      result.append(Word(text: text, spelling: spelling, tag: classes[text] ?? ""))
+    }
+    // A competing sentence with matching boundaries is a better local
+    // replacement than a random word that happens to share the digits.
+    for path in paths {
+      if let other = path.parts.first(where: { $0.id == part.id && $0.spelling.count == mask.count }
+      ) {
+        offer(other.text)
+      }
+    }
+    for word in entries where word.tag == classes[part.text] { offer(word.text) }
+    for word in entries { offer(word.text) }
+    return result
+  }
+}
