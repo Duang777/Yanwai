@@ -12,11 +12,13 @@ let readings = Dictionary(
     let fields = line.split(separator: "\t")
     return (String(fields[0]), String(fields[1]))
   })
+var vocabulary = Set<String>()
 for line in try lines("Tools/Conversation.txt") {
   let parts = line.split(separator: " ")
   let entries = parts.dropFirst(2).map { entry -> String in
     let pair = entry.split(separator: "/")
     let word = String(pair[0])
+    vocabulary.insert(word)
     let roman = readings[word] ?? word.applyingTransform(.mandarinToLatin, reverse: false) ?? ""
     let pinyin =
       pair.count == 2
@@ -56,3 +58,19 @@ for (key, options) in counts where options.count >= 2 {
     .prefix(4).map(\.key)
 }
 for key in next.keys.sorted() { print((["+", key] + next[key]!).joined(separator: "\t")) }
+
+// Sparse word-pair weights are distinct from next-word UI suggestions.
+var pairs = Set<String>()
+for line in try lines("Tools/ContextPairs.txt") {
+  let fields = line.split(separator: " ")
+  precondition(fields.count == 4 && Int(fields[0]) != nil && (1...8).contains(Int(fields[1]) ?? 0))
+  for prior in fields[2].split(separator: ",") {
+    for next in fields[3].split(separator: ",") {
+      precondition(
+        vocabulary.contains(String(prior)) && vocabulary.contains(String(next)),
+        "Unknown word in \(line)")
+      precondition(pairs.insert("\(prior)/\(next)").inserted, "Duplicate cue in \(line)")
+    }
+  }
+  print("@\t" + fields.joined(separator: "\t"))
+}

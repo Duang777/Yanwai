@@ -143,6 +143,16 @@ struct TypoRepair: Sendable {
       result.score +=
         model.transition(from: prior, tag: tag, to: word, before: before) - 7
         - (change?.penalty ?? 0)
+      if let cues = model.cues[word.text] {
+        var index = route.words.count
+        result.score += cues.score {
+          defer { index -= 1 }
+          if index > 0 { return route.words[index - 1] }
+          guard index == 0, !query.previousWord.isEmpty else { return nil }
+          return Word(
+            text: query.previousWord, spelling: "", tag: model.classes[query.previousWord] ?? "")
+        }
+      }
       result.words.append(word)
       result.change = change ?? route.change
       return result

@@ -733,10 +733,22 @@ struct KeyboardView: View {
               typing.select(candidate)
             } label: {
               HStack(spacing: 5) {
-                Text(candidate.text).font(
-                  .system(
-                    size: candidate.text.count > 12 ? 16 : 18,
-                    weight: candidate == typing.choices.first ? .semibold : .regular))
+                if candidate.text.count > 15 && typing.hints[candidate] == .sentence {
+                  let preview = typing.sentence.flatMap {
+                    $0.text == candidate.text ? $0.twoLines : nil
+                  }
+                  Text(preview ?? candidate.text).font(
+                    .system(
+                      size: 15, weight: candidate == typing.choices.first ? .semibold : .regular)
+                  )
+                  .fixedSize(horizontal: true, vertical: true)
+                  .multilineTextAlignment(.leading).accessibilityLabel(candidate.text)
+                } else {
+                  Text(candidate.text).lineLimit(1).font(
+                    .system(
+                      size: candidate.text.count > 12 ? 16 : 18,
+                      weight: candidate == typing.choices.first ? .semibold : .regular))
+                }
                 if let hint = typing.hints[candidate], hint != .sentence,
                   candidate == typing.choices.first || hint.needsConfirmation
                 {

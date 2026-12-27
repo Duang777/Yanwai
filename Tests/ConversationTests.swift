@@ -540,4 +540,172 @@ struct ConversationTests {
       #expect(CandidateMemory(defaults: defaults).count == 1)
     }
   }
+
+  @Test func distinguishPlansFromCompletedActivities() throws {
+    try session { typing, _ in
+      for (key, text) in [
+        ("niyaobuyaoyiqiquchizaofan", "你要不要一起去吃早饭"),
+        ("jintianwanshangwomennengbunengyiqiquchiwanfan", "今天晚上我们能不能一起去吃晚饭"),
+        ("chiwanfanyihouwomenyiqiqusanbuba", "吃完饭以后我们一起去散步吧"),
+        ("dengwokaiwanhuizaigennilianxi", "等我开完会再跟你联系"),
+        ("woxiangzaixuexiaofujinzhaogecanting", "我想在学校附近找个餐厅"),
+      ] {
+        for raw in [key, KeypadIndex.code(key)] {
+          typing.clear()
+          for letter in raw { typing.type(String(letter), composing: true) }
+          #expect(
+            typing.choices.first == Candidate(text: text, consumed: raw.count),
+            "\(raw) \(typing.choices.first?.text ?? "")")
+        }
+      }
+    }
+  }
+
+  @Test func cuesRespectDistanceAndNewDay() throws {
+    let cues = try #require(Self.context.cues["吃晚饭"])
+    func score(_ text: [String]) -> Int {
+      var words = text
+      return cues.score {
+        guard let item = words.popLast() else { return nil }
+        return .init(text: item, spelling: "", tag: Self.context.classes[item] ?? "")
+      }
+    }
+    #expect(score(["晚上", "我们", "一起", "去"]) > score(["我们", "一起", "去"]))
+    #expect(score(["晚上", "明天", "一起", "去"]) == score(["一起", "去"]))
+    #expect(score(["晚上"] + Array(repeating: "我", count: 8)) == 0)
+    #expect(Conversation(tsv: "@\t4\t99\t晚上\t吃晚饭").cues.isEmpty)
+  }
+
+  @Test func continueEditingAllowsSameCodeAndDoesNotCommit() throws {
+    try session { typing, _ in
+      var host = ""
+      typing.insert = { host += $0 }
+      let code = KeypadIndex.code("niyaobuyaoyiqiquchizaofan")
+      typing.type(code, composing: true)
+      let version = typing.revision
+      var parts = try #require(typing.sentence?.parts)
+      let index = try #require(parts.firstIndex { $0.text == "吃早饭" })
+      parts[index].text = "外部内容"
+      #expect(!typing.continueSentence(parts, at: version))
+      parts[index].text = "吃晚饭"
+      #expect(typing.continueSentence(parts, at: version))
+      #expect(!typing.continueSentence(parts, at: version))
+      #expect(typing.pinyin == code)
+      typing.type("62", composing: true)
+      #expect(typing.choices.first?.text == "你要不要一起去吃晚饭吗")
+      #expect(typing.repairQuery() == nil && host.isEmpty)
+      typing.space()
+      #expect(host == "你要不要一起去吃晚饭吗")
+    }
+  }
+
+  @Test func changeSpellingAndRebaseMultipleEdits() throws {
+    try session { typing, _ in
+      for numeric in [false, true] {
+        typing.clear()
+        let key = "mingtianshangwujiudianzaigongsikaihui"
+        typing.type(numeric ? KeypadIndex.code(key) : key, composing: true)
+        var parts = try #require(typing.sentence?.parts)
+        let time = try #require(parts.firstIndex { $0.text == "九点" })
+        let place = try #require(parts.firstIndex { $0.text == "公司" })
+        parts[time].text = "十点半"
+        parts[place].text = "会议室"
+        #expect(typing.continueSentence(parts, at: typing.revision))
+        let expected = "mingtianshangwushidianbanzaihuiyishikaihui"
+        #expect(typing.pinyin == (numeric ? KeypadIndex.code(expected) : expected))
+        #expect(typing.caret == typing.pinyin.count)
+        typing.moveInComposition(by: -typing.caret)
+        typing.type(numeric ? "96" : "wo", composing: true)
+        #expect(typing.sentence?.text == "我明天上午十点半在会议室开会")
+        typing.backspace()
+        typing.backspace()
+        #expect(typing.sentence?.text == "明天上午十点半在会议室开会")
+        #expect(typing.recent.isEmpty)
+      }
+    }
+  }
+
+  @Test func mealAlternativesObeyLiteralKeysAndStaleResults() throws {
+    try session { typing, _ in
+      let prefix = KeypadIndex.code("niyaobuyaoyiqiqu")
+      typing.type(prefix + "chizao" + KeypadIndex.code("fan"), composing: true)
+      #expect(!typing.wordSwitches.contains { $0.choices.contains { $0.text == "吃晚饭" } })
+      let parts = try #require(typing.sentence?.parts)
+      let version = typing.revision
+      typing.clear(restricted: true)
+      #expect(!typing.continueSentence(parts, at: version))
+      #expect(typing.pinyin.isEmpty)
+    }
+  }
+
+  @Test func manualTimeChoiceReranksLaterWordsWithoutOverridingExplicitMeal() throws {
+    try session { typing, _ in
+      typing.type(KeypadIndex.code("mingtianwanshangqidianyiqiquchiwanfanma"), composing: true)
+      @MainActor func choose(_ text: String) throws {
+        let item = try #require(
+          typing.wordSwitches.first { $0.choices.contains { $0.text == text } })
+        let word = try #require(item.choices.first { $0.text == text })
+        typing.switchWord(item, to: word, at: typing.revision)
+      }
+      if typing.sentence?.text.contains("早上") == true { try choose("晚上") }
+      #expect(typing.sentence?.text.contains("吃晚饭") == true)
+      try choose("早上")
+      #expect(typing.sentence?.text.contains("吃早饭") == true)
+      try choose("吃完饭")
+      try choose("晚上")
+      #expect(typing.sentence?.text.contains("吃完饭") == true)
+    }
+  }
+
+  @Test func selectingAnEarlierPrefixKeepsTheRestOfTheDraft() throws {
+    try session { typing, _ in
+      let code = KeypadIndex.code("niyaobuyaoyiqiquchizaofan")
+      typing.type(code, composing: true)
+      let meal = try #require(typing.wordSwitches.first)
+      let dinner = try #require(meal.choices.first { $0.text == "吃晚饭" })
+      typing.switchWord(meal, to: dinner, at: typing.revision)
+      let first = try #require(typing.choices.first { $0.text == "你" })
+      typing.select(first)
+      #expect(typing.recent == "你")
+      #expect(typing.choices.first?.text == "要不要一起去吃晚饭")
+    }
+  }
+
+  @Test func compactSwitcherReachesEverySameCodeMeal() throws {
+    try session { typing, _ in
+      typing.type(KeypadIndex.code("mingtianwanshangqidianyiqiquchiwanfanma"), composing: true)
+      var meals = Set<String>()
+      for _ in 0..<3 {
+        let item = try #require(typing.wordSwitches.first { $0.part.text.hasPrefix("吃") })
+        meals.insert(item.part.text)
+        let next = try #require(item.next)
+        typing.switchWord(item, to: next, at: typing.revision)
+      }
+      #expect(meals == ["吃晚饭", "吃早饭", "吃完饭"])
+    }
+  }
+
+  @Test func oversizeDraftEditIsAtomic() throws {
+    try session { typing, _ in
+      let key = "mingtianshangwujiudian" + String(repeating: "nihao", count: 27) + "wo"
+      typing.type(key, composing: true)
+      let original = typing.choices
+      var parts = try #require(typing.sentence?.parts)
+      let clock = try #require(parts.firstIndex { $0.text == "九点" })
+      parts[clock].text = "十一点半"
+      let version = typing.revision
+      #expect(!typing.continueSentence(parts, at: version))
+      #expect(typing.pinyin == key && typing.revision == version && typing.choices == original)
+    }
+  }
+
+  @Test func longPreviewKeepsCompleteWords() {
+    let path = SentencePath(parts: [
+      .init(id: 0, spelling: "mingtian", text: "明天"),
+      .init(id: 8, spelling: "zaoshang", text: "早上"),
+      .init(id: 16, spelling: "ditiezhan", text: "地铁站"),
+      .init(id: 25, spelling: "jian", text: "见"),
+    ])
+    #expect(path.twoLines == "明天早上\n地铁站见")
+  }
 }

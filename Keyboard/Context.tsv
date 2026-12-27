@@ -8,34 +8,34 @@ now	who,at,doing,want,need,have,arrive,go,can,work,soon,adverb,neg	现在/xianza
 when	who,go,arrive,can,ask,meet,have,work,verb,at,see,meal,link,together,need,send,again,neg	什么时候/shenmeshihou 多久/duojiu 什么时候能/shenmeshihouneng 几号/jihao 哪天/natian 多长时间/duochangshijian 多会儿/duohuier
 at	wait,place,day,period,clock,near,city,where,who,work,doing,verb,ask,object,meal,here	在/zai 就在/jiuzai 还在/haizai 会在/huizai 到/dao 赶到/gandao 路过/luguo 跟着/genzhe
 from	place,city,near,who	从/cong 离/li
-where	end,meet,wait,meal,work,go,who,verb,doing	哪里/nali 哪儿/naer 哪边/nabian 哪/na 什么地方/shenmedifang 哪个地方/nagedifang 在哪/zaina 在哪里/zainali 在哪儿/zainaer 到哪儿/daonaer 到哪/daona
+where	travel,end,meet,wait,meal,work,go,who,verb,doing	哪里/nali 哪儿/naer 哪边/nabian 哪/na 什么地方/shenmedifang 哪个地方/nagedifang 在哪/zaina 在哪里/zainali 在哪儿/zainaer 到哪儿/daonaer 到哪/daona
 here	meet,wait,who,go,work,verb,meal,send,at	这里/zheli 这儿/zheer 那边/nabian 那里/nali 那儿/naer 这边/zhebian
-place	again,near,meet,who,go,work,verb,wait,together,arrive,link,see,end,meal,here,around,aux,at,send	公司/gongsi 酒店/jiudian 地铁站/ditiezhan 车站/chezhan 火车站/huochezhan 高铁站/gaotiezhan 办公室/bangongshi 会议室/huiyishi 家/jia 学校/xuexiao 公园/gongyuan 咖啡馆/kafeiguan 咖啡店/kafeidian 餐厅/canting 饭店/fandian 商场/shangchang 超市/chaoshi 博物馆/bowuguan 图书馆/tushuguan 机场/jichang 医院/yiyuan 银行/yinhang 电影院/dianyingyuan 健身房/jianshenfang 小区/xiaoqu 海边/haibian 路上/lushang 地铁/ditie 公交站/gongjiaozhan 楼下/louxia 店里/dianli 外面/waimian 教室/jiaoshi 门店/mendian 书店/shudian 体育馆/tiyuguan 餐馆/canguan 车上/cheshang 家里/jiali 宿舍/sushe 朋友家/pengyoujia 楼上/loushang 家门口/jiamenkou 路口/lukou 商店/shangdian 酒吧/jiuba 停车场/tingchechang 市中心/shizhongxin 车库/cheku 游乐场/youlechang 动物园/dongwuyuan
-near	wait,meet,link,who,verb,together,around,go,have,work,here	门口/menkou 门前/menqian 出站口/chuzhankou 进站口/jinzhankou 附近/fujin 旁边/pangbian 对面/duimian 出口/chukou 入口/rukou 里面/limian 外边/waibian 大厅/dating 楼下/louxia 楼上/loushang 这边/zhebian 那边/nabian 旁/pang 门外/menwai
+place	again,near,meet,who,go,work,verb,wait,together,arrive,link,see,end,meal,here,around,aux,at,send	公司/gongsi 酒店/jiudian 地铁站/ditiezhan 车站/chezhan 火车站/huochezhan 高铁站/gaotiezhan 办公室/bangongshi 会议室/huiyishi 家/jia 学校/xuexiao 公园/gongyuan 咖啡馆/kafeiguan 咖啡店/kafeidian 餐厅/canting 饭店/fandian 商场/shangchang 超市/chaoshi 博物馆/bowuguan 图书馆/tushuguan 机场/jichang 医院/yiyuan 银行/yinhang 电影院/dianyingyuan 健身房/jianshenfang 小区/xiaoqu 海边/haibian 路上/lushang 地铁/ditie 公交站/gongjiaozhan 楼下/louxia 店里/dianli 外面/waimian 教室/jiaoshi 门店/mendian 书店/shudian 体育馆/tiyuguan 餐馆/canguan 车上/cheshang 家里/jiali 宿舍/sushe 朋友家/pengyoujia 楼上/loushang 家门口/jiamenkou 路口/lukou 商店/shangdian 酒吧/jiuba 停车场/tingchechang 市中心/shizhongxin 车库/cheku 游乐场/youlechang 动物园/dongwuyuan 地方/difang 菜市场/caishichang 便利店/bianlidian 出租车站/chuzuchezhan 公交车站/gongjiaochezhan 商场门口/shangchangmenkou
+near	book,wait,meet,link,who,verb,together,around,go,have,work,here	门口/menkou 门前/menqian 出站口/chuzhankou 进站口/jinzhankou 附近/fujin 旁边/pangbian 对面/duimian 出口/chukou 入口/rukou 里面/limian 外边/waibian 大厅/dating 楼下/louxia 楼上/loushang 这边/zhebian 那边/nabian 旁/pang 门外/menwai
 city	go,work,see,who,at,near,arrive,weather,link,place,verb,meet,end	北京/beijing 上海/shanghai 广州/guangzhou 深圳/shenzhen 杭州/hangzhou 成都/chengdou 重庆/chongqing 南京/nanjing 武汉/wuhan 西安/xian 苏州/suzhou 长沙/changsha 天津/tianjin 香港/xianggang 东京/dongjing 日本/riben 韩国/hanguo 中国/zhongguo 新加坡/xinjiapo 云南/yunnan 中国人/zhongguoren 外国人/waiguoren
-go	place,city,who,do,see,meal,work,verb,arrive,meet,near,where,travel,ask,link,here,end,book,send,prep	去/qu 来/lai 回/hui 到/dao 过去/guoqu 出去/chuqu 带我去/daiwoqu 出来/chulai 回去/huiqu 回来/huilai 过来/guolai 一起去/yiqiqu 先去/xianqu 再去/zaiqu 赶去/ganqu 送到/songdao 开车去/kaichequ 坐地铁去/zuodetiequ
-travel	end,around,link,who,go,meal,see,verb	旅游/lvyou 旅行/lvxing 出差/chuchai 散步/sanbu 爬山/pashan 逛街/guangjie 跑步/paobu 打球/daqiu 运动/yundong 逛逛/guangguang 骑车/qiche 看展/kanzhan 玩/wan 玩儿/waner 游泳/youyong 度假/dujia 买菜/maicai 接你/jieni 接我/jiewo 接孩子/jiehaizi 走走/zouzou 约会/yuehui
-want	go,verb,meal,see,ask,prep,travel,book,who,at,have,day,period,work,send,together,need,do,neg	想/xiang 想要/xiangyao 想去/xiangqu 想和/xianghe 想跟/xianggen 打算/dasuan 准备/zhunbei 计划/jihua 希望/xiwang 决定/jueding 想不想/xiangbuxiang 要不要/yaobuyao 想请/xiangqing 想问/xiangwen 想知道/xiangzhidao 想吃/xiangchi 想喝/xianghe 想买/xiangmai
+go	place,city,who,do,see,meal,work,verb,arrive,meet,near,where,travel,ask,link,here,end,book,send,prep	去/qu 来/lai 回/hui 到/dao 过去/guoqu 出去/chuqu 带我去/daiwoqu 出来/chulai 回去/huiqu 回来/huilai 过来/guolai 一起去/yiqiqu 先去/xianqu 再去/zaiqu 赶去/ganqu 送到/songdao 开车去/kaichequ 坐地铁去/zuoditiequ 坐地铁/zuoditie 坐公交/zuogongjiao 坐火车/zuohuoche 坐飞机/zuofeiji 坐高铁/zuogaotie 坐车/zuoche 走路去/zouluqu
+travel	end,around,link,who,go,meal,see,verb	旅游/lvyou 旅行/lvxing 出差/chuchai 散步/sanbu 爬山/pashan 逛街/guangjie 跑步/paobu 打球/daqiu 运动/yundong 逛逛/guangguang 骑车/qiche 看展/kanzhan 玩/wan 玩儿/waner 游泳/youyong 度假/dujia 买菜/maicai 接你/jieni 接我/jiewo 接孩子/jiehaizi 走走/zouzou 约会/yuehui 游玩/youwan 徒步/tubu 踢球/tiqiu 打车/dache 骑自行车/qizixingche
+want	go,verb,meal,see,ask,prep,travel,book,who,at,have,day,period,work,send,together,need,do,neg	想/xiang 想要/xiangyao 想去/xiangqu 想和/xianghe 想跟/xianggen 打算/dasuan 准备/zhunbei 计划/jihua 希望/xiwang 决定/jueding 想不想/xiangbuxiang 要不要/yaobuyao 想请/xiangqing 想问/xiangwen 想知道/xiangzhidao 想吃/xiangchi 想喝/xianghe 想买/xiangmai 还要不要/haiyaobuyao 还去/haiqu
 need	duration,go,have,work,at,verb,do,ask,who,send,meet,see,remember,book,neg,together,prep,meal,travel,arrive	要/yao 需要/xuyao 得/dei 还要/haiyao 可能会/kenenghui 可能要/kenengyao 一定要/yidingyao 必须/bixu 应该/yinggai 不用/buyong 不要/buyao 要先/yaoxian
 can	state,period,go,verb,send,person,who,work,have,meet,ask,do,arrive,meal,together,prep,at,see,wait,end,again,book,remember	能/neng 可以/keyi 能不能/nengbuneng 可不可以/kebukeyi 能否/nengfou 会/hui 可以吗/keyima 可以帮/keyibang 能帮/nengbang 有没有空/youmeiyoukong 方便/fangbian 方便的话/fangbiandehua 是否可以/shifoukeyi 能够/nenggou 可能/keneng 有空/youkong
 have	object,quantity,period,when,ask,who,state,person,work,where,meal,end,what,neg,thing	有/you 没有/meiyou 还有/haiyou 有没有/youmeiyou 有点/youdian 有一点/youyidian 有个/youge 正在用/zhengzaiyong
 link	end,who,period,day,where,have,go,work,meal,ask,together,now,need,can,again,soon,verb,prep,how,meet,adverb	了/le 啦/la 的话/dehua 所以/suoyi 因为/yinwei 的时候/deshihou 后/hou 以后/yihou 之后/zhihou 完/wan 但是/danshi 不过/buguo 那/na 那就/najiu 的/de 过/guo
 prep	who,person,place,object,thing,quantity,together,period,verb,city	跟/gen 和/he 给/gei 对/dui 为/wei 把/ba 把这个/bazhege 把那个/banage 帮/bang 替/ti 让/rang 叫/jiao 等/deng 陪/pei 向/xiang 请/qing 问/wen 用/yong 关于/guanyu
 doing	work,go,verb,meal,travel,see,ask,at,object,what,do	正在/zhengzai 在忙/zaimang 还在忙/haizaimang 忙着/mangzhe 一直在/yizhizai 在做/zaizuo
-work	around,link,go,at,day,period,who,meet,verb,end,neg,together,how,object,soon,again,prep,need,can	开会/kaihui 上班/shangban 下班/xiaban 加班/jiaban 工作/gongzuo 起床/qichuang 睡醒/shuixing 出门/chumen 出发/chufa 学习/xuexi 上课/shangke 放学/fangxue 放假/fangjia 休息/xiuxi 回家/huijia 睡觉/shuijue 洗澡/xizao 面试/mianshi 开个会/kaigehui 去上班/qushangban 打卡/daka 忙/mang 忙完/mangwan 安排/anpai 讨论/taolun 沟通/goutong 确认/queren
+work	around,link,go,at,day,period,who,meet,verb,end,neg,together,how,object,soon,again,prep,need,can	开会/kaihui 上班/shangban 下班/xiaban 加班/jiaban 工作/gongzuo 起床/qichuang 睡醒/shuixing 出门/chumen 出发/chufa 学习/xuexi 上课/shangke 放学/fangxue 放假/fangjia 休息/xiuxi 回家/huijia 睡觉/shuijue 洗澡/xizao 面试/mianshi 开个会/kaigehui 去上班/qushangban 打卡/daka 忙/mang 忙完/mangwan 安排/anpai 讨论/taolun 沟通/goutong 确认/queren 开完会/kaiwanhui 开完/kaiwan 见完客户/jianwankehu 上完课/shangwanke 吃完早餐/chiwanzaocan 开始/kaishi 结束/jieshu 开始了/kaishile 结束了/jieshule 开车/kaiche 到岗/daogang 下课/xiake 上学/shangxue 加完班/jiawanban 完成了/wanchengle
 together	go,meal,travel,verb,see,work,do,meet,ask,book,prep,end	一起/yiqi 一块/yikuai 一起去/yiqiqu 一起吃/yiqichi 一起看/yiqikan 一起回/yiqihui
-meal	food,quantity,what,where,link,around,end,go,who,how,verb,together	吃/chi 喝/he 吃饭/chifan 吃个饭/chigefan 吃完饭/chiwanfan 吃了/chile 吃过/chiguo 吃点/chidian 吃完/chiwan 吃个/chige 喝点/hedian 喝杯/hebei 喝一杯/heyibei
-food	end,link,around,who,meal,go,how,verb,together	晚饭/wanfan 午饭/wufan 早饭/zaofan 早餐/zaocan 午餐/wucan 晚餐/wancan 夜宵/yexiao 火锅/huoguo 烧烤/shaokao 咖啡/kafei 奶茶/naicha 水/shui 面条/miantiao 米饭/mifan 饭/fan 菜/cai 东西/dongxi 水果/shuiguo 啤酒/pijiu 牛奶/niunai 茶/cha 汉堡/hanbao 披萨/pisa 好吃的/haochide
-quantity	object,food,person,place,thing,work,meet,verb,device	这个/zhege 那个/nage 一下/yixia 一个/yige 一点/yidian 一点儿/yidianer 一些/yixie 一份/yifen 一张/yizhang 一杯/yibei 一家/yijia 一次/yici 两个/liangge 几个/jige 两张/liangzhang 一件/yijian 一条/yitiao 一种/yizhong 这份/zhefen 这次/zheci 这些/zhexie 那些/naxie 这件/zhejian 那件/najian 一会儿/yihuer 一会儿/yihuier 一会/yihui 多少/duoshao
-book	quantity,place,object,food,thing,device,person,end	订/ding 预订/yuding 订了/dingle 订个/dingge 买/mai 定/ding 预约/yuyue 找/zhao 叫个/jiaoge 帮我订/bangwoding 订一张/dingyizhang 买个/maige
-object	send,verb,link,who,work,end,aux,how,need,can,have,meet,around,again,object,device	会议/huiyi 链接/lianjie 文件/wenjian 邮件/youjian 照片/zhaopian 视频/shipin 消息/xiaoxi 信息/xinxi 资料/ziliao 报告/baogao 方案/fangan 设计/sheji 项目/xiangmu 计划/jihua 地址/dizhi 定位/dingwei 电话/dianhua 邮箱/youxiang 网址/wangzhi 收件箱/shoujianxiang 短信/duanxin 通知/tongzhi 演示稿/yanshigao 附件/fujian 清单/qingdan 笔记/biji 记录/jilu 文件夹/wenjianjia 名片/mingpian 简历/jianli 快递单/kuaididan 订单/dingdan 火车票/huochepiao 高铁票/gaotiepiao 动车票/dongchepiao 汽车票/qichepiao 往返票/wangfanpiao 船票/chuanpiao 机票/jipiao 车票/chepiao 房间/fangjian 酒店房间/jiudianfangjian 时间/shijian 地点/didian 数据/shuju 表格/biaoge 文档/wendang 内容/neirong 合同/hetong 版本/banben 需求/xuqiu 电影/dianying 电影票/dianyingpiao 语言/yuyan 英语/yingyu 英文/yingwen 中文/zhongwen 日语/riyu 韩语/hanyu 课/ke 钱/qian 书/shu 票/piao 代码/daima 系统/xitong 软件/ruanjian 程序/chengxu 任务/renwu 进度/jindu 情况/qingkuang 结果/jieguo 会议链接/huiyilianjie 开会时间/kaihuishijian 资料包/ziliaobao
-thing	link,end,how,who,need,can,verb,have,adverb,aux,again,soon	事情/shiqing 问题/wenti 事/shi 办法/banfa 意思/yisi 困难/kunnan 关系/guanxi 消息/xiaoxi 好消息/haoxiaoxi 事儿/shier 活动/huodong 想法/xiangfa 机会/jihui 原因/yuanyin
-device	verb,aux,link,object,send,end,adverb,need,have	手机/shouji 电脑/diannao 耳机/erji 充电器/chongdianqi 电源/dianyuan 钥匙/yaoshi 快递/kuaidi 外卖/waimai 雨伞/yusan 伞/san 衣服/yifu 行李/xingli 包/bao 身份证/shenfenzheng 护照/huzhao 公交车/gongjiaoche 高铁/gaotie 飞机/feiji 出租车/chuzuche
-verb	duration,quantity,who,object,device,thing,link,around,go,prep,person,end,again,food,where,what,work,see,meet,send,place,travel,how,neg	带/dai 拿/na 开/kai 关/guan 放/fang 取/qu 送/song 看看/kankan 试试/shishi 查/cha 查收/chashou 带上/daishang 带伞/daisan 拿一下/nayixia 取一下/quyixia 注意/zhuyi 带着/daizhe 穿/chuan 交/jiao 提交/tijiao 安装/anzhuang 更新/gengxin 完成/wancheng 处理/chuli 修复/xiufu 解决/jiejue 改到/gaidao 改成/gaicheng 推迟/tuichi 提前/tiqian 取消/quxiao 延期/yanqi 改一下/gaiyixia 修改/xiugai 使用/shiyong 下载/xiazai 测试/ceshi 做好/zuohao 整理/zhengli 准备好/zhunbeihao 看完/kanwan 做完/zuowan 弄好/nonghao 找到/zhaodao 告诉/gaosu 知道/zhidao 确定/queding 收到/shoudao 收到啦/shoudaola 收到了/shoudaole 收到过/shoudaoguo 听说/tingshuo 打开/dakai 关掉/guandiao 关门/guanmen 开窗/kaichuang 窗/chuang 关窗/guanchuang 帮忙/bangmang 看一下/kanyixia 照顾/zhaogu 小心/xiaoxin 写/xie 写完/xiewan 看过/kanguo 说/shuo 说一下/shuoyixia 聊/liao 学/xue 学会/xuehui 换/huan 了解/liaojie 了解一下/liaojieyixia 走/zou 找找/zhaozhao 试一下/shiyixia 想想/xiangxiang 赶紧/ganjin 买好/maihao 等一下/dengyixia 稍等一下/shaodengyixia 稍等/shaodeng 放心/fangxin 解释/jieshi 记住/jizhu 学好/xuehao 返回/fanhui 按时/anshi 到达/daoda 参加/canjia 选择/xuanze 定好/dinghao 定下来/dingxialai 约好/yuehao 订好/dinghao 订到/dingdao 订票/dingpiao 改签/gaiqian 退票/tuipiao 延迟/yanchi 延后/yanhou 延误/yanwu 等待/dengdai
+meal	food,quantity,what,where,link,around,end,go,who,how,verb,together	吃/chi 喝/he 吃饭/chifan 吃个饭/chigefan 吃完饭/chiwanfan 吃了/chile 吃过/chiguo 吃点/chidian 吃完/chiwan 吃个/chige 喝点/hedian 喝杯/hebei 喝一杯/heyibei 吃早饭/chizaofan 吃晚饭/chiwanfan 吃午饭/chiwufan 吃早餐/chizaocan 吃晚餐/chiwancan 吃午餐/chiwucan 吃夜宵/chiyexiao 吃完早饭/chiwanzaofan 吃完晚饭/chiwanwanfan 吃完午饭/chiwanwufan
+food	soon,end,link,around,who,meal,go,how,verb,together	晚饭/wanfan 午饭/wufan 早饭/zaofan 早餐/zaocan 午餐/wucan 晚餐/wancan 夜宵/yexiao 火锅/huoguo 烧烤/shaokao 咖啡/kafei 奶茶/naicha 水/shui 面条/miantiao 米饭/mifan 饭/fan 菜/cai 东西/dongxi 水果/shuiguo 啤酒/pijiu 牛奶/niunai 茶/cha 汉堡/hanbao 披萨/pisa 好吃的/haochide
+quantity	end,object,food,person,place,thing,work,meet,verb,device	这个/zhege 那个/nage 一下/yixia 一个/yige 一点/yidian 一点儿/yidianer 一些/yixie 一份/yifen 一张/yizhang 一杯/yibei 一家/yijia 一次/yici 两个/liangge 几个/jige 两张/liangzhang 一件/yijian 一条/yitiao 一种/yizhong 这份/zhefen 这次/zheci 这些/zhexie 那些/naxie 这件/zhejian 那件/najian 一会儿/yihuer 一会儿/yihuier 一会/yihui 多少/duoshao
+book	quantity,place,object,food,thing,device,person,end	订/ding 预订/yuding 订了/dingle 订个/dingge 买/mai 定/ding 预约/yuyue 找/zhao 叫个/jiaoge 帮我订/bangwoding 订一张/dingyizhang 买个/maige 找个/zhaoge 找家/zhaojia 买点/maidian 买了/maile 订个票/dinggepiao
+object	send,verb,link,who,work,end,aux,how,need,can,have,meet,around,again,object,device	会议/huiyi 链接/lianjie 文件/wenjian 邮件/youjian 照片/zhaopian 视频/shipin 消息/xiaoxi 信息/xinxi 资料/ziliao 报告/baogao 方案/fangan 设计/sheji 项目/xiangmu 计划/jihua 地址/dizhi 定位/dingwei 电话/dianhua 邮箱/youxiang 网址/wangzhi 收件箱/shoujianxiang 短信/duanxin 通知/tongzhi 演示稿/yanshigao 附件/fujian 清单/qingdan 笔记/biji 记录/jilu 文件夹/wenjianjia 名片/mingpian 简历/jianli 快递单/kuaididan 订单/dingdan 火车票/huochepiao 高铁票/gaotiepiao 动车票/dongchepiao 汽车票/qichepiao 往返票/wangfanpiao 船票/chuanpiao 机票/jipiao 车票/chepiao 房间/fangjian 酒店房间/jiudianfangjian 时间/shijian 地点/didian 数据/shuju 表格/biaoge 文档/wendang 内容/neirong 合同/hetong 版本/banben 需求/xuqiu 电影/dianying 电影票/dianyingpiao 语言/yuyan 英语/yingyu 英文/yingwen 中文/zhongwen 日语/riyu 韩语/hanyu 课/ke 钱/qian 书/shu 票/piao 代码/daima 系统/xitong 软件/ruanjian 程序/chengxu 任务/renwu 进度/jindu 情况/qingkuang 结果/jieguo 会议链接/huiyilianjie 开会时间/kaihuishijian 资料包/ziliaobao 日期/riqi 航班/hangban 日程/richeng 车次/checi
+thing	link,end,how,who,need,can,verb,have,adverb,aux,again,soon	事情/shiqing 问题/wenti 事/shi 办法/banfa 意思/yisi 困难/kunnan 关系/guanxi 消息/xiaoxi 好消息/haoxiaoxi 事儿/shier 活动/huodong 想法/xiangfa 机会/jihui 原因/yuanyin 比赛/bisai 行程/xingcheng 礼物/liwu
+device	verb,aux,link,object,send,end,adverb,need,have	手机/shouji 电脑/diannao 耳机/erji 充电器/chongdianqi 电源/dianyuan 钥匙/yaoshi 快递/kuaidi 外卖/waimai 雨伞/yusan 伞/san 衣服/yifu 行李/xingli 包/bao 身份证/shenfenzheng 护照/huzhao 公交车/gongjiaoche 高铁/gaotie 飞机/feiji 出租车/chuzuche 火车/huoche 动车/dongche 公交/gongjiao
+verb	duration,quantity,who,object,device,thing,link,around,go,prep,person,end,again,food,where,what,work,see,meet,send,place,travel,how,neg	带/dai 拿/na 开/kai 关/guan 放/fang 取/qu 送/song 看看/kankan 试试/shishi 查/cha 查收/chashou 带上/daishang 带伞/daisan 拿一下/nayixia 取一下/quyixia 注意/zhuyi 带着/daizhe 穿/chuan 交/jiao 提交/tijiao 安装/anzhuang 更新/gengxin 完成/wancheng 处理/chuli 修复/xiufu 解决/jiejue 改到/gaidao 改成/gaicheng 推迟/tuichi 提前/tiqian 取消/quxiao 延期/yanqi 改一下/gaiyixia 修改/xiugai 使用/shiyong 下载/xiazai 测试/ceshi 做好/zuohao 整理/zhengli 准备好/zhunbeihao 看完/kanwan 做完/zuowan 弄好/nonghao 找到/zhaodao 告诉/gaosu 知道/zhidao 确定/queding 收到/shoudao 收到啦/shoudaola 收到了/shoudaole 收到过/shoudaoguo 听说/tingshuo 打开/dakai 关掉/guandiao 关门/guanmen 开窗/kaichuang 窗/chuang 关窗/guanchuang 帮忙/bangmang 看一下/kanyixia 照顾/zhaogu 小心/xiaoxin 写/xie 写完/xiewan 看过/kanguo 说/shuo 说一下/shuoyixia 聊/liao 学/xue 学会/xuehui 换/huan 了解/liaojie 了解一下/liaojieyixia 走/zou 找找/zhaozhao 试一下/shiyixia 想想/xiangxiang 赶紧/ganjin 买好/maihao 等一下/dengyixia 稍等一下/shaodengyixia 稍等/shaodeng 放心/fangxin 解释/jieshi 记住/jizhu 学好/xuehao 返回/fanhui 按时/anshi 到达/daoda 参加/canjia 选择/xuanze 定好/dinghao 定下来/dingxialai 约好/yuehao 订好/dinghao 订到/dingdao 订票/dingpiao 改签/gaiqian 退票/tuipiao 延迟/yanchi 延后/yanhou 延误/yanwu 等待/dengdai 转交/zhuanjiao 接/jie 乘坐/chengzuo 乘/cheng 坐/zuo 换乘/huancheng 搭/da 取票/qupiao 送给/songgei 取件/qujian 赶/gan 赶上/ganshang 出示/chushi 确认好/querenhao 见一面/jianyimian 看电影/kandianying
 do	what,thing,object,food,link,around,work,who,quantity,end	做/zuo 干/gan 弄/nong 办/ban 直接做/zhijiezuo
 see	object,who,person,quantity,thing,link,end,what,how,travel,place	看/kan 看看/kankan 看到/kandao 看下/kanxia 听/ting 听听/tingting 看一看/kanyikan 见到/jiandao
 send	who,person,object,quantity,end,link,prep,thing,around,what	发到/fadao 寄到/jidao 发给您/fageinin 发给大家/fageidajia 发送到/fasongdao 发送/fasong 发/fa 发给/fagei 发给我/fageiwo 发给你/fageini 发个/fage 发一份/fayifen 回复/huifu 回个/huige 传给/chuangei 分享/fenxiang 打电话/dadianhua 打个电话/dagedianhua 回电话/huidianhua 回消息/huixiaoxi 留言/liuyan 联系/lianxi 联系一下/lianxiyixia 通知/tongzhi 转发/zhuanfa 告诉/gaosu 确认一下/querenyixia 沟通一下/goutongyixia 说一声/shuoyisheng
-ask	who,person,what,when,where,object,thing,how,go,verb,can,prep,state,end,see,need,do	请问/qingwen 问一下/wenyixia 麻烦/mafan 麻烦你/mafanni 麻烦您/mafannin 请/qing 请你/qingni 请帮我/qingbangwo 帮我/bangwo 帮忙/bangmang 请稍等/qingshaodeng
+ask	who,person,what,when,where,object,thing,how,go,verb,can,prep,state,end,see,need,do	请问/qingwen 问一下/wenyixia 麻烦/mafan 麻烦你/mafanni 麻烦您/mafannin 请/qing 请你/qingni 请帮我/qingbangwo 帮我/bangwo 帮忙/bangmang 请稍等/qingshaodeng 能不能帮我/nengbunengbangwo 能帮我/nengbangwo 可以帮我/keyibangwo
 wait	duration,who,person,quantity,link,around,end,verb,go,meet,prep	等/deng 等等/dengdeng 等一下/dengyixia 等会/denghui 等会儿/denghuier 等一会儿/dengyihuier 等你/dengni 等我/dengwo 等着/dengzhe 等到/dengdao 稍等一下/shaodengyixia
 again	end,prep,send,go,verb,see,work,ask,meet,who,do,together,day,meal	再/zai 再次/zaici 再来/zailai 重新/chongxin 回头/huitou 改天/gaitian
 already	at,go,verb,work,send,arrive,meal,see,book,prep,need,neg,link,have,doing,state	已经/yijing 都已经/douyijing 刚刚/ganggang 刚/gang 终于/zhongyu 早就/zaojiu 还没/haimei 还没有/haimeiyou
@@ -53,7 +53,7 @@ weather	soon,state,adverb,link,who,need,can,neg,remember,how,end	天气/tianqi �
 aux	object,person,who,thing,what,day,weather,period,clock,food,device,place,travel,state,verb,link,end,neg	是/shi 的/de 地/de 得/de 这/zhe 那/na 还有/haiyou 就是/jiushi 是不是/shibushi 都是/doushi
 like	who,person,go,food,verb,work,see,travel,meal,object,device,end,link	喜欢/xihuan 爱/ai 想念/xiangnian 想你/xiangni 爱你/aini
 thanks	who,person,end,link,verb,prep,quantity	谢谢/xiexie 感谢/ganxie 谢谢你/xiexieni 辛苦/xinku 辛苦了/xinkule 不客气/bukeqi 你好/nihao 大家好/dajiahao 早上好/zaoshanghao 晚安/wanan 祝/zhu 恭喜/gongxi 生日快乐/shengrikuaile
-end	who,day,now	吗/ma 吧/ba 呢/ne 啊/a 了/le 哈/ha 哦/o 呀/ya 嘛/ma 啦/la 好吗/haoma 可以吗/keyima 好不好/haobuhao 好吧/haoba 行吗/xingma 对吗/duima 可以吧/keyiba 没关系/meiguanxi
+end	who,day,now	吗/ma 吧/ba 呢/ne 啊/a 了/le 哈/ha 哦/o 呀/ya 嘛/ma 啦/la 好吗/haoma 可以吗/keyima 好不好/haobuhao 好吧/haoba 行吗/xingma 对吗/duima 可以吧/keyiba 没关系/meiguanxi 了吗/lema
 season	compare,weather,adverb,state,link,who,go,neg,prep	春天/chuntian 夏天/xiatian 秋天/qiutian 冬天/dongtian 去年/qunian 上个月/shanggeyue 下个月/xiageyue 上周/shangzhou
 compare	day,season,who,thing,quantity,place,person	比/bi 没有那么/meiyouname 更加/gengjia
 duration	end,around,link,who,go,at,work,can,arrive,meet,again,soon	半小时/banxiaoshi 半个小时/bangexiaoshi 一小时/yixiaoshi 一个小时/yigexiaoshi 两小时/liangxiaoshi 两个小时/lianggexiaoshi 三小时/sanxiaoshi 三个小时/sangexiaoshi 一刻钟/yikezhong 一分钟/yifenzhong 两分钟/liangfenzhong 三分钟/sanfenzhong 五分钟/wufenzhong 十分钟/shifenzhong 十五分钟/shiwufenzhong 二十分钟/ershifenzhong 三十分钟/sanshifenzhong 四十分钟/sishifenzhong 四十五分钟/sishiwufenzhong 五十分钟/wushifenzhong 几分钟/jifenzhong 几个小时/jigexiaoshi 一整天/yizhengtian 半天/bantian
@@ -744,3 +744,38 @@ duration	end,around,link,who,go,at,work,can,arrive,meet,again,soon	半小时/ban
 +	黄石	市	港区
 +	黄金	周	湾
 +	黑龙	江	江省
+@	6	7	早上,早晨,明早,今早,上午,一早,起床	吃早饭,早饭,早餐,跑步
+@	6	7	晚上,今晚,明晚,下班,傍晚,夜里	吃晚饭,晚饭,晚餐,散步
+@	6	6	早饭,吃早饭,早餐,吃完早饭	上班,去上班,公司,上课,学校
+@	4	5	晚饭,吃晚饭,晚餐	散步,回家,睡觉
+@	6	1	吃完饭,开完会,下班,忙完,到家	以后,之后,再,就,后
+@	4	1	吃晚饭,吃早饭,吃午饭	了吗,了,吗,吧
+@	3	1	去,一起,一起去,想,准备,要不要,想去	吃早饭,吃午饭,吃晚饭
+@	-5	1	去,一起去,想去	吃完饭
+@	5	1	哪里,哪儿	玩,玩儿,游玩,旅游,吃饭
+@	5	1	比较,非常,挺,太	晚,早,难,忙,好,方便,合适,远,近,累,冷,热
+@	-5	1	比较,非常,挺	要,会,哪,回
+@	5	5	加班,下班,回家,晚点,晚上,可能会	晚,晚到
+@	4	1	一下,好吗,可以,方便,了吗,好,行	吗
+@	5	4	机票,高铁票,车票,火车票,房间,酒店,餐厅,票	订,订好,订了,预订
+@	5	4	时间,日期,地点,开会时间	定,定好,定下来
+@	4	1	坐,乘,乘坐	地铁,公交车,火车,高铁,飞机,出租车
+@	4	1	机场,火车站,车站,高铁站,去,先去	接,接我,接你,接孩子
+@	4	1	附近,想,要,去	找,找个,找家
+@	4	1	找个,找家,找,订个,订	地方,餐厅,酒店,饭店,房间,咖啡馆
+@	4	1	开会,会议,活动,什么时候,几点,比赛	开始,结束,取消
+@	4	1	以前,之后,之前,然后,等会儿,马上	会,先,要
+@	4	1	再,重新,回头,稍后	给,跟,发,发给,联系
+@	4	1	七点,八点,九点,十点,六点,五点	要,去,出发,到
+@	4	1	下雨,下雪,降温	还,就,的话,要,我们
+@	4	3	下雨,下雪	还要不要,还去,不去,改天,带伞,带上
+@	4	1	我,你,等我,等你,我们,同事	开完会
+@	4	1	会,要,先,可以,帮我,麻烦你	转交,转发,发给,带上,送到,提交
+@	4	1	超市,商场,书店,去	买,买点,买个
+@	3	1	买点,买,买个	东西,水果,牛奶,菜,书,礼物
+@	3	1	明天,后天,今天,需要,准备	要
+@	3	1	早上,上午	六点,七点,八点,九点
+@	4	1	什么时候,哪里,哪儿	出发,见面,集合,开会
+@	4	1	我,你,他,她,大家,我们	打电话,发,回电话
+@	-6	1	搭,拿,喝	消息,邮件,文件,地址
+@	5	1	比较,很,太	晚到,晚点

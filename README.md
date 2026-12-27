@@ -2,13 +2,15 @@
 
 输入自己想说的话，挑出一个词，听它怎么读，再试着把它放回句子。可直接在 iPhone 的第三方键盘中使用，学习和答题不会替换正在编辑的原文。
 
-**0.14.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
+**0.15.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
 
-<img src="docs/screens/v14/glide.png" width="30%" alt="滑出 nihao，松手预览候选"> <img src="docs/screens/v14/learn.png" width="30%" alt="选中你好后看到英语和音标"> <img src="docs/screens/v14/after.png" width="30%" alt="九宫格整句输入能不能晚半个小时">
+<img src="docs/screens/v15/finalMeal.png" width="30%" alt="九宫格同码餐食备选"> <img src="docs/screens/v15/finalEdit.png" width="30%" alt="修改吃早饭为吃晚饭"> <img src="docs/screens/v15/finalLong.png" width="30%" alt="保留改词继续输入，长句按词分行">
 
 iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启完全访问，没有发送消息。
 
-[英文滑行](docs/screens/v14/english.png) · [中文读音](docs/screens/v14/englishLearn.png) · [联想初始顺序](docs/screens/v14/wo.png) · [点选两次后](docs/screens/v14/pair.png) · [九宫格旧版对照](docs/screens/v14/before.png)
+[旧版九宫格](docs/screens/v15/before.png) · [新版九宫格](docs/screens/v15/finalMeal.png) · [早上和早饭](docs/screens/v15/morning.png) · [切换到晚上](docs/screens/v15/evening.png) · [上屏结果](docs/screens/v15/finalCommit.png)
+
+[中文滑行](docs/screens/v14/glide.png) · [英语音标](docs/screens/v14/learn.png) · [英文滑行](docs/screens/v14/english.png) · [中文读音](docs/screens/v14/englishLearn.png) · [联想初始顺序](docs/screens/v14/wo.png) · [点选两次后](docs/screens/v14/pair.png) · [九宫格旧版对照](docs/screens/v14/before.png)
 
 [个人词条](docs/screens/v13/editfull.png) · [地名组句](docs/screens/v13/personal.png) · [错拼对照](docs/screens/v13/repair.png)
 
@@ -59,11 +61,12 @@ iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启�
 
 ## 长句与智能联想
 
+- 九宫格里「早上」与「晚上」的数字相同。输入「明天早上七点一起去吃早饭吗」后，点顶栏「早上」切成「晚上」，后面的餐食会重新排序。先手选过的词会保留。出现多个歧义时，可在顶栏反复点词切换，或进「改词」查看备选。
+- 点「改词」把「吃早饭」换成「吃晚饭」，再点「继续输入」，就能接着打「然后去公园散步」。这时整句都留在键盘里。确认首选才写入当前 App。也可以在改词面板直接点「整句上屏」。
+
 - 九宫格打「我们明天七点半起床」时，七点半和四点半对应同一串数字。直接点键盘顶栏中的备选时间即可切换。继续打下去会保留手选的读法。删除或修改对应按键时会重新计算。
 - 选中「明天」后点「接龙」，在键盘内预览「上午九点 → 在会议室开会」。可以撤回上一步，点「确认追加」才把后半句写入输入框。日常短联想仍可直接点按输入。
 - 选中一些常用的日程表达后，键盘会离线显示英语、日语或韩语。支持今天、明天、后天的部分整点和半点表达，覆盖开会、见面和起床等有限句型。时间和地点仍需自行核对。
-
-
 - 两种布局支持连续输入最多 160 个拼音按键。试试 `mingtianshangwujiudianzaigongsikaihui`。整句候选出现后点「改词」，选「九点」可以换成「十点」或「九点半」，也能改同音词。点「整句上屏」才写入当前输入框。返回会舍弃这次改词并保留原拼音。
 - 在「键盘 → 试打 → 联想」或其他 App 里输入[我想](docs/screens/v11/newflow1.png)，再点[去](docs/screens/v11/newflow2.png)、[博物馆](docs/screens/v11/newflow3.png)、[看展](docs/screens/v11/newflow4.png)。英语也有常见后续表达，例如 Thank → you → so much。
 - 点联想栏的 × 收起本次提示。左上角语言按钮 → 输入偏好，可以关闭智能联想，或单独开启「联想常用语」。个人联想默认关闭，只利用用户自己保存的键盘常用语。拼音、组句、联想和改词均在本机完成。

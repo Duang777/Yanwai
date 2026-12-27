@@ -14,9 +14,30 @@ struct Conversation {
   }
   var readings = [String: [Word]]()
   var digits = [String: [Word]]()
+  private(set) var primaryReading = [String: String]()
   var classes = [String: String]()
   var links = [String: Set<String>]()
   var continuations = [String: [String]]()
+
+  struct Cues {
+    var weights = [String: (distance: Int, score: Int)]()
+    var limit = 1
+
+    /// Combine immediate grammar with the nearest topical clue, stopping at a new day.
+    func score(previous: () -> Word?) -> Int {
+      var immediate = 0
+      for distance in 1...limit {
+        guard let word = previous() else { break }
+        if let cue = weights[word.text], distance <= cue.distance {
+          if cue.distance > 1 { return immediate + cue.score }
+          immediate = cue.score
+        }
+        if word.tag == "day" { break }
+      }
+      return immediate
+    }
+  }
+  private(set) var cues = [String: Cues]()
 
   private var rowIDs = [String: Int]()
 
@@ -24,6 +45,20 @@ struct Conversation {
     for line in tsv.split(separator: "\n") {
       let fields = line.split(separator: "\t").map(String.init)
       guard fields.count >= 3 else { continue }
+      if fields[0] == "@" {
+        guard fields.count == 5, let score = Int(fields[1]), (-12...12).contains(score),
+          let distance = Int(fields[2]), (1...8).contains(distance)
+        else { continue }
+        for word in fields[4].split(separator: ",").map(String.init) {
+          var entry = cues[word] ?? Cues()
+          entry.limit = max(entry.limit, distance)
+          for cue in fields[3].split(separator: ",") {
+            entry.weights[String(cue)] = (distance, score)
+          }
+          cues[word] = entry
+        }
+        continue
+      }
       if fields[0] == "+" {
         rowIDs[fields[1]] = rowIDs.count
         continuations[fields[1]] = Array(fields.dropFirst(2))
@@ -35,6 +70,7 @@ struct Conversation {
         let pair = term.split(separator: "/").map(String.init)
         guard pair.count == 2 else { continue }
         let word = Word(text: pair[0], spelling: pair[1], tag: tag)
+        primaryReading[word.text] = word.spelling
         classes[word.text] = tag
         readings[word.spelling, default: []].append(word)
         digits[KeypadIndex.code(word.spelling), default: []].append(word)
@@ -146,14 +182,19 @@ struct Conversation {
   func switches(for path: SentencePath, mask: String) -> [WordSwitch] {
     guard mask.contains(where: \.isNumber) else { return [] }
     return path.parts.compactMap { part in
-      guard let tag = classes[part.text], ["clock", "period", "weather"].contains(tag) else {
+      guard let tag = classes[part.text],
+        ["clock", "period", "weather", "meal", "food", "travel"].contains(tag)
+          || ["早", "晚"].contains(part.text)
+      else {
         return nil
       }
       let raw = String(mask.dropFirst(part.id).prefix(part.spelling.count))
       let code = KeypadIndex.code(part.spelling)
       var seen = Set([part.text])
       let others = (digits[code] ?? []).filter { item in
-        let same = item.tag == tag || Set([item.text, part.text]) == ["下午", "下雨"]
+        let same =
+          (item.tag == tag && part.text.count >= 2) || Set([item.text, part.text]) == ["下午", "下雨"]
+          || Set([item.text, part.text]) == ["早", "晚"]
         return same && NineKey.matches(item.spelling, mask: raw) && seen.insert(item.text).inserted
       }
       guard !others.isEmpty else { return nil }
@@ -200,6 +241,13 @@ struct WordSwitch: Identifiable, Equatable {
   let part: SentencePart
   let choices: [Conversation.Word]
   var id: Int { part.id }
+
+  // The compact strip has one button per ambiguity. Repeated taps must reach
+  // every reading even if there are more than two (吃晚饭 / 吃完饭 / 吃早饭).
+  var next: Conversation.Word? {
+    let sorted = choices.sorted { $0.text < $1.text }
+    return sorted.first { $0.text > part.text } ?? sorted.first
+  }
 }
 
 struct SentencePart: Identifiable, Equatable {
@@ -211,6 +259,19 @@ struct SentencePart: Identifiable, Equatable {
 struct SentencePath {
   var parts: [SentencePart]
   var text: String { parts.map(\.text).joined() }
+  /// Split near the visual midpoint without separating a word across rows.
+  var twoLines: String {
+    guard parts.count > 1 else { return text }
+    let value = text
+    let count = value.count
+    var offset = 0
+    var split = 0
+    for part in parts.dropLast() {
+      offset += part.text.count
+      if abs(count - 2 * offset) < abs(count - 2 * split) { split = offset }
+    }
+    return String(value.prefix(split)) + "\n" + value.dropFirst(split)
+  }
   var consumed: Int { parts.last.map { $0.id + $0.spelling.utf8.count } ?? 0 }
 }
 
@@ -227,6 +288,23 @@ struct SentenceDecoder {
   private var prior = ""
   private var locks = [Int: Conversation.Word]()
   private var numeric = false
+
+  // Visit the actual predecessor chain of this hypothesis. The same final
+  // syllables may follow different times, places, or actions in other paths.
+  private func cueScore(_ cues: Conversation.Cues, endingAt start: Int, state: State) -> Int {
+    var position = start
+    var current: State? = state
+    return cues.score {
+      guard let step = current else { return nil }
+      if position == 0 {
+        current = nil
+      } else {
+        position -= step.word.spelling.utf8.count
+        current = columns[position][step.previous]
+      }
+      return step.word
+    }
+  }
 
   mutating func paths(
     input: String, context: String, model: Conversation, dictionary: Pinyin, index: KeypadIndex,
@@ -288,13 +366,14 @@ struct SentenceDecoder {
         for (rank, word) in words.prefix(16).enumerated() {
           let cost = word.tag.isEmpty ? 13 + word.text.count : 7 + min(3, rank)
           // Preserve a second predecessor. Two readings can merge at the same final word.
+          let cues = model.cues[word.text]
           var first: State?
           var second: State?
           for (slot, item) in columns[start].enumerated() {
             let prev = start - item.word.spelling.utf8.count
             let before = start > 0 ? columns[prev][item.previous].word : nil
             let score =
-              item.score - cost
+              item.score - cost + (cues.map { cueScore($0, endingAt: start, state: item) } ?? 0)
               + model.transition(from: item.word.text, tag: item.word.tag, to: word, before: before)
             let option = State(score: score, previous: slot, word: word)
             if score > (first?.score ?? Int.min) {
@@ -346,7 +425,8 @@ struct SentenceDecoder {
         parts.append(.init(id: end, spelling: step.word.spelling, text: step.word.text))
         slot = step.previous
       }
-      guard known >= 2 || (parts.count == 1 && !initial.isEmpty && known == 1) else { continue }
+      guard !locks.isEmpty || known >= 2 || (parts.count == 1 && !initial.isEmpty && known == 1)
+      else { continue }
       let path = SentencePath(parts: parts.reversed())
       if seen.insert(path.text).inserted { results.append(path) }
       if results.count == 3 { break }

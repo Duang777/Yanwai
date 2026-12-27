@@ -103,6 +103,7 @@ final class InputSession {
   private var activeModel: Conversation { disabled ? conversation : personalized ?? conversation }
   func reloadTerms(_ terms: PersonalDictionary) {
     guard personalDictionary != terms else { return }
+    lockedWords = lockedWords.filter { !personalizedTexts.contains($0.value.text) }
     personalDictionary = terms
     personalizedTexts = Set(terms.entries.map(\.text))
     personalized = terms.entries.isEmpty ? nil : terms.augment(conversation)
@@ -217,37 +218,100 @@ final class InputSession {
     commit((space ? " " : "") + value, separating: true)
   }
 
-  func alternatives(for part: SentencePart) -> [String] {
+  private func replacements(for part: SentencePart) -> [Conversation.Word] {
     guard sentence?.parts.contains(part) == true else { return [] }
-    let matching = wordSwitches.first(where: { $0.part == part })?.choices.map(\.text) ?? []
-    var words = [part.text] + matching
-    words += dictionary().direct(part.spelling, limit: 2) + conversation.related(part.text)
+    let model = activeModel
+    let lexicon = dictionary()
     let key = part.spelling
-    let mask = String(pinyin.lowercased().dropFirst(part.id).prefix(key.count))
+    var result = [Conversation.Word]()
+    var seen = Set<String>()
+    func add(_ text: String, _ spelling: String) {
+      guard seen.insert(text).inserted else { return }
+      result.append(.init(text: text, spelling: spelling, tag: model.classes[text] ?? ""))
+    }
+    add(part.text, key)
+    for word in wordSwitches.first(where: { $0.part == part })?.choices ?? [] {
+      add(word.text, word.spelling)
+    }
+    for text in lexicon.direct(key, limit: 2) { add(text, key) }
+    for text in conversation.related(part.text) {
+      if let spelling = conversation.primaryReading[text] { add(text, spelling) }
+    }
     var readings = [key]
     if containsDigits {
+      let mask = String(pinyin.lowercased().dropFirst(part.id).prefix(key.count))
       readings += (keypadIndex ?? .shared).words("p" + KeypadIndex.code(key)).filter {
         NineKey.matches($0, mask: mask) && $0 != key
       }
     }
     for spelling in readings.prefix(8) {
-      words += (activeModel.readings[spelling] ?? []).map(\.text)
-      words += dictionary().direct(spelling, limit: 24)
+      for word in model.readings[spelling] ?? [] { add(word.text, spelling) }
+      for text in lexicon.direct(spelling, limit: 24) { add(text, spelling) }
     }
-    var seen = Set<String>()
-    return words.filter { seen.insert($0).inserted }
+    return result
+  }
+
+  func alternatives(for part: SentencePart) -> [String] {
+    replacements(for: part).map(\.text)
+  }
+
+  private func validatedEdits(_ parts: [SentencePart], at version: Int) -> [Int: Conversation.Word]?
+  {
+    guard revision == version, let original = sentence, parts.count == original.parts.count,
+      original.consumed == pinyin.count
+    else { return nil }
+    var edits = [Int: Conversation.Word]()
+    for (old, new) in zip(original.parts, parts) {
+      guard old.id == new.id, old.spelling == new.spelling else { return nil }
+      if old.text == new.text { continue }
+      guard let word = replacements(for: old).first(where: { $0.text == new.text }) else {
+        return nil
+      }
+      edits[old.id] = word
+    }
+    return edits
   }
 
   func confirmSentence(_ parts: [SentencePart], at version: Int) {
-    guard revision == version, let original = sentence, parts.count == original.parts.count,
-      zip(original.parts, parts).allSatisfy({ old, new in
-        old.id == new.id && old.spelling == new.spelling
-          && (old.text == new.text || alternatives(for: old).contains(new.text))
-      })
-    else { return }
+    guard validatedEdits(parts, at: version) != nil else { return }
     let value = parts.map(\.text).joined()
     compose("")
     commit(value, separating: true)
+  }
+
+  /// Rebuild only edited spans. Keep exact masks for homophones and rebase
+  /// any earlier locks when the replacement needs more or fewer keys.
+  @discardableResult
+  func continueSentence(_ parts: [SentencePart], at version: Int) -> Bool {
+    guard let edits = validatedEdits(parts, at: version) else { return false }
+    var input = ""
+    var locks = [Int: Conversation.Word]()
+    for part in parts {
+      let mask = String(pinyin.dropFirst(part.id).prefix(part.spelling.count))
+      if let word = edits[part.id] {
+        locks[input.count] = word
+        if KeypadIndex.code(word.spelling) == KeypadIndex.code(mask),
+          NineKey.matches(word.spelling, mask: mask)
+        {
+          input += mask
+        } else {
+          input += mask.allSatisfy(\.isNumber) ? KeypadIndex.code(word.spelling) : word.spelling
+        }
+      } else {
+        locks[input.count] = lockedWords[part.id]
+        input += mask
+      }
+    }
+    guard input.count <= Pinyin.maxInput else { return false }
+    if !edits.isEmpty {
+      pinyin = input
+      lockedWords = locks
+      undoSpelling = nil
+      refreshChoices()
+      revision += 1
+    }
+    caret = input.count
+    return true
   }
 
   private var memory: CandidateMemory
@@ -292,6 +356,7 @@ final class InputSession {
   var paused: Bool {
     didSet {
       defaults.set(paused, forKey: "paused")
+      if paused { lockedWords.removeAll() }
       recent = ""
       truncated = false
       decoder = SentenceDecoder()
@@ -415,7 +480,7 @@ final class InputSession {
       else { return }
       compose(
         String(pinyin.prefix(caret)) + character + pinyin.dropFirst(caret),
-        caret: caret + character.count)
+        caret: caret + character.count, edit: caret..<caret)
     } else {
       // A punctuation key commits the whole composition, never just the first prefix.
       let prefix =
@@ -443,8 +508,7 @@ final class InputSession {
         memory.record(choice, input: key, dictionary: dictionary())
       }
     }
-    lockedWords.removeAll()
-    compose(String(pinyin.dropFirst(choice.consumed)))
+    compose(String(pinyin.dropFirst(choice.consumed)), edit: 0..<choice.consumed)
     commit(choice.text, separating: true)
     if !pinyin.isEmpty { refreshChoices() }
   }
@@ -476,7 +540,9 @@ final class InputSession {
   func backspace() {
     if !pinyin.isEmpty {
       guard caret > 0 else { return }
-      compose(String(pinyin.prefix(caret - 1)) + pinyin.dropFirst(caret), caret: caret - 1)
+      compose(
+        String(pinyin.prefix(caret - 1)) + pinyin.dropFirst(caret), caret: caret - 1,
+        edit: (caret - 1)..<caret)
       return
     }
     if !recent.isEmpty { recent.removeLast() }
@@ -512,14 +578,23 @@ final class InputSession {
     return input
   }
 
-  private func compose(_ newValue: String, caret: Int? = nil) {
+  private func compose(_ newValue: String, caret: Int? = nil, edit: Range<Int>? = nil) {
     guard pinyin != newValue else { return }
     undoSpelling = nil
     chosenReading = nil
     englishOnly = false
     if !lockedWords.isEmpty {
-      let common = zip(pinyin, newValue).prefix { $0 == $1 }.count
-      lockedWords = lockedWords.filter { $0.key + $0.value.spelling.count <= common }
+      var retained = [Int: Conversation.Word]()
+      if let edit {
+        for (position, word) in lockedWords {
+          if position + word.spelling.count <= edit.lowerBound {
+            retained[position] = word
+          } else if position >= edit.upperBound {
+            retained[position + newValue.count - pinyin.count] = word
+          }
+        }
+      }
+      lockedWords = retained
     }
     pinyin = newValue
     self.caret = caret ?? newValue.count
@@ -589,6 +664,9 @@ final class InputSession {
     guard !englishOnly, let path = paths.first, !pinyin.contains(where: \.isUppercase) else {
       return
     }
+    if let firstLock = lockedWords.keys.min() {
+      suggestions.choices.removeAll { $0.consumed > firstLock }
+    }
     let first = choices.first
     if path.consumed < lower.count {
       if first?.consumed != lower.count && path.parts.count > 1 {
@@ -617,22 +695,23 @@ final class InputSession {
     {
       return
     }
-    if path.parts.count == 1 {
+    if path.parts.count == 1 && lockedWords.isEmpty {
       let last = conversation.previousWord(context)
+      // A specific continuation such as 你 → 好 outranks a general verb class.
+      if let first, first.consumed == lower.count,
+        conversation.next(context, personal: [], memory: ranking).first == first.text
+      {
+        return
+      }
       guard !last.isEmpty, path.text != first?.text, wholeKey,
         let word = conversation.readings[lower]?.first(where: { $0.text == path.text })
           ?? conversation.digits[lower]?.first(where: { $0.text == path.text }),
         conversation.transition(from: last, tag: conversation.classes[last] ?? "", to: word) > 0
       else { return }
     }
-    if path.parts.count > 1 && lower.count < 7 { return }
+    if lockedWords.isEmpty && path.parts.count > 1 && lower.count < 7 { return }
     let choice = Candidate(text: path.text, consumed: path.consumed)
-    if let firstLock = lockedWords.keys.min() {
-      // Old whole-sentence and prefix candidates must not contradict a confirmed reading.
-      suggestions.choices.removeAll { $0.consumed > firstLock }
-    } else {
-      suggestions.choices.removeAll { $0.text == choice.text }
-    }
+    suggestions.choices.removeAll { $0.text == choice.text }
     suggestions.choices.insert(choice, at: 0)
     if path.parts.count > 1 {
       sentence = path

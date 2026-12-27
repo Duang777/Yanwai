@@ -71,47 +71,48 @@ struct ReadingSwitches: View {
   let colors: KeyColors
   var body: some View {
     let ticket = typing.revision
-    if typing.wordSwitches.count == 2 {
-      HStack(spacing: 5) {
-        ForEach(typing.wordSwitches) { item in
-          if let next = item.choices.first {
-            Button {
-              typing.switchWord(item, to: next, at: ticket)
-            } label: {
-              HStack(spacing: 4) {
-                Text(item.part.text).font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.75)
-                Image(systemName: "arrow.left.arrow.right").font(.caption2)
-              }.padding(.horizontal, 5).frame(maxWidth: .infinity, minHeight: 32)
-                .foregroundStyle(colors.inverse).background(colors.accent, in: Capsule()).frame(
-                  height: 44)
-            }.accessibilityLabel("将" + item.part.text + "换成" + next.text)
-          }
+    if typing.wordSwitches.count == 1, let item = typing.wordSwitches.first, item.choices.count <= 2
+    {
+      HStack(spacing: 3) {
+        Text(item.part.text).font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 32)
+          .foregroundStyle(colors.inverse).background(colors.accent, in: Capsule())
+          .accessibilityLabel("已选" + item.part.text)
+        Image(systemName: "arrow.left.arrow.right").font(.caption2)
+        ForEach(item.choices, id: \.text) { word in
+          Button {
+            typing.switchWord(item, to: word, at: ticket)
+          } label: {
+            Text(word.text).font(.subheadline.weight(.medium))
+              .frame(maxWidth: .infinity, minHeight: 32).background(colors.cap, in: Capsule())
+              .frame(height: 44)
+          }.accessibilityLabel("将" + item.part.text + "换成" + word.text)
         }
-      }.padding(.horizontal, 6)
+      }.lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 5)
+    } else if (2...3).contains(typing.wordSwitches.count) {
+      compactChoices(ticket: ticket)
     } else {
       ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 8) {
-          ForEach(typing.wordSwitches) { item in
-            HStack(spacing: 4) {
-              Text(item.part.text).font(.subheadline.bold()).padding(.horizontal, 9).frame(
-                height: 31
-              )
-              .foregroundStyle(colors.inverse).background(colors.accent, in: Capsule())
-              .accessibilityLabel("已选" + item.part.text)
-              Image(systemName: "arrow.left.arrow.right").font(.caption2)
-              ForEach(item.choices, id: \.text) { word in
-                Button {
-                  typing.switchWord(item, to: word, at: ticket)
-                } label: {
-                  Text(word.text).font(.subheadline.weight(.medium))
-                    .padding(.horizontal, 10).frame(minHeight: 32)
-                    .background(colors.cap, in: Capsule()).frame(height: 44)
-                }.accessibilityLabel("将" + item.part.text + "换成" + word.text)
-              }
-            }
-          }
-        }.fixedSize(horizontal: true, vertical: false)
-      }.padding(.horizontal, 6)
+        compactChoices(ticket: ticket).fixedSize(horizontal: true, vertical: false)
+      }
     }
+  }
+
+  private func compactChoices(ticket: Int) -> some View {
+    HStack(spacing: 4) {
+      ForEach(typing.wordSwitches) { item in
+        if let next = item.next {
+          Button {
+            typing.switchWord(item, to: next, at: ticket)
+          } label: {
+            HStack(spacing: 3) {
+              Text(item.part.text).font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.75)
+              Image(systemName: "arrow.left.arrow.right").font(.system(size: 10))
+            }.padding(.horizontal, 4).frame(minWidth: 46, maxWidth: .infinity, minHeight: 32)
+              .foregroundStyle(colors.inverse).background(colors.accent, in: Capsule()).frame(
+                height: 44)
+          }.accessibilityLabel("将" + item.part.text + "换成" + next.text)
+        }
+      }
+    }.padding(.horizontal, 5)
   }
 }
