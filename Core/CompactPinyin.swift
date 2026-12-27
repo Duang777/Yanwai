@@ -133,6 +133,77 @@ extension Conversation {
     return cost
   }
 
+  // Resolve the two preceding words once for each surviving path. Every
+  // possible next word can then reuse a small noncapturing scoring function.
+  typealias PhraseBonus = @Sendable (Word) -> Int
+
+  func phraseBonus(after prior: Word, before: Word?) -> PhraseBonus? {
+    switch prior.text {
+    case "在", "到", "去", "先去", "想去":
+      if prior.text == "先去" { return { $0.tag == "place" ? 8 : 0 } }
+      if before?.text == "要" && prior.text == "去" {
+        return { $0.tag == "place" && ["医院", "机场", "学校"].contains($0.text) ? 12 : 0 }
+      }
+      if prior.text == "在" && prior.spelling == "zai" && before?.tag == "who" {
+        return { $0.tag == "place" ? 9 : 0 }
+      }
+      if before?.tag == "day" && prior.text == "在" { return { $0.tag == "place" ? 4 : 0 } }
+      if before?.tag == "together" { return { $0.tag == "travel" ? 8 : 0 } }
+      if before?.text == "后" { return { $0.tag == "where" ? 20 : 0 } }
+    case "可以", "能":
+      if before?.tag == "clock" || before?.tag == "when" {
+        return { ["到", "出发", "到家"].contains($0.text) ? 8 : 0 }
+      }
+      if before?.text == "后" { return { $0.text == "给" ? 10 : 0 } }
+    case "发个", "发一份":
+      if before?.tag == "ask" { return { $0.tag == "object" ? 6 : 0 } }
+    case "发给" where before?.tag == "object": return { $0.tag == "who" ? 9 : 0 }
+    case "什么", "有什么": return { ["计划", "安排", "问题", "办法"].contains($0.text) ? 12 : 0 }
+    case "帮我", "帮忙": return { ["问", "问一下", "处理一下"].contains($0.text) ? 13 : 0 }
+    case "方便": return { ["接", "接听", "说话", "打电话"].contains($0.text) ? 10 : 0 }
+    case "接", "接听": return { $0.text == "电话" ? 14 : 0 }
+    case "一起", "一起去":
+      if before?.text == "早上" && prior.tag == "go" {
+        return { $0.text == "公司" ? 9 : Self.activityBonus($0) }
+      }
+      return { Self.activityBonus($0) }
+    case "我们": return { $0.text == "等会" ? 6 : 0 }
+    case "等会", "等会儿": return { $0.tag == "together" ? 8 : 0 }
+    case "先" where before?.tag == "ask": return { $0.tag == "ask" ? 19 : 0 }
+    case "我", "你":
+      if before?.text == "给" { return { $0.text == "打电话" ? 13 : 0 } }
+      if prior.spelling == primaryReading[prior.text] {
+        return { $0.tag == "day" && ["昨天", "前天"].contains($0.text) ? 6 : 0 }
+      }
+    case "今天", "明天":
+      if before?.text == "我" { return { $0.text == "要" ? 3 : 0 } }
+    case "门口", "楼下":
+      if before?.tag == "place" { return { $0.tag == "wait" ? 8 : 0 } }
+    case "晚点", "稍后":
+      if before?.tag == "meal" { return { $0.tag == "send" ? 11 : 0 } }
+    case "再" where before?.tag == "place":
+      return { ["go", "arrive", "work"].contains($0.tag) ? 12 : 0 }
+    case "后" where before?.tag == "work": return { ["可以", "能", "想去"].contains($0.text) ? 11 : 0 }
+    default: break
+    }
+    switch (before?.tag, prior.tag) {
+    case ("at", "place"): return { $0.tag == "near" && $0.text == "门口" ? 10 : 0 }
+    case ("go", "place"): return { $0.tag == "again" && $0.text == "再" ? 3 : 0 }
+    case ("doing", "meal"): return { $0.tag == "soon" ? 10 : 0 }
+    case ("period", "go") where before?.text == "早上": return { $0.text == "公司" ? 9 : 0 }
+    case ("who", "work"): return { $0.text == "后" ? 3 : 0 }
+    case ("ask", "prep") where prior.text == "把": return { $0.tag == "object" ? 8 : 0 }
+    case ("prep", "object") where before?.text == "把": return { $0.tag == "send" ? 6 : 0 }
+    case ("who", "period"): return { $0.tag == "where" ? 9 : 0 }
+    default: return nil
+    }
+  }
+
+  private static func activityBonus(_ word: Word) -> Int {
+    if ["爬山", "散步"].contains(word.text) { return 8 }
+    return word.text == "看" ? 7 : 0
+  }
+
   func compactBonus(from prior: Word, to word: Word, before: Word?) -> Int {
     guard !prior.text.isEmpty else { return 0 }
     if prior.text == word.text { return -10 }

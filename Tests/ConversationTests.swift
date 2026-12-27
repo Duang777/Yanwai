@@ -709,4 +709,133 @@ struct ConversationTests {
     ])
     #expect(path.twoLines == "明天早上\n地铁站见")
   }
+
+  @Test func contextChangesTheEndingEvenWithTheSameFinalWord() {
+    var covered = Set<Conversation.Situation>()
+    for (clause, target) in [
+      ("我们后天下午", "在公司见面"), ("你后天下午", "有空吗"),
+      ("我们明天晚上", "一起吃饭吧"), ("你明天几点", "可以出发"),
+      ("我在酒店门口", "等你"), ("我们在酒店门口", "见面"),
+      ("我正在上课", "晚点联系你"), ("请把地址", "发给我"),
+      ("我们下班后", "一起吃饭吧"), ("能帮我", "看一下吗"),
+      ("你现在方便", "接电话吗"), ("我们周末", "一起去公园"),
+    ] {
+      if let situation = Self.context.situation(in: clause) { covered.insert(situation) }
+      let results = Self.context.next(clause, personal: [])
+      #expect(results.first == target, "\(clause) \(results)")
+      #expect(results.count <= 6 && results.count == Set(results).count)
+    }
+    #expect(covered == Set(Conversation.Situation.allCases))
+    #expect(Self.context.next("你明天，下午", personal: []).first == "三点")
+    #expect(Self.context.next("我们下午。你下午", personal: []).first == "有空吗")
+    #expect(Self.context.next("我们明天下午", personal: ["我们明天下午去理发"]).first == "去理发")
+  }
+
+  @Test func contextualChoicesUseSeparateStableLearningRows() throws {
+    try session { typing, defaults in
+      typing.rememberPairs = true
+      typing.matchesHost = { _ in true }
+      for _ in 0..<2 {
+        typing.clear()
+        typing.type("我们明天下午", composing: false)
+        typing.predict("几点见面", at: typing.revision)
+      }
+      let restored = InputSession(defaults: defaults, conversation: Self.context)
+      restored.type("我们后天下午", composing: false)
+      #expect(restored.predictions.first == "几点见面")
+      #expect(restored.predictionDraft()?.options.first?.text == "几点见面")
+      restored.clear()
+      restored.type("你后天下午", composing: false)
+      #expect(restored.predictions.first == "有空吗")
+      let stored = try #require(defaults.data(forKey: PredictionMemory.key))
+      #expect(!String(decoding: stored, as: UTF8.self).contains("见面"))
+      restored.resetPairs()
+      #expect(restored.preferredPairCount == 0)
+    }
+  }
+
+  @Test func keyedPredictionAcceptsInitialsAndPartialPinyinOnlyOnExplicitTap() throws {
+    try session { typing, _ in
+      var host = ""
+      typing.insert = { host += $0 }
+      typing.matchesHost = { host.hasSuffix($0) }
+      for key in ["zg", "zgs", "zaigs", "zgsjian", "zaigongsi"] {
+        typing.clear()
+        host = ""
+        typing.type("我们明天下午", composing: false)
+        typing.type(KeypadIndex.code(key), composing: true)
+        let suggestion = try #require(typing.keyedPrediction, "\(key)")
+        #expect(suggestion == "在公司见面")
+        #expect(host == "我们明天下午")
+        let version = typing.revision
+        typing.acceptKeyedPrediction("别的内容", at: version)
+        typing.acceptKeyedPrediction(suggestion, at: version - 1)
+        #expect(!typing.pinyin.isEmpty && host == "我们明天下午")
+        typing.acceptKeyedPrediction(suggestion, at: version)
+        typing.acceptKeyedPrediction(suggestion, at: version)
+        #expect(host == "我们明天下午在公司见面" && typing.pinyin.isEmpty)
+      }
+    }
+  }
+
+  @Test func continuationCannotTakeOverNormalTypingOrWriteToAnotherHost() throws {
+    try session { typing, _ in
+      var host = ""
+      typing.insert = { host += $0 }
+      typing.matchesHost = { host.hasSuffix($0) }
+      typing.type("我们明天下午", composing: false)
+      typing.type("947", composing: true)
+      let suggestion = try #require(typing.keyedPrediction)
+      let top = try #require(typing.choices.first)
+      #expect(top.text == "ZIP")
+      host = "其他输入框"
+      typing.acceptKeyedPrediction(suggestion, at: typing.revision)
+      #expect(host == "其他输入框" && typing.pinyin == "947")
+      typing.filterEnglish()
+      #expect(typing.keyedPrediction == nil)
+      typing.filterEnglish()
+      typing.moveInComposition(by: -1)
+      #expect(typing.keyedPrediction == nil)
+      typing.moveInComposition(by: 1)
+      typing.chooseReading(try #require(typing.readings.first))
+      #expect(typing.keyedPrediction == nil)
+      typing.clear()
+      typing.type("我们明天下午", composing: false)
+      typing.type("947", composing: true)
+      typing.space()
+      #expect(host.hasSuffix("ZIP"))
+    }
+  }
+
+  @Test func keyedPredictionRespectsPrivacyAndInputBoundaries() throws {
+    try session { typing, _ in
+      for value in [
+        "验证码我们明天下午", "密码我们明天下午", "123我们明天下午",
+        "我们明天下午。", "https://我们明天下午", String(repeating: "哈", count: 80) + "我们明天下午",
+      ] {
+        typing.clear()
+        typing.type(value, composing: false)
+        typing.type("947", composing: true)
+        #expect(typing.keyedPrediction == nil)
+      }
+      typing.clear()
+      typing.type("我们明天下午", composing: false)
+      typing.type("9", composing: true)
+      #expect(typing.keyedPrediction == nil)
+      typing.type("47", composing: true)
+      typing.predictionsEnabled = false
+      #expect(typing.keyedPrediction == nil)
+      typing.predictionsEnabled = true
+      typing.abbreviations = false
+      #expect(typing.keyedPrediction == nil)
+      typing.abbreviations = true
+      typing.type("5", composing: true)
+      typing.toggleCompact()
+      #expect(typing.keyedPrediction == nil)
+      typing.clear(restricted: true)
+      typing.type("我们明天下午", composing: false)
+      typing.type("947", composing: true)
+      #expect(typing.keyedPrediction == nil)
+    }
+  }
 }

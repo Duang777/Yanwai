@@ -1028,4 +1028,28 @@ struct NineKeyTests {
       }
     }
   }
+
+  @MainActor @Test func travelAndMealRemainInterchangeableAfterWholeSentenceRanking() throws {
+    try withSession { typing, _ in
+      for (key, text, alternative) in [
+        ("nmtjdkycf", "你明天几点可以出发", "吃饭"),
+        ("nishenmeshihoukydhz", "你什么时候可以到广州", "杭州"),
+        ("wozaixxdengni", "我在医院等你", "学校"),
+      ] {
+        typing.clear()
+        let digits = KeypadIndex.code(key)
+        for digit in digits {
+          typing.type(String(digit), composing: true)
+          if typing.pinyin.count == 4 { typing.toggleCompact() }
+        }
+        #expect(typing.choices.first?.text == text)
+        let change = try #require(typing.compactChanges.first { $0.text == alternative })
+        typing.replaceCompact(change, at: typing.revision)
+        #expect(typing.choices.first?.text == change.target && typing.pinyin == digits)
+        typing.undoCompactChange(at: typing.revision)
+        #expect(typing.choices.first?.text == text)
+        #expect(Conversation.habitGroup(alternative) == nil)
+      }
+    }
+  }
 }

@@ -403,6 +403,24 @@ struct KeyboardView: View {
         Label(glideHint, systemImage: "scribble")
           .font(.subheadline.weight(.medium)).lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 12)
+      } else if panel == .keys, nine, typing.wordSwitches.isEmpty,
+        let phrase = typing.keyedPrediction
+      {
+        let revision = typing.revision
+        Button {
+          typing.acceptKeyedPrediction(phrase, at: revision)
+        } label: {
+          VStack(spacing: 1) {
+            HStack(spacing: 5) {
+              Image(systemName: "arrow.turn.down.right").font(.caption.bold())
+              Text(phrase).font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .padding(.horizontal, 10).frame(height: 26)
+            .background(colors.cap, in: Capsule())
+            Text(typing.pinyin).font(.caption2.monospacedDigit()).opacity(0.76)
+          }.frame(maxWidth: .infinity, minHeight: 46).contentShape(Rectangle())
+        }.accessibilityLabel("接着输入" + phrase)
+          .accessibilityHint("将整段联想写入输入框")
       } else if !replacements.isEmpty {
         let revision = typing.revision
         let dual = replacements.count > 1

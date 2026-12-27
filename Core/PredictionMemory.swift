@@ -1,6 +1,6 @@
 import Foundation
 
-/// IDs refer only to bundled continuation rows. Bump the key when the table changes.
+/// IDs refer to the bundled table or stable Situation rows. Bump the key if IDs are reassigned.
 struct PredictionMemory {
   static let key = "predictionPairs.context14"
   struct Pick: Codable {

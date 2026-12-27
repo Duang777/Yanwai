@@ -2,11 +2,13 @@
 
 输入自己想说的话，挑出一个词，听它怎么读，再试着把它放回句子。可直接在 iPhone 的第三方键盘中使用，学习和答题不会替换正在编辑的原文。
 
-**0.20.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
+**0.21.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
 
-<img src="docs/screens/v20/finalTime.png" width="30%" alt="简拼首选我们明天下午在公司见面"> <img src="docs/screens/v20/defaultFinal.png" width="30%" alt="文件与他都能直接换词"> <img src="docs/screens/v20/learned.png" width="30%" alt="学会了发个邮件，仍可切换收件人">
+<img src="docs/screens/v21/newLong.png" width="30%" alt="九宫格简拼首选你明天几点可以出发"> <img src="docs/screens/v21/newPredict.png" width="30%" alt="我们明天下午之后推荐在公司见面"> <img src="docs/screens/v21/youPredict.png" width="30%" alt="你明天下午之后推荐有空吗">
 
 iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启完全访问，没有发送消息。
+
+[上一版长句](docs/screens/v21/oldLong.png) · [切换回吃饭](docs/screens/v21/meal.png) · [按键续写](docs/screens/v21/newKeys.png) · [上屏结果](docs/screens/v21/newConfirm.png) · [对照记录](docs/Engineering.md)
 
 [同一串数字的旧版首选](docs/screens/v20/before.png) · [换两个词](docs/screens/v20/secondChange.png) · [撤销一步](docs/screens/v20/oneUndo.png) · [跳到下一处](docs/screens/v20/editNext.png) · [评测方法与结果](docs/Performance.md)
 
@@ -99,6 +101,10 @@ iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启�
 简拼仅使用离线日常词表，不能覆盖所有人名或专业术语。同码候选多，建议把关键的词打全，或切回普通模式。左上角语言按钮 → 输入偏好 → 简拼与混拼可关闭此入口。
 
 ## 长句与智能联想
+
+- 九宫格按 `668535923` 再点「1 简拼」，首选是「你明天几点可以出发」。最后两键也可以表示「吃饭」，点顶栏即可切换。
+- 试试 `966899` →「1 简拼」→ 点「我们明天下午」。联想栏会给出「在公司见面」。换成 `66899` →「1 简拼」→ 点「你明天下午」，试试后面的「有空吗」。
+- 当「我们明天下午」已经上屏，继续按 `947`（zgs），点顶栏箭头旁的「在公司见面」补上后半句。下方仍可选 ZIP 等普通候选，空格只接受普通首选。这个入口需要开启「智能联想」和「简拼与混拼」，只用本机词表。
 
 - 九宫格里「早上」与「晚上」的数字相同。输入「明天早上七点一起去吃早饭吗」后，点顶栏「早上」切成「晚上」，后面的餐食会重新排序。先手选过的词会保留。出现多个歧义时，可在顶栏反复点词切换，或进「改词」查看备选。
 - 点「改词」把「吃早饭」换成「吃晚饭」，再点「继续输入」，就能接着打「然后去公园散步」。这时整句都留在键盘里。确认首选才写入当前 App。也可以在改词面板直接点「整句上屏」。

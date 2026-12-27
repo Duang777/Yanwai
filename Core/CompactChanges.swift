@@ -108,6 +108,9 @@ extension Conversation {
       ("activity", "散步 跑步 旅行 露营"),
       ("recipient", "他 她 它"),
       ("intent", "先 想 要"),
+      ("destination", "广州 杭州 北京 上海 南京 西安 成都 深圳"),
+      ("landmark", "学校 医院"),
+      ("departure", "出发 吃饭"),
     ]
     var membership = [String: String]()
     for (key, group) in groups {

@@ -138,8 +138,11 @@ struct Conversation {
   }
 
   func predictionID(_ word: String, after text: String) -> (row: Int, column: Int)? {
-    guard !text.contains(where: \.isNumber), let key = context(text)?.key,
-      let row = rowIDs[key], let column = continuations[key]?.firstIndex(of: word)
+    guard !text.contains(where: \.isNumber), let (clause, key) = context(text) else { return nil }
+    if let scene = situation(in: clause), let column = scene.options.firstIndex(of: word) {
+      return (scene.rawValue, column)
+    }
+    guard let key, let row = rowIDs[key], let column = continuations[key]?.firstIndex(of: word)
     else { return nil }
     return (row, column)
   }
@@ -158,6 +161,9 @@ struct Conversation {
       for phrase in personal where phrase.hasPrefix(clause) && phrase.count > clause.count {
         add(String(phrase.dropFirst(clause.count)).trimmingCharacters(in: .whitespaces))
       }
+    }
+    if let scene = situation(in: clause) {
+      for word in memory?.ranked(scene.options, row: scene.rawValue) ?? scene.options { add(word) }
     }
     if let key, let words = continuations[key] {
       for word in memory?.ranked(words, row: rowIDs[key]) ?? words { add(word) }
@@ -286,6 +292,7 @@ struct SentenceDecoder {
     let score: Int
     let previous: Int
     let word: Conversation.Word
+    var bonus: Conversation.PhraseBonus?
   }
   private var columns = [[State]]()
   private var keys = [UInt8]()
@@ -325,11 +332,12 @@ struct SentenceDecoder {
     let initial = model.previousWord(context)
     if columns.isEmpty || numeric != numberMode || prior != initial {
       keys = []
+      let word = Conversation.Word(text: initial, spelling: "", tag: model.classes[initial] ?? "")
       columns = [
         [
           State(
-            score: 0, previous: 0,
-            word: .init(text: initial, spelling: "", tag: model.classes[initial] ?? ""))
+            score: 0, previous: 0, word: word,
+            bonus: compact ? model.phraseBonus(after: word, before: nil) : nil)
         ]
       ]
       prior = initial
@@ -390,7 +398,8 @@ struct SentenceDecoder {
               + model.transition(from: item.word.text, tag: item.word.tag, to: word, before: before)
             let adjusted =
               compact
-              ? score + model.compactBonus(from: item.word, to: word, before: before) : score
+              ? score + model.compactBonus(from: item.word, to: word, before: before)
+                + (item.bonus?(word) ?? 0) : score
             let option = State(score: adjusted, previous: slot, word: word)
             if adjusted > (first?.score ?? Int.min) {
               second = first
@@ -408,7 +417,13 @@ struct SentenceDecoder {
       var kept = [State]()
       for option in best {
         guard endings[option.word, default: 0] < 2 else { continue }
-        kept.append(option)
+        var retained = option
+        if compact {
+          let start = end - option.word.spelling.utf8.count
+          let before = columns[start][option.previous].word
+          retained.bonus = model.phraseBonus(after: option.word, before: before)
+        }
+        kept.append(retained)
         endings[option.word, default: 0] += 1
         if kept.count == (compact ? 18 : 10) { break }
       }

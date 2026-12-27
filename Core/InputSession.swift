@@ -418,6 +418,25 @@ final class InputSession {
       recent, personal: personalSuggestions ? shortcuts : [], memory: ranking)
   }
 
+  // Explicit continuation only. Never divert space, punctuation or learned
+  // nine-key choices to a longer, partly untyped sentence.
+  var keyedPrediction: String? {
+    guard !disabled, predictionsEnabled, abbreviations, !truncated, !recent.isEmpty,
+      !englishOnly, !compactMode, chosenReading == nil, fixedReading == nil,
+      compactBackup == nil, lockedWords.isEmpty, undoSpelling == nil, caret == pinyin.count,
+      (2...12).contains(pinyin.utf8.count), pinyin.utf8.allSatisfy({ (50...57).contains($0) })
+    else { return nil }
+    return conversation.next(recent, personal: [], memory: ranking).first { phrase in
+      phrase != choices.first?.text && conversation.matchesContinuation(phrase, digits: pinyin)
+    }
+  }
+
+  func acceptKeyedPrediction(_ phrase: String, at version: Int) {
+    guard revision == version, keyedPrediction == phrase, matchesHost(recent) else { return }
+    compose("")
+    insertPrediction(phrase)
+  }
+
   func predictionDraft() -> PredictionDraft? {
     guard !predictions.isEmpty else { return nil }
     return PredictionDraft(
@@ -438,6 +457,10 @@ final class InputSession {
 
   func predict(_ value: String, at version: Int) {
     guard version == revision, predictions.contains(value), matchesHost(recent) else { return }
+    insertPrediction(value)
+  }
+
+  private func insertPrediction(_ value: String) {
     if rememberPairs, !truncated, !personalizedTexts.contains(value),
       !(personalSuggestions && shortcuts.contains(where: { $0.hasSuffix(value) })),
       let id = conversation.predictionID(value, after: recent)

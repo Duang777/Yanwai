@@ -4,6 +4,33 @@ import Foundation
   @MainActor static func main() throws {
     func read(_ path: String) throws -> String { try String(contentsOfFile: path, encoding: .utf8) }
     let file = CommandLine.arguments.dropFirst().first ?? "Tools/SentenceSamples.tsv"
+    if file == "--predictions" {
+      let context = try loadConversation(read("Keyboard/Context.tsv"))
+      var targets = Set<String>()
+      for path in CommandLine.arguments.dropFirst(2) {
+        for line in try read(path).split(separator: "\n") {
+          let fields = line.split(separator: "\t")
+          precondition(fields.count == 2)
+          targets.insert(String(fields[1]))
+        }
+      }
+      // Count each sentence once, even if multiple prefixes give a correct suggestion.
+      var first = 0
+      var topThree = 0
+      for text in targets where text.count >= 4 {
+        var rank = Int.max
+        for n in 2...(text.count - 2) {
+          let options = context.next(String(text.prefix(n)), personal: [])
+          if let position = options.firstIndex(of: String(text.dropFirst(n))) {
+            rank = min(rank, position)
+          }
+        }
+        if rank == 0 { first += 1 }
+        if rank < 3 { topThree += 1 }
+      }
+      print("predictions", targets.count, "first", first, "top3", topThree)
+      return
+    }
     let corpus = try read(file).split(separator: "\n")
     let full = Pinyin(tsv: try read("Resources/Pinyin.tsv"))
     let short = Pinyin(tsv: try read("Keyboard/PinyinShortcuts.tsv"))
