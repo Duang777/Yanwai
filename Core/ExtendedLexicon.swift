@@ -3,6 +3,7 @@ import Foundation
 /// Infrequent terms are kept out of the primary dictionary. Binary-search
 /// line boundaries in the mapped file without building a second offset table.
 struct ExtendedLexicon: Sendable {
+  static let candidateLimit = 64
   static let bundled: Self = {
     guard let url = Bundle.main.url(forResource: "Extended", withExtension: "tsv"),
       let data = try? Data(contentsOf: url, options: .mappedIfSafe)

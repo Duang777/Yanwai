@@ -48,7 +48,7 @@ iPhone 17 Pro 模拟器，iOS 26.5。主 App 和「信息」搜索框使用虚�
 | 手选「我明天在公司开会」两次，改用见面结尾 | [选我们](screens/v17/leadBefore.png) | [选我](screens/v17/leadAfter.png) |
 | 手动添加星河书屋 | [主 App 数字搜索](screens/v17/search.png) | [简拼整句](screens/v17/personal.png) |
 
-关闭学习后重新打开，[两条偏好](screens/v17/count.png)清至[零条](screens/v17/off.png)。最后再次[关闭开关](screens/v17/empty.png)，清除模拟器测试词。复用 WordBook、TypingOptions 与候选展开区。短码冲突、个人词撤销、容量限制和同码修改提交由核心测试覆盖。6 项 XCTest、136 项 Swift Testing、严格格式检查、未签名 iOS Release 及资源核对通过。未验证真机、满容量钥匙串读写或云端模型。
+关闭学习后重新打开，[两条偏好](screens/v17/count.png)清至[零条](screens/v17/off.png)。最后再次[关闭开关](screens/v17/empty.png)，清除模拟器测试词。复用 WordBook、TypingOptions 与候选展开区。短码冲突、个人词撤销、容量限制和同码修改提交由核心测试覆盖。6 项 XCTest、137 项 Swift Testing、严格格式检查、未签名 iOS Release 及资源核对通过。未验证真机、满容量钥匙串读写或云端模型。
 
 ## 0.16.0 少按键和改词验收
 

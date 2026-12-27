@@ -579,4 +579,31 @@ struct NineKeyTests {
       #expect(typing.preferredNineKey?.text == "我们明天在公司集合")
     }
   }
+
+  @MainActor @Test func noExtendedRowIsClippedByTheCandidateBudget() throws {
+    let data = Self.extended.data
+    var largest = 0
+    var start = 0
+    var terms = 0
+    var longest = ""
+    for i in data.indices {
+      if data[i] == 32 { terms += 1 }
+      if data[i] == 10 {
+        if terms + 1 > largest {
+          largest = terms + 1
+          longest = String(decoding: data[start..<i].prefix(while: { $0 != 9 }), as: UTF8.self)
+        }
+        start = i + 1
+        terms = 0
+      }
+    }
+    #expect(largest <= ExtendedLexicon.candidateLimit)
+    let expected = Self.extended.matches(longest, limit: ExtendedLexicon.candidateLimit)
+    #expect(expected.count == largest)
+    try withSession { typing, _ in
+      typing.type(longest, composing: true)
+      let shown = Set(typing.choices.filter { $0.consumed == longest.count }.map(\.text))
+      #expect(Set(expected.map(\.text)).isSubset(of: shown))
+    }
+  }
 }

@@ -860,7 +860,7 @@ final class InputSession {
     guard !englishOnly, lockedWords.isEmpty, mask.count <= 24,
       !pinyin.contains(where: \.isUppercase)
     else { return }
-    let entries = conversation.extended.matches(mask, limit: 48)
+    let entries = conversation.extended.matches(mask, limit: ExtendedLexicon.candidateLimit)
     guard !entries.isEmpty else { return }
     if let chosenReading, !readings.contains(chosenReading) {
       suggestions = PinyinSuggestions()
