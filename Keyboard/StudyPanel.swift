@@ -6,7 +6,9 @@ struct StudyPanel: View {
   let player: Pronouncer
   let colors: KeyColors
   @Binding var quiz: RecallQuiz?
+  let nextReview: Date?
   let append: (() -> Void)?
+  let practice: ((VariationPlan) -> Void)?
   let close: () -> Void
 
   var body: some View {
@@ -78,8 +80,25 @@ struct StudyPanel: View {
         VStack(alignment: .leading, spacing: 5) {
           if let item {
             if item.personal != nil {
-              Text(item.text(source)).font(.caption.weight(.medium)).foregroundStyle(
-                colors.ink.opacity(0.78))
+              HStack(spacing: 6) {
+                Text(item.text(source)).font(.subheadline.weight(.medium))
+                  .foregroundStyle(colors.ink.opacity(0.78)).frame(
+                    maxWidth: .infinity, alignment: .leading)
+                if quiz == nil, let practice,
+                  let plan = VariationPlan(item, from: source, to: target)
+                {
+                  Button {
+                    player.stop()
+                    practice(plan)
+                  } label: {
+                    Label("换词练习", systemImage: "arrow.triangle.2.circlepath").font(.caption.bold())
+                      .padding(.horizontal, 10).frame(height: 29).background(
+                        colors.cap, in: Capsule()
+                      )
+                      .frame(height: 42)
+                  }.fixedSize()
+                }
+              }
             }
             HStack {
               if let quiz {
@@ -92,6 +111,10 @@ struct StudyPanel: View {
               Text(
                 (item.personal == nil ? target.readingLabel : item.readingTitle) + "  " + reading
               ).font(.subheadline)
+            }
+            if quiz != nil, let nextReview {
+              Text("已更新短语进度 · 下次复习 " + nextReview.formatted(.relative(presentation: .named)))
+                .font(.caption.weight(.semibold))
             }
             Text(item.teachingNote(target)).font(.subheadline).foregroundStyle(
               colors.ink.opacity(0.82))

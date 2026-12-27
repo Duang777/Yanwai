@@ -20,6 +20,7 @@ struct PersonalLesson: Codable, Equatable {
   let kind: Kind
   // Legacy cards used the first substring match. Keep that interpretation if the offset is absent.
   var focusOffset: Int? = nil
+  var usageTip: String? = nil
 
   var span: FocusSpan? {
     let start: Int
@@ -41,6 +42,16 @@ struct PersonalLesson: Codable, Equatable {
       && original.count <= 300 && translated.count <= 1200
   }
 
+  var isVerifiedPattern: Bool {
+    guard kind == .pattern, let span, let meaning, !meaning.isEmpty else { return false }
+    let request = LearningRequest(original, from: .zh, to: .en)
+    guard let pattern = EnglishPattern.match(request) else {
+      return false
+    }
+    return pattern.sentence == translated && pattern.focus == focus && pattern.meaning == meaning
+      && FocusText(translated, language: .en).firstSpan(for: focus) == span
+  }
+
   func parts() -> (String, String, String) {
     guard let span else { return ("", translated, "") }
     return (String(translated.prefix(span.start)), focus, String(translated.dropFirst(span.end)))
@@ -54,6 +65,42 @@ struct LearningRequest: Equatable {
     self.text = text.trimmingCharacters(in: .whitespacesAndNewlines)
     source = from
     target = to
+  }
+
+  static func containsSensitiveTerm(_ text: String) -> Bool {
+    ["验证码", "密码", "口令", "账号", "手机号", "银行卡", "卡号", "电话号"].contains(where: text.contains)
+  }
+
+  private static let stops = "。！？!?.\n"
+  private var boundary: String.Index? {
+    let body = text.dropLast(text.reversed().prefix { Self.stops.contains($0) }.count)
+    return body.lastIndex { Self.stops.contains($0) }
+  }
+
+  var lastSentence: Self {
+    guard source == .zh, target == .en, let boundary else { return self }
+    return Self(String(text[text.index(after: boundary)...]), from: source, to: target)
+  }
+
+  /// Used after the input session checks field privacy and truncation.
+  /// Preview and commit must agree, including after an earlier schedule.
+  func activeLocalSentence() -> Self? {
+    guard text.count > 1, !text.contains("@"), !text.contains("://") else { return nil }
+    func eligible(_ input: Self) -> Bool {
+      !input.text.contains(where: \.isNumber)
+        || Schedule.match(input) != nil || EverydaySentence.arrangement(input) != nil
+    }
+    if source == .zh, target == .en {
+      if let boundary {
+        // Don't strip a sensitive prefix to make a request eligible.
+        for part in text[...boundary].split(whereSeparator: { Self.stops.contains($0) }) {
+          guard eligible(Self(String(part), from: source, to: target)) else { return nil }
+        }
+        let tail = lastSentence
+        return eligible(tail) ? tail : nil
+      }
+    }
+    return eligible(self) ? self : nil
   }
 }
 
@@ -73,7 +120,7 @@ extension Lesson {
     if personal.kind == .word {
       note = "「\(personal.original)」的常见词义。换个语境时，含义可能不同。"
     } else if let meaning = personal.meaning {
-      note = "\(personal.focus) · \(meaning)　听一遍，再把这个词放回原句。"
+      note = "\(personal.focus) · \(meaning)　" + (personal.usageTip ?? "听一遍，再把这个表达放回原句。")
     } else {
       note = "先听整句，再试着用「\(personal.focus)」复述。"
     }

@@ -35,6 +35,7 @@ struct LearnView: View {
   @State private var draft = ""
   @State private var selectedID: String?
   @State private var choosing: Lesson?
+  @State private var drill: VariationPlan?
   @State private var sample = 0
   @State private var showCoach = false
   @State private var editing = false
@@ -119,6 +120,7 @@ struct LearnView: View {
       aiPreview = false
       notice = ""
       choosing = nil
+      drill = nil
       generated = []
       pending = false
       generation += 1
@@ -147,6 +149,10 @@ struct LearnView: View {
         request: TutorRequest(
           input: request, depth: store.coachingDepth(for: request, card: saved)), store: store,
         original: saved)
+    }
+    .sheet(item: $drill) { plan in
+      VariationDrill(plan: plan, keyboard: nil) { drill = nil }
+        .padding(.top, 14).presentationDetents([.medium, .large])
     }
     .sheet(item: $choosing) { item in
       FocusPicker(item, from: store.source, to: store.target, cancel: { choosing = nil }) {
@@ -391,7 +397,22 @@ struct LearnView: View {
           }
         }.id(matches.first?.id)
       }
-      PronunciationGuide(lesson: lesson, language: store.target)
+      PronunciationGuide(lesson: lesson, language: store.target, suspended: drill != nil)
+      if let plan = VariationPlan(lesson, from: store.source, to: store.target) {
+        Button {
+          focused = false
+          drill = plan
+        } label: {
+          HStack {
+            Label("换词练习", systemImage: "arrow.triangle.2.circlepath")
+            Spacer()
+            Text("用原句再练 \(plan.prompts.count) 种说法").font(.footnote)
+            Image(systemName: "chevron.right").font(.caption)
+          }.font(.subheadline.bold()).padding(.horizontal, 13).frame(minHeight: 46)
+            .foregroundStyle(look.tint).background(
+              Color.fog, in: RoundedRectangle(cornerRadius: 13))
+        }
+      }
       PracticeButton(store: store, lesson: lesson)
     }.padding(18).background(
       look == .library ? Color(rgb: 0x113F3C) : Color.sheet,

@@ -63,6 +63,51 @@ final class StudyStore {
     matching(lesson, from: source, to: target)
   }
 
+  /// A reminder carries only the scheduling identity. The current sentence
+  /// supplies the quiz, so a different saved sentence never appears in the host.
+  struct Reminder: Equatable {
+    fileprivate let cardID: String
+    fileprivate let lessonID: String
+    fileprivate let due: Date
+    let related: Bool
+    let needsWork: Bool
+  }
+
+  func reminder(for item: Lesson, includingRelated: Bool, at now: Date = .now) -> Reminder? {
+    if let exact = existing(item) {
+      guard exact.shouldPrompt(at: now) else { return nil }
+      return Reminder(
+        cardID: exact.id, lessonID: item.id, due: exact.due, related: false,
+        needsWork: exact.needsWork)
+    }
+    guard includingRelated, source == .zh, target == .en, item.personalTarget == target,
+      let pair = item.personal, pair.isVerifiedPattern
+    else { return nil }
+    let matches = cards.filter { card in
+      guard card.from == source, card.to == target, card.shouldPrompt(at: now),
+        let stored = card.personal, stored.original != pair.original,
+        stored.focus.lowercased() == pair.focus.lowercased(), stored.meaning == pair.meaning
+      else { return false }
+      return stored.isVerifiedPattern
+    }
+    guard let first = Card.prioritized(matches, at: now).first else { return nil }
+    return Reminder(
+      cardID: first.id, lessonID: item.id, due: first.due, related: true, needsWork: first.needsWork
+    )
+  }
+
+  @discardableResult
+  func record(
+    _ outcome: AnswerOutcome, for prompt: Reminder, practicing item: Lesson, now: Date = .now
+  ) -> Date? {
+    guard prompt.lessonID == item.id,
+      reminder(for: item, includingRelated: prompt.related, at: now) == prompt,
+      let index = cards.firstIndex(where: { $0.id == prompt.cardID })
+    else { return nil }
+    cards[index].record(outcome, at: now)
+    return cards[index].due
+  }
+
   /// Reuse only an exact, explicitly saved pair in its original direction.
   func personalized(_ fresh: [Lesson], for request: LearningRequest) -> [Lesson] {
     guard request.source == source, request.target == target else { return [] }

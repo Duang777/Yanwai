@@ -122,13 +122,17 @@ struct Conversation {
 
   private func context(_ text: String) -> (clause: String, key: String?)? {
     let trimmed = text.trimmingCharacters(in: .whitespaces)
-    guard let last = trimmed.last, last.isLetter, allowsLocalContext(trimmed),
+    guard let last = trimmed.last, allowsLocalContext(trimmed),
       !trimmed.contains("@"), !trimmed.contains("://")
     else { return nil }
+    if sentenceSituation(trimmed) != nil { return (trimmed, nil) }
+    guard last.isLetter, !ArrivalPlan.endsInDelay(trimmed) else { return nil }
     let clause = String(
       trimmed.split(whereSeparator: { $0.isPunctuation || $0.isNewline }).last ?? ""
     ).trimmingCharacters(in: .whitespaces)
     guard !clause.isEmpty else { return nil }
+    // A report such as 他说，如果明天下雨 must not turn into our own plan.
+    if clause != trimmed, sentenceSituation(clause) != nil { return nil }
     let english = MixedInput.latin(last)
     let key = english ? clause.lowercased() : clause
     for length in (1...min(key.count, 24)).reversed() {
@@ -228,6 +232,11 @@ struct Conversation {
     if tag == "at" && word.tag == "place" { score += 2 }
     if text == "在" && word.tag == "do" { score += 8 }
     if tag == "do" && word.text == "什么" { score += 5 }
+    // In an action sequence, keep 先 / 给 available when the same digits
+    // also spell 想订. Require an actual preceding event.
+    if text == "先", word.text == "给", before?.tag == "work" || before?.tag == "arrive" {
+      score += 12
+    }
     // Context across a day or time expression is more informative than raw digit frequency.
     if before?.tag == "condition" && tag == "day" && word.tag == "weather" { score += 5 }
     if before?.tag == "at" && tag == "place" && word.tag == "meet" { score += 3 }

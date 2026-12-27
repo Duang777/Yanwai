@@ -178,4 +178,127 @@ struct WordBookAndRepairTests {
       #expect(Self.repair.suggestions(.init(raw: key, revision: 1, previousWord: "")).isEmpty)
     }
   }
+
+  @Test func doubleRepairRestoresTheActualKeysAndCaretInBothLayouts() throws {
+    let correct = "mingtianshangwujiudianzaigongsikaihui"
+    let raw = "mingtanshangwujiudianzaigongssikaihui"
+    try withSession { typing in
+      var writes = [String]()
+      typing.insert = { writes.append($0) }
+      for numeric in [false, true] {
+        let input = numeric ? KeypadIndex.code(raw) : raw
+        let desired = numeric ? KeypadIndex.code(correct) : correct
+        typing.clear()
+        writes = []
+        typing.type(input, composing: true)
+        typing.moveInComposition(by: 12 - input.count)
+        let query = try #require(typing.repairQuery())
+        let first = try #require(Self.repair.suggestions(query).first)
+        #expect(first.edits.map(\.word) == ["明天", "公司"])
+        #expect(first.edits[0].end < first.edits[1].start)
+        #expect(first.corrected == desired)
+        #expect(first.correctedCaret(0) == 0)
+        #expect(first.correctedCaret(12) == 13)
+        #expect(first.correctedCaret(input.count) == desired.count)
+        typing.applyRepair(first)
+        #expect(typing.caret == 13 && typing.pinyin == desired && writes.isEmpty)
+        typing.undoRepair()
+        #expect(typing.caret == 12 && typing.pinyin == input && writes.isEmpty)
+        typing.applyRepair(first)
+        #expect(typing.pinyin == input && typing.undoSpelling == nil)
+        let fresh = try #require(typing.repairQuery())
+        typing.applyRepair(try #require(Self.repair.suggestions(fresh).first))
+        #expect(writes.isEmpty)
+        typing.space()
+        #expect(writes == ["明天上午九点在公司开会"])
+        let request = try #require(typing.localRequest(at: typing.revision, from: .zh, to: .en))
+        #expect(
+          Schedule.match(request)?.sentence
+            == "We have a meeting at the office at nine tomorrow morning.")
+      }
+    }
+  }
+
+  @Test func nonOverlappingCorrectionsCanChangeWordLengths() throws {
+    for (input, correct, target) in [
+      (
+        "mingtanshangwujiudianzaigonsikaihui", "mingtianshangwujiudianzaigongsikaihui",
+        "明天上午九点在公司开会"
+      ),
+      (
+        "mingtanshangwujiudianzigongsikaihui", "mingtianshangwujiudianzaigongsikaihui",
+        "明天上午九点在公司开会"
+      ),
+      ("wokaiawnhuizaigeinihuidianua", "wokaiwanhuizaigeinihuidianhua", "我开完会再给你回电话"),
+      (
+        "womingtainxiabanhouquchaohsimaidiandongxi", "womingtianxiabanhouquchaoshimaidiandongxi",
+        "我明天下班后去超市买点东西"
+      ),
+    ] {
+      for numeric in [false, true] {
+        let raw = numeric ? KeypadIndex.code(input) : input
+        let options = Self.repair.suggestions(.init(raw: raw, revision: 1, previousWord: ""))
+        #expect(options.count <= 3 && Set(options.map(\.text)).count == options.count)
+        let item = try #require(options.first { $0.text == target })
+        #expect(item.edits.count == 2)
+        #expect(item.corrected == (numeric ? KeypadIndex.code(correct) : correct))
+        for result in options {
+          let letters = result.path.parts.map(\.spelling).joined()
+          #expect(result.corrected == (numeric ? KeypadIndex.code(letters) : letters))
+          #expect((1...2).contains(result.edits.count))
+          let carets = (0...raw.count).map(result.correctedCaret)
+          #expect(carets == carets.sorted() && carets.last == result.corrected.count)
+        }
+      }
+    }
+  }
+
+  @Test func aDroppedKeyInsideATimeWordKeepsTheSingleRepair() throws {
+    try withSession { typing in
+      typing.type(KeypadIndex.code("womingtianshanwuyaoquyiyuan"), composing: true)
+      let query = try #require(typing.repairQuery())
+      let choice = try #require(Self.repair.suggestions(query).first)
+      #expect(choice.edits.map(\.word) == ["上午"])
+      #expect(choice.text == "我明天上午要去医院")
+      typing.applyRepair(choice)
+      #expect(typing.choices.first?.text == choice.text)
+    }
+  }
+
+  @Test func noDoubleRepairsForShortCleanOrPrivateInput() throws {
+    let clean = [
+      "SentenceSamples", "EverydaySamples", "TransferSamples", "LongFormSamples", "ReplaySamples",
+      "VocabularySamples",
+    ]
+    for file in clean {
+      let rows = String(decoding: Self.read("Tools/" + file + ".tsv"), as: UTF8.self)
+      for line in rows.split(separator: "\n") {
+        let raw = String(line.prefix { $0 != "\t" })
+        for input in [raw, KeypadIndex.code(raw)] {
+          let query = RepairQuery(raw: input, revision: 0, previousWord: "")
+          #expect(
+            !Self.repair.suggestions(query).contains { $0.edits.count > 1 }, "\(file) \(input)")
+        }
+      }
+    }
+    for key in ["mingtanjiudain", String(repeating: "mingtan", count: 15)] {
+      #expect(
+        !Self.repair.suggestions(.init(raw: key, revision: 1, previousWord: "")).contains {
+          $0.edits.count > 1
+        })
+    }
+    try withSession { typing in
+      let key = "mingtanshangwujiudianzaigonsikaihui"
+      typing.type("验证码", composing: false)
+      typing.type(key, composing: true)
+      #expect(typing.repairQuery() == nil)
+      typing.clear()
+      typing.type(key, composing: true)
+      let query = try #require(typing.repairQuery())
+      let item = try #require(Self.repair.suggestions(query).first)
+      typing.paused = true
+      typing.applyRepair(item)
+      #expect(typing.pinyin == key && typing.undoSpelling == nil)
+    }
+  }
 }

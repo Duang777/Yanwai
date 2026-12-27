@@ -119,25 +119,34 @@ struct NineKeyPad<DeleteKey: View>: View {
   @ViewBuilder private var rail: some View {
     if typing.compactMode && !typing.compactLeads.isEmpty {
       let revision = typing.revision
-      ScrollView(.vertical, showsIndicators: false) {
-        VStack(spacing: 3) {
-          Text("开头").font(.caption2).opacity(0.8)
-          ForEach(typing.compactLeads, id: \.text) { lead in
-            let chosen = typing.compactLead == lead
-            Button {
-              typing.chooseCompactLead(lead, at: revision)
-            } label: {
-              Text(lead.text).font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(
-                0.7
-              )
-              .frame(maxWidth: .infinity, minHeight: 39)
-              .foregroundStyle(chosen ? colors.inverse : colors.ink)
-              .background(
-                chosen ? colors.accent : colors.cap, in: RoundedRectangle(cornerRadius: 10))
-            }.accessibilityLabel("筛选开头" + lead.text).accessibilityAddTraits(
-              chosen ? .isSelected : [])
-          }
-        }.padding(.horizontal, 3).padding(.vertical, 4)
+      VStack(spacing: 0) {
+        if typing.canCommitCompactQuestion {
+          Button("？") {
+            guard typing.revision == revision else { return }
+            typing.type("？", composing: false)
+          }.buttonStyle(style(.function)).frame(height: 44)
+            .accessibilityLabel("首选句加问号上屏")
+        }
+        ScrollView(.vertical, showsIndicators: false) {
+          VStack(spacing: 3) {
+            Text("开头").font(.caption2).opacity(0.8)
+            ForEach(typing.compactLeads, id: \.text) { lead in
+              let chosen = typing.compactLead == lead
+              Button {
+                typing.chooseCompactLead(lead, at: revision)
+              } label: {
+                Text(lead.text).font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(
+                  0.7
+                )
+                .frame(maxWidth: .infinity, minHeight: 39)
+                .foregroundStyle(chosen ? colors.inverse : colors.ink)
+                .background(
+                  chosen ? colors.accent : colors.cap, in: RoundedRectangle(cornerRadius: 10))
+              }.accessibilityLabel("筛选开头" + lead.text).accessibilityAddTraits(
+                chosen ? .isSelected : [])
+            }
+          }.padding(.horizontal, 3).padding(.vertical, 4)
+        }
       }
     } else if typing.readings.isEmpty {
       VStack(spacing: 0) {

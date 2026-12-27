@@ -53,7 +53,7 @@ final class KeyboardController: UIInputViewController {
       guard let self else { return nil }
       let proxy = self.textDocumentProxy
       guard self.fieldID == proxy.documentIdentifier, proxy.selectedText?.isEmpty != false,
-        proxy.documentContextAfterInput?.isEmpty != false, proxy.isSecureTextEntry != true
+        proxy.documentContextAfterInput?.isEmpty != false, !self.isRestricted(proxy)
       else { return nil }
       if let before = proxy.documentContextBeforeInput { return before.utf16.count }
       return proxy.hasText ? nil : 0
@@ -105,12 +105,14 @@ final class KeyboardController: UIInputViewController {
     fieldID = proxy.documentIdentifier
     field.update(from: proxy)
     field.networkAllowed = hasFullAccess
-    let restricted =
-      proxy.isSecureTextEntry == true
+    typing.clear(restricted: isRestricted(proxy))
+  }
+
+  private func isRestricted(_ proxy: UITextDocumentProxy) -> Bool {
+    proxy.isSecureTextEntry == true
       || [.oneTimeCode, .password, .newPassword, .creditCardNumber].contains(proxy.textContentType)
       || [.emailAddress, .URL, .numberPad, .phonePad, .asciiCapableNumberPad, .decimalPad].contains(
         proxy.keyboardType)
-    typing.clear(restricted: restricted)
   }
 
   override func selectionDidChange(_ textInput: UITextInput?) {
@@ -124,13 +126,24 @@ final class KeyboardController: UIInputViewController {
   }
 
   private func reconcileField() {
-    guard !typing.applyingReview else { return }
-    // Only match a suffix typed by this keyboard. Never import surrounding chat.
-    if fieldID != textDocumentProxy.documentIdentifier
-      || (!typing.recent.isEmpty
-        && !(textDocumentProxy.documentContextBeforeInput ?? "").hasSuffix(typing.recent))
+    let proxy = textDocumentProxy
+    // A selection or document change invalidates a replacement even if the
+    // new field happens to contain exactly the same text.
+    if fieldID != proxy.documentIdentifier || proxy.selectedText?.isEmpty == false
+      || typing.restricted != isRestricted(proxy)
     {
       resetField()
+      return
+    }
+    // During replacement the session checks the intermediate suffix itself.
+    guard !typing.applyingReview else { return }
+    if !typing.recent.isEmpty && !(proxy.documentContextBeforeInput ?? "").hasSuffix(typing.recent)
+    {
+      resetField()
+    } else if let receipt = typing.review,
+      typing.endContextLength() != receipt.expectedLength
+    {
+      typing.expireReview(at: receipt.revision)
     }
   }
 }

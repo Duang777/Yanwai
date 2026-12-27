@@ -19,7 +19,7 @@ struct ConversationTests {
     tsv: String(decoding: resource("Keyboard/PinyinShortcuts.tsv"), as: UTF8.self))
   private static let index = KeypadIndex(data: resource("Keyboard/Keypad.tsv"))
 
-  private func session(_ run: (InputSession, UserDefaults) throws -> Void) throws {
+  func session(_ run: (InputSession, UserDefaults) throws -> Void) throws {
     let domain = UUID().uuidString
     let defaults = try #require(UserDefaults(suiteName: domain))
     defer { defaults.removePersistentDomain(forName: domain) }
@@ -713,12 +713,14 @@ struct ConversationTests {
   @Test func contextChangesTheEndingEvenWithTheSameFinalWord() {
     var covered = Set<Conversation.Situation>()
     for (clause, target) in [
+      ("我还在路上", "可能会晚到十分钟"), ("我在路上了，可能会晚到", "十分钟"),
+      ("如果明天下雨", "我们就不去爬山了"), ("如果明天天气好", "我们就一起去公园散步"),
       ("我们后天下午", "在公司见面"), ("你后天下午", "有空吗"),
       ("我们明天晚上", "一起吃饭吧"), ("你明天几点", "可以出发"),
       ("我在酒店门口", "等你"), ("我们在酒店门口", "见面"),
       ("我正在上课", "晚点联系你"), ("请把地址", "发给我"),
       ("我们下班后", "一起吃饭吧"), ("能帮我", "看一下吗"),
-      ("你现在方便", "接电话吗"), ("我们周末", "一起去公园"),
+      ("你现在方便", "接电话吗"), ("我们周末", "一起去公园"), ("我开完会", "再给你回电话"),
     ] {
       if let situation = Self.context.situation(in: clause) { covered.insert(situation) }
       let results = Self.context.next(clause, personal: [])
@@ -1025,6 +1027,579 @@ struct ConversationTests {
       #expect(typing.compactPaths.isEmpty && typing.choices.first?.text == suggestion.text)
       typing.undoRepair()
       #expect(typing.pinyin == raw && typing.recent.isEmpty)
+    }
+  }
+
+  @Test func bothLayoutsLearnOnlyTheCommittedSentence() async throws {
+    var requests = [LearningRequest]()
+    for numeric in [false, true] {
+      for segments in [["wokaiwanhuizaigeinihuidianhua"], ["wokaiwanhui", "zaigeinihuidianhua"]] {
+        try session { typing, _ in
+          typing.nineKeys = numeric
+          var host = ""
+          typing.insert = { host += $0 }
+          typing.matchesHost = { host.hasSuffix($0) }
+          for raw in segments {
+            for key in numeric ? KeypadIndex.code(raw) : raw {
+              typing.type(String(key), composing: true)
+              #expect(typing.localRequest(at: typing.revision, from: .zh, to: .en) == nil)
+            }
+            let first = try #require(typing.choices.first)
+            #expect(first.consumed == raw.count)
+            typing.select(first)
+          }
+          #expect(host == "我开完会再给你回电话")
+          let ticket = typing.revision
+          requests.append(try #require(typing.localRequest(at: ticket, from: .zh, to: .en)))
+          typing.type(numeric ? "6" : "n", composing: true)
+          #expect(typing.localRequest(at: ticket, from: .zh, to: .en) == nil)
+          #expect(host == "我开完会再给你回电话")
+        }
+      }
+    }
+    let local = LearningEngine(url: nil)
+    for input in requests {
+      let item = try #require(await local.local(input, deferVocabulary: true).first)
+      #expect(item.text(.en) == "I’ll call you back after the meeting.")
+      #expect(item.segments(.en).1 == "call you back")
+    }
+  }
+
+  @Test func freshClauseCannotReuseTheLastLessonOrBypassPrivacy() throws {
+    try session { typing, _ in
+      let sentence = "我开完会再给你回电话"
+      typing.type(sentence, composing: false)
+      let old = typing.revision
+      typing.type("。她下课后再联系我！", composing: false)
+      #expect(typing.localRequest(at: old, from: .zh, to: .en) == nil)
+      let newer = try #require(typing.localRequest(at: typing.revision, from: .zh, to: .en))
+      #expect(newer.text == "她下课后再联系我！")
+      #expect(FollowUp.match(newer)?.sentence == "She’ll get in touch with me after class.")
+      typing.clear()
+      typing.type("我快到了", composing: false)
+      #expect(typing.suggestions(from: .zh).first?.text(.en) == "I’m almost there.")
+      for prefix in [
+        "验证码。", "我的密码。", "123。", "@。", "https://host。", String(repeating: "甲", count: 80) + "。",
+      ] {
+        typing.clear()
+        typing.type(prefix + sentence, composing: false)
+        #expect(typing.localRequest(at: typing.revision, from: .zh, to: .en) == nil)
+      }
+      typing.clear()
+      typing.type(sentence, composing: false)
+      typing.paused = true
+      #expect(typing.localRequest(at: typing.revision, from: .zh, to: .en) == nil)
+      typing.paused = false
+      typing.clear(restricted: true)
+      typing.type(sentence, composing: false)
+      #expect(typing.localRequest(at: typing.revision, from: .zh, to: .en) == nil)
+    }
+  }
+  @Test func followUpInitialsAndOfflineLearningOnBothLayouts() async throws {
+    var requests = [LearningRequest]()
+    for (key, expected) in [
+      ("wkwhzgnhdh", "我开完会再给你回电话"), ("wxbzgnhxx", "我下班再给你回消息"),
+      ("wbhgnhdh", "我不会给你回电话"), ("wdjzgnfxx", "我到家再给你发消息"),
+    ] {
+      try session { typing, _ in
+        for numeric in [false, true] {
+          typing.clear()
+          var host = ""
+          typing.insert = { host += $0 }
+          let input = numeric ? KeypadIndex.code(key) : key
+          for letter in input {
+            typing.type(String(letter), composing: true)
+            if numeric && typing.pinyin.count == 4 { typing.toggleCompact() }
+          }
+          #expect(typing.choices.first == Candidate(text: expected, consumed: input.count))
+          #expect(
+            host.isEmpty && typing.localRequest(at: typing.revision, from: .zh, to: .en) == nil)
+          typing.space()
+          #expect(host == expected)
+          requests.append(
+            try #require(typing.localRequest(at: typing.revision, from: .zh, to: .en)))
+        }
+      }
+    }
+    for request in requests { #expect(FollowUp.match(request) != nil) }
+  }
+
+  @Test func alternativeEndingsAreExplicitCurrentAndHostBound() throws {
+    try session { typing, _ in
+      var host = ""
+      typing.insert = { host += $0 }
+      typing.matchesHost = { host.hasSuffix($0) }
+      for key in ["zgn", KeypadIndex.code("zgn")] {
+        for phrase in ["再给你回电话", "再给你回消息", "再给你发邮件"] {
+          typing.clear()
+          host = ""
+          typing.type("我开完会", composing: false)
+          typing.type(key, composing: true)
+          let version = typing.revision
+          #expect(typing.keyedPredictions.contains(phrase), "\(typing.keyedPredictions)")
+          #expect(typing.keyedPrediction == typing.keyedPredictions.first)
+          typing.acceptKeyedPrediction(phrase, at: version - 1)
+          typing.acceptKeyedPrediction("再给她回电话", at: version)
+          #expect(host == "我开完会" && typing.pinyin == key)
+          typing.acceptKeyedPrediction(phrase, at: version)
+          typing.acceptKeyedPrediction(phrase, at: version)
+          #expect(host == "我开完会" + phrase && typing.pinyin.isEmpty)
+        }
+      }
+      typing.clear()
+      typing.type("我开完会", composing: false)
+      typing.type("zgn", composing: true)
+      host = "别的输入框"
+      typing.acceptKeyedPrediction("再给你发邮件", at: typing.revision)
+      #expect(host == "别的输入框" && typing.pinyin == "zgn")
+      typing.type("f", composing: true)
+      #expect(typing.keyedPredictions == ["再给你发邮件"])
+      typing.clear()
+      typing.type("验证码。我开完会", composing: false)
+      typing.type("zgn", composing: true)
+      #expect(typing.keyedPredictions.isEmpty)
+    }
+  }
+
+  @Test func repeatedContinuationCanBeForgottenWithoutChangingOrdinarySelection() throws {
+    try session { typing, _ in
+      var host = ""
+      typing.insert = { host += $0 }
+      typing.matchesHost = { host.hasSuffix($0) }
+      typing.rememberPairs = true
+      for _ in 0..<2 {
+        typing.clear()
+        typing.type("我开完会", composing: false)
+        typing.type("zgn", composing: true)
+        typing.acceptKeyedPrediction("再给你回消息", at: typing.revision)
+      }
+      typing.clear()
+      typing.type("我下班后", composing: false)
+      typing.type(KeypadIndex.code("zgn"), composing: true)
+      let choices = typing.choices
+      #expect(typing.keyedPrediction == "再给你回消息")
+      typing.resetPairs()
+      #expect(typing.keyedPrediction == "再给你回电话" && typing.choices == choices)
+      typing.moveInComposition(by: -1)
+      #expect(typing.keyedPredictions.isEmpty)
+      typing.moveInComposition(by: 1)
+      typing.predictionsEnabled = false
+      #expect(typing.keyedPredictions.isEmpty)
+    }
+  }
+
+  @Test func reviseContinuationChangesOnlyTheEndingAndItsLearning() throws {
+    try session { typing, defaults in
+      let prefix = "原文🙂"
+      var host = prefix
+      var removed = ""
+      typing.endContextLength = { host.utf16.count }
+      typing.matchesHost = { host.hasSuffix($0) }
+      typing.insert = { host += $0 }
+      typing.delete = { removed.insert(host.removeLast(), at: removed.startIndex) }
+      typing.learnNineKeys = true
+      typing.rememberPairs = true
+      for raw in ["zgn", KeypadIndex.code("zgn")] {
+        host = prefix
+        removed = ""
+        typing.clear()
+        typing.type("我开完会", composing: false)
+        typing.type(raw, composing: true)
+        typing.acceptKeyedPrediction("再给你回电话", at: typing.revision)
+        let receipt = try #require(typing.review)
+        #expect(receipt.isContinuation && receipt.raw == raw)
+        #expect(receipt.previous == "我开完会")
+        let replacement = try #require(receipt.alternatives.first { $0.text == "再给你回消息" })
+        #expect(
+          typing.revise(Candidate(text: "再联系你", consumed: raw.count), at: receipt.revision)
+            == .stale)
+        #expect(typing.revise(replacement, at: receipt.revision) == .applied)
+        #expect(typing.revise(replacement, at: receipt.revision) == .stale)
+        #expect(removed == "电话" && host == prefix + "我开完会再给你回消息")
+        let updated = try #require(typing.localRequest(at: typing.revision, from: .zh, to: .en))
+        #expect(FollowUp.match(updated)?.focus == "text you back")
+        #expect(typing.habitCount == 0)
+      }
+      let persisted = PredictionMemory(defaults: defaults)
+      #expect(persisted.picks.count == 1 && persisted.picks.first?.count == 2)
+      #expect(Self.context.next("我下班", personal: [], memory: persisted).first == "再给你回消息")
+    }
+  }
+
+  @Test func retractTappedAndTypedContinuationsRestoresOnlyTheirOwnInput() throws {
+    try session { typing, defaults in
+      var host = ""
+      typing.insert = { host += $0 }
+      typing.delete = { host.removeLast() }
+      typing.endContextLength = { host.utf16.count }
+      typing.matchesHost = { host.hasSuffix($0) }
+      typing.rememberPairs = true
+      for raw in ["", "zgn", KeypadIndex.code("zgn")] {
+        host = ""
+        typing.clear()
+        typing.type("我开完会", composing: false)
+        if raw.isEmpty {
+          typing.predict("再给你发邮件", at: typing.revision)
+        } else {
+          typing.type(raw, composing: true)
+          typing.acceptKeyedPrediction("再给你发邮件", at: typing.revision)
+        }
+        let review = try #require(typing.review)
+        #expect(typing.preferredPairCount == 1)
+        #expect(typing.revise(nil, at: review.revision) == .applied)
+        #expect(host == "我开完会" && typing.recent == host)
+        #expect(typing.pinyin == raw && typing.caret == raw.count)
+        #expect(
+          typing.preferredPairCount == 0 && defaults.data(forKey: PredictionMemory.key) == nil)
+        let candidates = raw.isEmpty ? typing.predictions : typing.keyedPredictions
+        #expect(candidates.contains("再给你发邮件"))
+      }
+    }
+  }
+
+  @Test func continuationReviewNeverCrossesFieldsOrAcceptsPrivateCompletions() throws {
+    try session { typing, _ in
+      var host = ""
+      var same = true
+      typing.insert = { host += $0 }
+      typing.delete = { Issue.record("Unexpected deletion") }
+      typing.endContextLength = { same ? host.utf16.count : nil }
+      typing.matchesHost = { same && host.hasSuffix($0) }
+      typing.type("我开完会", composing: false)
+      typing.predict("再给你回电话", at: typing.revision)
+      let version = try #require(typing.review?.revision)
+      same = false
+      #expect(typing.revise(nil, at: version) == .stale)
+      same = true
+      typing.clear()
+      typing.type("我开完会后去星河书屋", composing: false)
+      typing.pin(typing.recent, at: typing.revision)
+      typing.personalSuggestions = true
+      typing.clear()
+      typing.type("我开完会", composing: false)
+      typing.predict("后去星河书屋", at: typing.revision)
+      #expect(typing.recent == "我开完会后去星河书屋" && typing.review == nil)
+      typing.clear()
+      typing.type("我开完会", composing: false)
+      typing.predict("再给你回消息", at: typing.revision)
+      let second = try #require(typing.review)
+      #expect(!second.alternatives.contains { $0.text.contains("星河书屋") })
+      typing.paused = true
+      #expect(typing.revise(nil, at: second.revision) == .stale)
+    }
+  }
+
+  @Test func clockQuestionsRespectTheFinalParticleAndExplicitSelection() throws {
+    try session { typing, _ in
+      for digits in [false, true] {
+        typing.clear()
+        let raw = "nmtshangwujdkh"
+        let input = digits ? KeypadIndex.code(raw) : raw
+        for letter in input {
+          typing.type(String(letter), composing: true)
+          if typing.pinyin.count == 4 { typing.toggleCompact() }
+        }
+        #expect(typing.choices.first?.text == "你明天上午几点开会")
+        let choice = try #require(typing.compactChanges.first { $0.text == "九点" })
+        typing.replaceCompact(choice, at: typing.revision)
+        #expect(typing.choices.first?.text == "你明天上午九点开会")
+        typing.undoCompactChange(at: typing.revision)
+        #expect(typing.choices.first?.text == "你明天上午几点开会")
+        typing.type(digits ? "62" : "ma", composing: true)
+        #expect(typing.choices.first?.text == "你明天上午九点开会吗")
+        typing.space()
+        let request = try #require(typing.localRequest(at: typing.revision, from: .zh, to: .en))
+        #expect(typing.translationInput(at: typing.revision) == nil)
+        #expect(Schedule.match(request)?.sentence == "Is your meeting at nine tomorrow morning?")
+      }
+      for (key, result) in [
+        ("nixwjddgs", "你下午几点到公司"), ("nixzfangbianma", "你现在方便吗"),
+        ("womenxwsdbjm", "我们下午三点半见面"),
+        ("nmtzaoshangjdqichuang", "你明天早上几点起床"), ("nmtwanshangjdhj", "你明天晚上几点回家"),
+        ("wmmtswjdjm", "我们明天上午九点见面"), ("nimingtianjiudiankaihuima", "你明天九点开会吗"),
+      ] {
+        typing.clear()
+        typing.type(KeypadIndex.code(key), composing: true)
+        typing.toggleCompact()
+        #expect(typing.choices.first?.text == result)
+      }
+    }
+  }
+
+  @Test func aLetterConstraintBeatsTheUsualTimeOfDay() throws {
+    try session { typing, _ in
+      for (lead, letter, tail, expected) in [
+        ("nmt", "z", "aoshangjdhj", "你明天早上几点回家"),
+        ("nmt", "w", "anshangjdqichuang", "你明天晚上几点起床"),
+      ] {
+        typing.clear()
+        let input = KeypadIndex.code(lead) + letter + KeypadIndex.code(tail)
+        typing.type(input, composing: true)
+        typing.toggleCompact()
+        #expect(typing.choices.first?.text == expected)
+        #expect(
+          typing.compactPaths.allSatisfy {
+            NineKey.matches($0.parts.map(\.spelling).joined(), mask: input)
+          })
+      }
+      typing.clear()
+      typing.type("nmtshangwujiudiankh", composing: true)
+      typing.toggleCompact()
+      #expect(typing.choices.first?.text == "你明天上午九点开会")
+    }
+  }
+
+  @Test func learnedClockRespectsTheQuestionAndCanBeForgotten() throws {
+    try session { typing, _ in
+      typing.learnNineKeys = true
+      @MainActor func begin(_ key: String) {
+        typing.clear()
+        typing.type(KeypadIndex.code(key), composing: true)
+        typing.toggleCompact()
+      }
+      for _ in 0..<2 {
+        begin("nmtshangwujdkh")
+        #expect(typing.choices.first?.text == "你明天上午几点开会")
+        let clock = try #require(typing.compactChanges.first { $0.text == "九点" })
+        typing.replaceCompact(clock, at: typing.revision)
+        typing.select(try #require(typing.choices.first))
+      }
+      begin("nmtshangwujdyk")
+      #expect(typing.choices.first?.text == "你明天上午几点有空")
+      #expect(typing.preferredNineKey == nil)
+      begin("nmtshangwujdkh")
+      #expect(typing.preferredNineKey?.text == "你明天上午九点开会")
+      #expect(typing.repairQuery() == nil)
+      typing.forgetCurrentCode(at: typing.revision)
+      #expect(typing.choices.first?.text == "你明天上午几点开会")
+    }
+  }
+
+  @Test func meetingTimeLessonsRespectUncertaintyAndDirection() async throws {
+    let engine = LearningEngine(url: nil)
+    for (zh, en, focus) in [
+      ("你明天上午几点开会", "What time is your meeting tomorrow morning?", "What time"),
+      ("你下午几点到公司", "What time will you get to the office this afternoon?", "What time"),
+      ("您明天几点去公司", "What time are you heading to the office tomorrow?", "What time"),
+      ("你们明天几点开会", "What time is your meeting tomorrow?", "What time"),
+      ("你明天几点可以出发？", "What time can you leave tomorrow?", "What time"),
+      ("你明天上午九点开会吗？", "Is your meeting at nine tomorrow morning?", "at nine"),
+      (
+        "我们明天下午三点半在公司见面", "We’re meeting at the office at three thirty tomorrow afternoon.",
+        "at three thirty"
+      ),
+    ] {
+      let item = try #require(await engine.local(.init(zh, from: .zh, to: .en)).first)
+      #expect(item.text(.en) == en && item.segments(.en).1 == focus)
+    }
+    for bad in ["你明天上午九点不开会吗", "你明天上午九点开会吗还是下午", "你明天上午9点开会吗", "我们今天下午九点见面", "你明天上午九点开会"] {
+      #expect(Schedule.match(.init(bad, from: .zh, to: .en)) == nil)
+    }
+    #expect(Schedule.match(.init("你明天上午九点开会吗", from: .zh, to: .ko)) == nil)
+  }
+
+  @Test func pairedAppointmentsKeepTheirSelectedTimeInBothLayouts() async throws {
+    let rows = String(decoding: Self.resource("Tools/CompactAppointmentPairs.tsv"), as: UTF8.self)
+      .split(separator: "\n")
+    let expected = [
+      ("What time will you be back tonight?", "tonight"),
+      ("What time will you be back this morning?", "this morning"),
+      (
+        "What time will you be home in the evening the day after tomorrow?",
+        "in the evening the day after tomorrow"
+      ),
+      (
+        "What time will you be home in the morning the day after tomorrow?",
+        "in the morning the day after tomorrow"
+      ),
+      ("You’re meeting at two this afternoon.", "at two"),
+      ("What time are you meeting this afternoon?", "What time"),
+      ("You’re meeting at two tomorrow afternoon.", "at two"),
+      ("What time are you meeting tomorrow afternoon?", "What time"),
+      ("Are you meeting at two in the afternoon the day after tomorrow?", "at two"),
+      ("What time are you meeting in the afternoon the day after tomorrow?", "What time"),
+      ("What time is your meeting this morning?", "What time"),
+      ("Is your meeting at nine this morning?", "at nine"),
+      ("What time do you start work tomorrow morning?", "What time"),
+      ("What time do you start work tomorrow evening?", "What time"),
+      ("What time are you getting up in the evening the day after tomorrow?", "What time"),
+      ("What time are you getting up in the morning the day after tomorrow?", "What time"),
+    ]
+    try #require(rows.count == expected.count)
+    let engine = LearningEngine(url: nil)
+    for numeric in [true, false] {
+      var requests = [LearningRequest]()
+      try session { typing, _ in
+        var host = ""
+        typing.insert = { host += $0 }
+        typing.learnNineKeys = false
+        for row in rows {
+          let fields = row.split(separator: "\t")
+          let spelling = String(fields[0])
+          let target = String(fields[1])
+          let input = numeric ? KeypadIndex.code(spelling) : spelling
+          typing.clear()
+          host = ""
+          for key in input {
+            typing.type(String(key), composing: true)
+            if typing.pinyin.count == 4 { typing.toggleCompact() }
+          }
+          let original = try #require(typing.choices.first)
+          if original.text != target {
+            try #require(numeric)
+            let option = try #require(
+              typing.compactShortcuts.first { $0.target == target },
+              "\(row) \(typing.compactShortcuts)")
+            typing.replaceCompact(option, at: typing.revision)
+            #expect(typing.choices.first?.text == target)
+            typing.undoCompactChange(at: typing.revision)
+            #expect(typing.choices.first == original)
+            typing.replaceCompact(option, at: typing.revision)
+          }
+          #expect(host.isEmpty && typing.pinyin == input)
+          #expect(typing.repairQuery() == nil)
+          typing.space()
+          #expect(host == target && typing.recent == target)
+          requests.append(
+            try #require(typing.localRequest(at: typing.revision, from: .zh, to: .en)))
+        }
+      }
+      for (request, answer) in zip(requests, expected) {
+        let lesson = try #require(await engine.local(request).first, "\(request.text)")
+        #expect(lesson.personal?.original == request.text)
+        #expect(lesson.text(.en) == answer.0 && lesson.segments(.en).1 == answer.1)
+        #expect(lesson.personal?.isVerifiedPattern == true)
+      }
+    }
+  }
+
+  @Test func appointmentReselectionInvalidatesThePriorLesson() async throws {
+    var requests = [LearningRequest]()
+    try session { typing, _ in
+      var host = "🌙 "
+      typing.insert = { host += $0 }
+      typing.delete = { host.removeLast() }
+      typing.endContextLength = { host.utf16.count }
+      typing.matchesHost = { host.hasSuffix($0) }
+      for (key, original, alternate) in [
+        ("nmtwsjdhuilai", "你明天晚上几点回来", "你明天早上几点回来"),
+        ("nmtxwldjm", "你明天下午两点见面", "你明天下午几点见面"),
+      ] {
+        typing.clear()
+        host = "🌙 "
+        typing.type(KeypadIndex.code(key), composing: true)
+        typing.toggleCompact()
+        #expect(!typing.compactShortcuts.contains { $0.text == "下雨" })
+        typing.select(try #require(typing.choices.first))
+        #expect(host == "🌙 " + original)
+        let receipt = try #require(typing.review)
+        requests.append(try #require(typing.localRequest(at: receipt.revision, from: .zh, to: .en)))
+        let choice = try #require(receipt.alternatives.first { $0.text == alternate })
+        #expect(
+          receipt.englishFocus(for: choice)
+            == (alternate.contains("早上") ? "tomorrow morning" : "What time"))
+        #expect(typing.revise(choice, at: receipt.revision) == .applied)
+        #expect(typing.localRequest(at: receipt.revision, from: .zh, to: .en) == nil)
+        #expect(typing.revise(choice, at: receipt.revision) == .stale)
+        #expect(host == "🌙 " + alternate)
+        let updated = typing.revision
+        requests.append(try #require(typing.localRequest(at: updated, from: .zh, to: .en)))
+        typing.type("64", composing: true)
+        #expect(typing.localRequest(at: updated, from: .zh, to: .en) == nil)
+        #expect(typing.localRequest(at: typing.revision, from: .zh, to: .en) == nil)
+      }
+    }
+    let answers = [
+      ("What time will you be back tomorrow evening?", "tomorrow evening"),
+      ("What time will you be back tomorrow morning?", "tomorrow morning"),
+      ("You’re meeting at two tomorrow afternoon.", "at two"),
+      ("What time are you meeting tomorrow afternoon?", "What time"),
+    ]
+    let engine = LearningEngine(url: nil)
+    for (request, answer) in zip(requests, answers) {
+      let lesson = try #require(await engine.local(request).first)
+      #expect(lesson.text(.en) == answer.0 && lesson.segments(.en).1 == answer.1)
+    }
+  }
+
+  @Test func previewAndCommitOnlyUseTheLastAppointment() throws {
+    try session { typing, _ in
+      var host = ""
+      typing.insert = { host += $0 }
+      typing.delete = { host.removeLast() }
+      typing.endContextLength = { host.utf16.count }
+      typing.matchesHost = { host.hasSuffix($0) }
+      let earlier = "我们今天九点见面。"
+      typing.type(earlier, composing: false)
+      typing.type(KeypadIndex.code("nhtxwjdjm"), composing: true)
+      typing.toggleCompact()
+      let target = "你后天下午几点见面"
+      let option = try #require(typing.compactShortcuts.first { $0.target == target })
+      typing.replaceCompact(option, at: typing.revision)
+      #expect(typing.choices.first?.text == target)
+      typing.undoCompactChange(at: typing.revision)
+      typing.space()
+      let receipt = try #require(typing.review)
+      let choice = try #require(receipt.alternatives.first { $0.text == target })
+      #expect(receipt.englishFocus(for: choice) == "What time")
+      #expect(typing.revise(choice, at: receipt.revision) == .applied)
+      #expect(host == earlier + target)
+      let request = try #require(typing.localRequest(at: typing.revision, from: .zh, to: .en))
+      #expect(request.text == target)
+      #expect(EverydaySentence.arrangement(request)?.focus == receipt.englishFocus(for: choice))
+    }
+  }
+
+  @Test func twoTimeSlotsCanBeEditedIndependentlyAndRetyped() throws {
+    try session { typing, _ in
+      typing.type(KeypadIndex.code("nmtwsjdhuilai"), composing: true)
+      typing.toggleCompact()
+      let old = typing.revision
+      let morning = try #require(typing.compactShortcuts.first { $0.text == "早上" })
+      typing.replaceCompact(morning, at: old)
+      let nine = try #require(typing.compactShortcuts.first { $0.text == "九点" })
+      typing.replaceCompact(nine, at: typing.revision)
+      #expect(typing.choices.first?.text == "你明天早上九点回来")
+      typing.undoCompactChange(at: typing.revision)
+      #expect(typing.choices.first?.text == "你明天早上几点回来")
+      typing.replaceCompact(nine, at: typing.revision)
+      typing.type(KeypadIndex.code("ma"), composing: true)
+      #expect(typing.choices.first?.text == "你明天早上九点回来吗")
+      typing.backspace()
+      typing.backspace()
+      #expect(typing.choices.first?.text == "你明天早上九点回来")
+      typing.undoCompactChange(at: old)
+      #expect(typing.choices.first?.text == "你明天早上九点回来")
+      typing.clear()
+      typing.type(KeypadIndex.code("nmtwsjdhuilai"), composing: true)
+      typing.toggleCompact()
+      #expect(typing.choices.first?.text == "你明天晚上几点回来")
+    }
+  }
+
+  @Test func onlySafeCompleteClocksCanBypassNumericFiltering() async throws {
+    try session { typing, _ in
+      for prefix in ["验证码。", "12。", "https://host。", "银行卡", "hi@host。"] {
+        typing.clear()
+        typing.type(prefix + "你明天下午两点见面", composing: false)
+        #expect(typing.localRequest(at: typing.revision, from: .zh, to: .en) == nil)
+      }
+      typing.clear()
+      typing.type("你明天下午两点见面。你周五几点开会", composing: false)
+      #expect(typing.translationInput(at: typing.revision) == nil)
+      let next = try #require(typing.localRequest(at: typing.revision, from: .zh, to: .en))
+      #expect(next.text == "你周五几点开会")
+      #expect(
+        EverydaySentence.arrangement(next)?.sentence == "What time is your meeting on Friday?")
+      typing.paused = true
+      #expect(typing.localRequest(at: typing.revision, from: .zh, to: .en) == nil)
+    }
+    let engine = LearningEngine(url: nil)
+    let fragment = try #require(await engine.local(.init("你明天晚上几点修车", from: .zh, to: .en)).first)
+    #expect(fragment.personal?.kind == .word && fragment.personal?.original == "明天晚上")
+    #expect(fragment.text(.en) == "tomorrow evening")
+    for text in ["你明天早上两点见面", "你今天下午两点不见面", "你明天下午两点见面还是三点", "你今天下午2点见面"] {
+      #expect(EverydaySentence.arrangement(.init(text, from: .zh, to: .en)) == nil)
     }
   }
 }

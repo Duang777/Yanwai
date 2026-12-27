@@ -56,8 +56,123 @@ enum EverydaySentence {
     Expression("火车", "train", "電車", "기차"), Expression("背包", "backpack", "リュック", "배낭"),
   ]
 
+  // Match the entire arrangement before choosing tense, time and location.
+  // A final question mark can change a statement into a request for confirmation.
+  private static let venues = [
+    ("在公司", "at the office"), ("在会议室", "in the conference room"),
+    ("在地铁站", "at the subway station"), ("在机场", "at the airport"),
+    ("在咖啡馆", "at the cafe"), ("在图书馆", "at the library"),
+  ]
+
+  static func substitutions(_ original: String) -> [String] {
+    guard let venue = venues.first(where: { original.contains($0.0) }) else { return [] }
+    return venues.filter { $0.0 != venue.0 }.map {
+      original.replacingOccurrences(of: venue.0, with: $0.0)
+    }
+  }
+
+  // The input decoder and the local lesson must agree about which
+  // actions can follow a second-person time question.
+  static let timeQuestions = [
+    "开会": "is your meeting", "有空": "are you free", "方便": "works for you",
+    "上班": "do you start work", "下班": "do you get off work", "起床": "are you getting up",
+    "出发": "are you leaving", "出门": "are you leaving", "可以出发": "can you leave",
+    "到": "will you arrive", "到公司": "will you get to the office", "到家": "will you be home",
+    "回家": "will you be home", "去公司": "are you heading to the office", "回来": "will you be back",
+    "见面": "are you meeting",
+  ]
+
+  /// A date and period are independently useful even when the rest of
+  /// the question is outside the grammar. Never attach the whole input.
+  static func timeFragment(_ request: LearningRequest) -> (term: String, english: String)? {
+    guard request.source == .zh, request.target == .en, request.text.count <= 24,
+      request.text.allSatisfy({ MixedInput.isHan($0) || "？?。".contains($0) }),
+      !request.text.contains(where: \.isNumber),
+      let subject = ["你们", "你", "您", "我们"].first(where: request.text.hasPrefix)
+    else { return nil }
+    let body = request.text.dropFirst(subject.count)
+    guard let day = ["今天", "明天", "后天"].first(where: body.hasPrefix),
+      let period = ["早上", "上午", "下午", "晚上"].first(where: body.dropFirst(day.count).hasPrefix),
+      body.dropFirst(day.count + period.count).hasPrefix("几点")
+    else { return nil }
+    return (day + period, Schedule.englishTime(day: day, period: period))
+  }
+
+  static func arrangement(_ request: LearningRequest) -> EnglishPattern? {
+    if let plan = ArrivalPlan.lesson(request) ?? WeatherPlan.lesson(request) { return plan }
+    guard request.source == .zh, request.target == .en, request.text.count <= 24 else { return nil }
+    if let timed = Schedule.appointmentLesson(request) { return timed }
+    var rest = request.text[...]
+    let question = rest.last.map { "？?".contains($0) } ?? false
+    if let end = rest.last, "。.!！?？".contains(end) { rest = rest.dropLast() }
+    func eat(_ word: String) -> Bool {
+      guard rest.hasPrefix(word) else { return false }
+      rest = rest.dropFirst(word.count)
+      return true
+    }
+    let group = eat("我们")
+    guard group || eat("你们") || eat("你") || eat("您") else { return nil }
+    let day = ["今天", "明天", "后天"].first(where: eat) ?? Schedule.weekdays.keys.first(where: eat)
+    let period = ["早上", "上午", "下午", "晚上"].first(where: eat)
+    // Only infer a same-day period for an explicit time question.
+    guard day != nil || (!group && period != nil && rest.hasPrefix("几点")) else { return nil }
+    let when = Schedule.englishTime(day: day ?? "今天", period: period)
+    if !group {
+      switch rest {
+      case "有空吗":
+        return .init(
+          sentence: "Are you free " + when + "?", focus: "Are you free",
+          meaning: "你有空吗", tip: "这里的 free 是有空，不是免费。")
+      default:
+        guard eat("几点"), let predicate = timeQuestions[String(rest)] else { return nil }
+        if ["回来", "到家", "回家"].contains(rest), let period {
+          return .init(
+            sentence: "What time " + predicate + " " + when + "?",
+            focus: when, meaning: (day ?? "今天") + period,
+            tip: "用 What time 问几点，把时段放在句尾。")
+        }
+        let leavingWork = rest == "下班"
+        return .init(
+          sentence: "What time " + predicate + " " + when + "?",
+          focus: leavingWork ? "get off work" : "What time",
+          meaning: leavingWork ? "下班" : "几点", tip: "问具体时间，用 What time 开头。")
+      }
+    }
+    if rest == "几点见面" {
+      return .init(
+        sentence: "What time are we meeting " + when + "?", focus: "What time",
+        meaning: "几点", tip: "用 are we meeting 询问已经约好的安排。")
+    }
+    guard let (place, location) = venues.first(where: { eat($0.0) }) else { return nil }
+    let start: String
+    let ask: Bool
+    switch rest {
+    case "见", "见面", "见面吗":
+      ask = question || rest == "见面吗"
+      start = ask ? "Are we meeting" : "We’re meeting"
+    case "见吧", "见面吧":
+      guard !question else { return nil }
+      ask = false
+      start = "Let’s meet"
+    case "开会", "开会吗":
+      ask = question || rest == "开会吗"
+      start = ask ? "Do we have a meeting" : "We have a meeting"
+    default: return nil
+    }
+    return .init(
+      sentence: start + " " + location + " " + when + (ask ? "?" : "."),
+      focus: location, meaning: place,
+      tip: location.hasPrefix("in ") ? "强调在房间里，用 in。" : "约定碰面地点时，常用 at。")
+  }
+
   static func alternatives(for answer: String, from: Language, to: Language) -> [RecallQuiz.Option]
   {
+    if from == .zh, to == .en, let related = FollowUp.alternatives(for: answer) {
+      return related
+    }
+    if from == .zh, to == .en, venues.contains(where: { $0.1 == answer }) {
+      return venues.filter { $0.1 != answer }.map { .init(text: $0.1, meaning: $0.0) }
+    }
     let key = WrittenAnswer.comparable(answer)
     let group = [places, times, intentions, activities].first { group in
       group.contains { WrittenAnswer.comparable($0.name(to)) == key }

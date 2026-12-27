@@ -1,11 +1,11 @@
 import Foundation
 
-// Deterministic replay: one error near the middle of each sentence.
+// Deterministic replay: one central error or two separated errors.
 // Do not discard ambiguous inputs or cases the baseline already gets right.
 @main enum RepairBenchmark {
-  static func mutate(_ key: String, kind: Int, numeric: Bool) -> String {
+  static func mutate(_ key: String, kind: Int, numeric: Bool, position: Int? = nil) -> String {
     var bytes = Array(key.utf8)
-    var i = bytes.count / 2
+    var i = position ?? bytes.count / 2
     if kind == 2 {
       while i + 2 < bytes.count && bytes[i] == bytes[i + 1] { i += 1 }
     }
@@ -38,7 +38,11 @@ import Foundation
     let session = InputSession(
       defaults: defaults, conversation: model, keypadIndex: index, shortcutsDictionary: short,
       dictionary: { words })
-    let lines = try read("Tools/EverydaySamples.tsv").split(separator: "\n")
+    let double = CommandLine.arguments.contains("--double")
+    let filename =
+      CommandLine.arguments.contains("--replay")
+      ? "ReplaySamples" : double ? "LongFormSamples" : "EverydaySamples"
+    let lines = try read("Tools/" + filename + ".tsv").split(separator: "\n")
     #if !BASELINE
       let repair = TypoRepair(model: model)
     #endif
@@ -61,7 +65,14 @@ import Foundation
         #endif
         for kind in 0..<4 {
           session.clear()
-          let key = mutate(raw, kind: kind, numeric: numeric)
+          let key: String
+          if double {
+            let later = mutate(
+              raw, kind: (kind + 1) % 4, numeric: numeric, position: 3 * raw.count / 4)
+            key = mutate(later, kind: kind, numeric: numeric, position: raw.count / 4)
+          } else {
+            key = mutate(raw, kind: kind, numeric: numeric)
+          }
           session.type(key, composing: true)
           if session.choices.prefix(3).contains(Candidate(text: target, consumed: key.count)) {
             direct[kind] += 1

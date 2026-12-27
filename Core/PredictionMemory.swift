@@ -31,7 +31,15 @@ struct PredictionMemory {
     let count = old.map { picks.remove(at: $0).count } ?? 0
     picks.insert(Pick(row: row, column: column, count: min(20, count + 1)), at: 0)
     if picks.count > 100 { picks.removeLast() }
-    defaults.set(try? JSONEncoder().encode(picks), forKey: Self.key)
+    save(defaults)
+  }
+
+  func save(_ defaults: UserDefaults) {
+    if picks.isEmpty {
+      defaults.removeObject(forKey: Self.key)
+    } else if let data = try? JSONEncoder().encode(picks) {
+      defaults.set(data, forKey: Self.key)
+    }
   }
 
   mutating func clear(_ defaults: UserDefaults) {

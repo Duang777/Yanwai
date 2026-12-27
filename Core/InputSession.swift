@@ -83,7 +83,7 @@ final class InputSession {
   func repairQuery() -> RepairQuery? {
     guard preferredNineKey == nil, !compactMode, compactBackup == nil,
       fixedReading == nil,
-      !disabled, repairEnabled,
+      !disabled, !sensitiveContext, repairEnabled,
       undoSpelling == nil,
       pinyin.count >= 9, !englishOnly,
       chosenReading == nil, lockedWords.isEmpty, !pinyin.contains(where: \.isUppercase),
@@ -110,7 +110,7 @@ final class InputSession {
     else { return }
     let original = pinyin
     originalCaret = caret
-    compose(suggestion.corrected)
+    compose(suggestion.corrected, caret: suggestion.correctedCaret(originalCaret))
     undoSpelling = original
     compactPaths = []
     let path = suggestion.path
@@ -172,7 +172,8 @@ final class InputSession {
   var canUndoCompactChange: Bool { compactMode && !compactEdits.isEmpty }
   var compactChanges: [CompactChange] {
     guard !compactPaths.isEmpty, caret == pinyin.count else { return [] }
-    let options = CompactChange.options(compactPaths).filter { change in
+    let options = CompactChange.options(compactPaths, includeOpening: !containsDigits).filter {
+      change in
       guard let first = change.replacement.first, let last = change.replacement.last else {
         return false
       }
@@ -193,6 +194,17 @@ final class InputSession {
   /// the same range belongs in the editor, not a second shortcut.
   var compactShortcuts: [CompactChange] {
     let options = compactChanges
+    if containsDigits, let top = compactPaths.first, let slot = conversation.appointment(top) {
+      // These two alternatives are built against the current sentence.
+      // Avoid offering unrelated homophones such as 下午 → 下雨.
+      let clock = top.parts[slot.clock]
+      let other = slot.otherClock(clock.text)
+      return options.filter { change in
+        guard change.replacement.count == 1 else { return false }
+        if change.original == clock.text { return change.text == other }
+        return change.original == slot.period && change.text == slot.otherPeriod
+      }.sorted { $0.replacement[0].id < $1.replacement[0].id }
+    }
     var picked = [CompactChange]()
     for change in options
     where change.replacement.count == 1
@@ -275,6 +287,16 @@ final class InputSession {
     var paths = compactDecoder.paths(
       input: pinyin, context: context, model: model, dictionary: dictionary(),
       index: keypadIndex ?? .shared, pinned: pinned)
+    if pinned.isEmpty { paths = model.timeQuestion(paths, mask: pinyin) }
+    let prior = sensitiveContext || truncated ? "" : context
+    var exact = ArrivalPlan.candidates(pinyin, after: prior, in: model, pinned: pinned)
+    if exact.isEmpty {
+      exact = WeatherPlan.candidates(pinyin, after: prior, in: model, pinned: pinned)
+    }
+    if !exact.isEmpty {
+      let known = Set(exact.map(\.text))
+      paths = Array((exact + paths.filter { !known.contains($0.text) }).prefix(8))
+    }
     if let preview = compactEdits.preview {
       paths.removeAll { $0.text == preview.text }
       paths.insert(preview, at: 0)
@@ -454,30 +476,36 @@ final class InputSession {
     }
   }
   var predictions: [String] {
-    guard !disabled, predictionsEnabled, pinyin.isEmpty else { return [] }
+    guard !disabled, !sensitiveContext, !truncated, predictionsEnabled, pinyin.isEmpty else {
+      return []
+    }
     return conversation.next(
       recent, personal: personalSuggestions ? shortcuts : [], memory: ranking)
   }
 
   // Explicit continuation only. Never divert space, punctuation or learned
   // nine-key choices to a longer, partly untyped sentence.
-  var keyedPrediction: String? {
-    guard !disabled, predictionsEnabled, abbreviations, !truncated, !recent.isEmpty,
+  var keyedPrediction: String? { keyedPredictions.first }
+
+  var keyedPredictions: [String] {
+    guard !disabled, !sensitiveContext, predictionsEnabled, abbreviations, !truncated,
+      !recent.isEmpty,
       !englishOnly, !compactMode, chosenReading == nil, fixedReading == nil,
       compactBackup == nil, lockedWords.isEmpty, undoSpelling == nil, caret == pinyin.count,
       (2...24).contains(pinyin.utf8.count),
       pinyin.utf8.allSatisfy({ (50...57).contains($0) })
         || pinyin.utf8.allSatisfy({ (97...122).contains($0) })
-    else { return nil }
-    return conversation.next(recent, personal: [], memory: ranking).first { phrase in
+    else { return [] }
+    return conversation.next(recent, personal: [], memory: ranking).filter { phrase in
       phrase != choices.first?.text && conversation.matchesContinuation(phrase, input: pinyin)
     }
   }
 
   func acceptKeyedPrediction(_ phrase: String, at version: Int) {
-    guard revision == version, keyedPrediction == phrase, matchesHost(recent) else { return }
-    compose("")
-    insertPrediction(phrase)
+    guard revision == version else { return }
+    let options = keyedPredictions
+    guard options.contains(phrase), matchesHost(recent) else { return }
+    insertPrediction(phrase, options: options)
   }
 
   func predictionDraft() -> PredictionDraft? {
@@ -499,20 +527,56 @@ final class InputSession {
   }
 
   func predict(_ value: String, at version: Int) {
-    guard version == revision, predictions.contains(value), matchesHost(recent) else { return }
-    insertPrediction(value)
+    guard revision == version else { return }
+    let options = predictions
+    guard options.contains(value), matchesHost(recent) else { return }
+    insertPrediction(value, options: options)
   }
 
-  private func insertPrediction(_ value: String) {
-    if rememberPairs, !truncated, !personalizedTexts.contains(value),
-      !(personalSuggestions && shortcuts.contains(where: { $0.hasSuffix(value) })),
-      let id = conversation.predictionID(value, after: recent)
+  private func isPrivatePrediction(_ value: String) -> Bool {
+    personalizedTexts.contains(where: value.contains)
+      || (personalSuggestions && shortcuts.contains(where: { $0.hasSuffix(value) }))
+  }
+
+  private func recordPrediction(_ value: String, after prefix: String) {
+    if rememberPairs, !truncated, !isPrivatePrediction(value),
+      let id = conversation.predictionID(value, after: prefix)
     {
       predictionMemory.record(row: id.row, column: id.column, defaults: defaults)
     }
+  }
+
+  private func reviewForPrediction(_ value: String, options: [String]) -> CommitReview? {
+    guard !disabled, !sensitiveContext, !truncated, !recent.isEmpty,
+      recent.allSatisfy(MixedInput.isHan) || conversation.sentenceSituation(recent) != nil,
+      !personalizedTexts.contains(where: recent.contains),
+      let length = endContextLength(), length >= recent.utf16.count
+    else { return nil }
+    // Only previously visible, bundled completions are safe to offer again.
+    let bundled = conversation.next(recent, personal: [], memory: ranking)
+    let eligible = options.filter {
+      bundled.contains($0) && CommitReview.eligible($0) && !isPrivatePrediction($0)
+        && recent.count + $0.count <= 80
+    }
+    guard eligible.contains(value) else { return nil }
+    let alternatives = eligible.filter { $0 != value }.map {
+      Candidate(text: $0, consumed: pinyin.count)
+    }
+    return CommitReview(
+      origin: .continuation(previousPairs: ranking), revision: revision,
+      hostLength: length, previous: recent, inserted: value, raw: pinyin, caret: caret,
+      compact: false, alternatives: alternatives, spellings: [:], wordPreferences: [:],
+      previousHabits: nil, previousMemory: nil)
+  }
+
+  private func insertPrediction(_ value: String, options: [String]) {
+    let receipt = reviewForPrediction(value, options: options)
+    if !pinyin.isEmpty { compose("") }
+    recordPrediction(value, after: recent)
     let space =
       recent.last.map(MixedInput.latin) == true && value.first.map(MixedInput.latin) == true
     commit((space ? " " : "") + value, separating: true)
+    publishReview(receipt)
   }
 
   private func replacements(for part: SentencePart) -> [Conversation.Word] {
@@ -875,11 +939,16 @@ final class InputSession {
 
   /// Preview only a complete first candidate. Never commit a preview into the host.
   func suggestions(from language: Language) -> [Lesson] {
-    guard !disabled else { return [] }
+    guard !disabled, !sensitiveContext else { return [] }
     var text = recent
     if !pinyin.isEmpty {
       guard let first = choices.first, first.consumed == pinyin.count else { return [] }
       text += first.text
+    }
+    if language == .zh, let sentence = text.split(whereSeparator: { "。！？!?".contains($0) }).last,
+      WeatherPlan.containsCondition(sentence)
+    {
+      return []
     }
     let fragments = text.split { "，。！？；,.!?;".contains($0) }
     guard let last = fragments.last(where: { !$0.allSatisfy(\.isWhitespace) }) else { return [] }
@@ -916,6 +985,28 @@ final class InputSession {
       edit: start..<caret)
   }
 
+  private var punctuationChoice: Candidate? {
+    guard !pinyin.isEmpty, let first = choices.first, first.consumed == pinyin.count,
+      hints[first]?.needsConfirmation != true
+    else { return nil }
+    return first
+  }
+
+  var canCommitCompactQuestion: Bool {
+    compactMode && containsDigits && punctuationChoice != nil
+  }
+
+  private func questionReview(_ mark: String, choice: Candidate?) -> CommitReview? {
+    guard mark == "？" || mark == "?", !disabled, !truncated, !sensitiveContext else { return nil }
+    if let choice {
+      return reviewForSelection(choice, explicit: false)?.appendingQuestionMark(mark)
+    }
+    guard pinyin.isEmpty, let review, review.revision == revision, matchesReview(review) else {
+      return nil
+    }
+    return review.appendingQuestionMark(mark)
+  }
+
   func type(_ character: String, composing: Bool) {
     if composing {
       guard pinyin.count < Pinyin.maxInput else { return }
@@ -931,24 +1022,25 @@ final class InputSession {
     } else {
       if compactMode && choices.isEmpty { return }
       // A punctuation key commits the whole composition, never just the first prefix.
-      let prefix =
-        choices.first.flatMap {
-          $0.consumed == pinyin.count && hints[$0]?.needsConfirmation != true ? $0.text : nil
-        } ?? pinyin
+      let choice = punctuationChoice
+      let prefix = choice?.text ?? pinyin
       // An incomplete digit string is a composition, never a literal phone number.
       if containsDigits && prefix == pinyin { return }
+      let receipt = questionReview(character, choice: choice)
       compose("")
       commit(
         prefix + character,
         separating: !prefix.isEmpty
           || character.count == 1 && character.allSatisfy(MixedInput.latin))
+      publishReview(receipt)
     }
   }
 
   private func reviewForSelection(_ choice: Candidate, explicit: Bool) -> CommitReview? {
-    guard !disabled, !truncated, choice.consumed == pinyin.count,
+    guard !disabled, !truncated, !sensitiveContext, choice.consumed == pinyin.count,
       CommitReview.eligible(choice.text),
-      !personalizedTexts.contains(where: choice.text.contains), let length = endContextLength()
+      !personalizedTexts.contains(where: choice.text.contains), let length = endContextLength(),
+      length >= recent.utf16.count, recent.isEmpty || matchesHost(recent)
     else { return nil }
     let separator =
       mixedInput && mixedSpacing && MixedInput.separated(recent.last, choice.text.first)
@@ -975,6 +1067,20 @@ final class InputSession {
       previousMemory: explicit && rememberChoices && !compactMode ? memory : nil)
   }
 
+  private func matchesReview(_ receipt: CommitReview) -> Bool {
+    !disabled && !truncated && !sensitiveContext && receipt.expected == recent
+      && ContinuousClock.now < receipt.expires
+      && endContextLength() == receipt.expectedLength
+      && matchesHost(recent)
+  }
+
+  private func publishReview(_ receipt: CommitReview?) {
+    if var receipt, matchesReview(receipt) {
+      receipt.revision = revision
+      review = receipt
+    }
+  }
+
   func expireReview(at version: Int) {
     if review?.revision == version { review = nil }
   }
@@ -983,7 +1089,8 @@ final class InputSession {
   func revise(_ candidate: Candidate?, at version: Int) -> SuffixEdit.Result {
     guard let receipt = review, revision == version, version == receipt.revision,
       ContinuousClock.now < receipt.expires,
-      !disabled, pinyin.isEmpty, recent == receipt.expected, !applyingReview,
+      !disabled, !sensitiveContext, !truncated, pinyin.isEmpty, recent == receipt.expected,
+      !applyingReview,
       let edit = receipt.edit(replacingWith: candidate)
     else { return .stale }
     applyingReview = true
@@ -1009,6 +1116,20 @@ final class InputSession {
     }
     recent = edit.keep + edit.append
     revision += 1
+    if case .continuation(let previous) = receipt.origin {
+      // Continuations train only phrase ranking. Never treat their short
+      // prefix as the complete spelling of the replacement.
+      if rememberPairs, let previous {
+        predictionMemory = previous
+        if let candidate {
+          recordPrediction(candidate.text, after: receipt.previous)
+        } else {
+          predictionMemory.save(defaults)
+        }
+      }
+      if candidate == nil && !receipt.raw.isEmpty { compose(receipt.raw, caret: receipt.caret) }
+      return .applied
+    }
     if let candidate {
       if learnNineKeys && receipt.raw.utf8.allSatisfy({ (50...57).contains($0) })
         && receipt.raw.count >= 2
@@ -1049,12 +1170,7 @@ final class InputSession {
     }
     compose(String(pinyin.dropFirst(choice.consumed)), edit: 0..<choice.consumed)
     commit(choice.text, separating: true)
-    if var receipt, receipt.expected == recent,
-      endContextLength() == receipt.hostLength + receipt.inserted.utf16.count, matchesHost(recent)
-    {
-      receipt.revision = revision
-      review = receipt
-    }
+    publishReview(receipt)
     if !pinyin.isEmpty { refreshChoices() }
   }
 
@@ -1103,14 +1219,16 @@ final class InputSession {
     revision += 1
   }
 
+  private var sensitiveContext: Bool {
+    LearningRequest.containsSensitiveTerm(recent)
+  }
+
   /// Time words can be processed on device without changing remote request eligibility.
   func localRequest(at version: Int, from source: Language, to target: Language) -> LearningRequest?
   {
     guard version == revision, !disabled, pinyin.isEmpty else { return nil }
-    let request = LearningRequest(recent, from: source, to: target)
-    guard translationInput(at: version) != nil || (!truncated && Schedule.match(request) != nil)
-    else { return nil }
-    return request
+    guard !sensitiveContext, !truncated else { return nil }
+    return LearningRequest(recent, from: source, to: target).activeLocalSentence()
   }
 
   /// Invalidate a delayed result even when the user deletes and retypes identical text.
@@ -1329,7 +1447,12 @@ final class InputSession {
       {
         return
       }
-      guard !last.isEmpty, path.text != first?.text, wholeKey,
+      // A confirmed 给 + recipient can precede a standalone contact verb.
+      // Some full readings exist in Context.tsv but not in Pinyin.tsv.
+      let contact =
+        conversation.classes[last] == "who" && context.hasSuffix("给" + last)
+        && conversation.classes[path.text] == "send" && FollowUp.expressions[path.text] != nil
+      guard !last.isEmpty, path.text != first?.text, wholeKey || contact,
         let word = conversation.readings[lower]?.first(where: { $0.text == path.text })
           ?? conversation.digits[lower]?.first(where: { $0.text == path.text }),
         conversation.transition(from: last, tag: conversation.classes[last] ?? "", to: word) > 0
@@ -1339,6 +1462,10 @@ final class InputSession {
     let choice = Candidate(text: path.text, consumed: path.consumed)
     suggestions.choices.removeAll { $0.text == choice.text }
     suggestions.choices.insert(choice, at: 0)
+    if path.parts.count == 1, let part = path.parts.first, containsDigits {
+      bestReading = part.spelling
+      spellings[choice] = part.spelling
+    }
     if path.parts.count > 1 {
       sentence = path
       wordSwitches = conversation.switches(for: path, mask: lower)
@@ -1366,12 +1493,5 @@ final class InputSession {
     }
     revision += 1
     insert(text)
-  }
-}
-
-extension String {
-  var isSingleLineInput: Bool {
-    !isEmpty && count <= 650 && self == trimmingCharacters(in: .whitespacesAndNewlines)
-      && !unicodeScalars.contains { CharacterSet.controlCharacters.union(.newlines).contains($0) }
   }
 }

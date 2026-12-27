@@ -13,3 +13,8 @@ adverb 尽快 尽量 顺便 一定会 稍微有点 立马
 want 想请问 想问一下 想看 想学 想订
 thing 世界
 who 它
+work 散会 放学 上完课
+meal 吃完早饭 吃完午饭 吃完晚饭
+send 发消息 发邮件
+day 天天
+adverb 多

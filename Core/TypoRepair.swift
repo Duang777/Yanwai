@@ -7,26 +7,59 @@ struct RepairQuery: Equatable, Sendable {
 }
 
 struct RepairSuggestion: Identifiable, Sendable {
+  struct Edit: Identifiable, Sendable {
+    // Offsets refer to the original keys, even if the first edit changes length.
+    let start: Int
+    let raw, replacement: String
+    let word: String
+    var id: Int { start }
+    var end: Int { start + raw.utf8.count }
+  }
+
   let query: RepairQuery
   let corrected: String
-  let oldKeys, newKeys: String
+  let edits: [Edit]
   let path: SentencePath
   var text: String { path.text }
   var id: String { corrected }
 
-  fileprivate init(
-    query: RepairQuery, corrected: String, oldKeys: String, newKeys: String, path: SentencePath
-  ) {
+  fileprivate init?(query: RepairQuery, edits: [Edit], path: SentencePath, number: Bool) {
+    guard (1...2).contains(edits.count) else { return nil }
+    var cursor = 0
+    var fixed = ""
+    for edit in edits {
+      guard edit.start >= cursor, edit.raw != edit.replacement,
+        query.raw.dropFirst(edit.start).hasPrefix(edit.raw)
+      else { return nil }
+      fixed += query.raw.dropFirst(cursor).prefix(edit.start - cursor) + edit.replacement
+      cursor = edit.end
+    }
+    fixed += query.raw.dropFirst(cursor)
+    let spelling = path.parts.map(\.spelling).joined()
+    guard fixed.count <= Pinyin.maxInput, fixed != query.raw,
+      fixed == (number ? KeypadIndex.code(spelling) : spelling)
+    else { return nil }
     self.query = query
-    self.corrected = corrected
-    self.oldKeys = oldKeys
-    self.newKeys = newKeys
+    self.corrected = fixed
+    self.edits = edits
     self.path = path
+  }
+
+  func correctedCaret(_ original: Int) -> Int {
+    var offset = original
+    for edit in edits {
+      let difference = CommitReview.difference(from: edit.raw, to: edit.replacement)
+      let left = edit.start + difference.prefix
+      let right = edit.end - difference.suffix
+      if original < left { break }
+      if original >= right { offset += edit.replacement.count - edit.raw.count }
+    }
+    return max(0, min(offset, corrected.count))
   }
 }
 
-/// Work only on fully segmented sentences with one possible typing slip.
-/// Exact paths and typo paths have independent budgets. No editing of the host.
+/// Exact, one-edit and two-edit hypotheses have independent budgets.
+/// A second slip must be separated from the first by at least one exact word.
 struct TypoRepair: Sendable {
   private typealias Word = Conversation.Word
   private let model: Conversation
@@ -66,16 +99,10 @@ struct TypoRepair: Sendable {
     self.adjacent = nearby
   }
 
-  private struct Change {
-    let start: Int
-    let raw, replacement: String
-    let penalty: Int
-  }
-
   private struct Route {
     var score = 0
     var words = [Word]()
-    var change: Change?
+    var edits = [RepairSuggestion.Edit]()
   }
 
   private func alternatives(_ key: String, table: [String: [Word]]) -> [(String, Int)] {
@@ -84,6 +111,9 @@ struct TypoRepair: Sendable {
     func offer(_ form: String, _ penalty: Int) {
       if table[form] != nil && seen.insert(form).inserted { found.append((form, penalty)) }
     }
+    // A dropped key may leave only two digits of a three-key syllable.
+    // Restrict these short spans to insertion alone.
+    if key.utf8.count == 2 { return (shortened[key] ?? []).map { ($0, 3) } }
     var keys = Array(key.utf8)
     for i in keys.indices where i > 0 && keys[i - 1] != keys[i] {
       keys.swapAt(i - 1, i)
@@ -92,11 +122,13 @@ struct TypoRepair: Sendable {
     }
     for match in shortened[key] ?? [] { offer(match, 2) }
     for i in keys.indices {
+      let signature = String(decoding: keys[..<i] + keys[(i + 1)...], as: UTF8.self)
       if keys.count > 3 {
-        offer(
-          String(decoding: keys[..<i] + keys[(i + 1)...], as: UTF8.self),
-          i > 0 && keys[i - 1] == keys[i] ? 0 : 2)
+        offer(signature, i > 0 && keys[i - 1] == keys[i] ? 0 : 2)
       }
+      // Any same-length dictionary word differing at this position must
+      // share the same deletion signature. Skip impossible neighbor scans.
+      guard shortened[signature] != nil else { continue }
       let original = keys[i]
       for neighbor in adjacent[original] ?? [] {
         keys[i] = neighbor
@@ -134,7 +166,7 @@ struct TypoRepair: Sendable {
     var exact = [[Route]](repeating: [], count: count + 1)
     var repaired = exact
     exact[0] = [Route()]
-    func extend(_ route: Route, _ word: Word, change: Change? = nil) -> Route {
+    func extend(_ route: Route, _ word: Word) -> Route {
       let last = route.words.last
       let prior = last?.text ?? query.previousWord
       let tag = last?.tag ?? model.classes[prior] ?? ""
@@ -142,7 +174,6 @@ struct TypoRepair: Sendable {
       var result = route
       result.score +=
         model.transition(from: prior, tag: tag, to: word, before: before) - 7
-        - (change?.penalty ?? 0)
       if let cues = model.cues[word.text] {
         var index = route.words.count
         result.score += cues.score {
@@ -154,11 +185,33 @@ struct TypoRepair: Sendable {
         }
       }
       result.words.append(word)
-      result.change = change ?? route.change
       return result
     }
     func prune(_ paths: [Route]) -> [Route] {
       Array(paths.sorted { $0.score > $1.score }.prefix(6))
+    }
+    var cache = [String: [(String, Int)]]()
+    func corrections(from start: Int, to end: Int, prefixes: [Route], into column: inout [Route]) {
+      let raw = String(decoding: bytes[start..<end], as: UTF8.self)
+      let options: [(String, Int)]
+      if let cached = cache[raw] {
+        options = cached
+      } else {
+        options = alternatives(raw, table: table)
+        cache[raw] = options
+      }
+      for (replacement, penalty) in options {
+        for word in (table[replacement] ?? []).prefix(5) {
+          let edit = RepairSuggestion.Edit(
+            start: start, raw: raw, replacement: replacement, word: word.text)
+          for route in prefixes.prefix(2) {
+            var next = extend(route, word)
+            next.score -= penalty
+            next.edits.append(edit)
+            column.append(next)
+          }
+        }
+      }
     }
     for start in 0..<count {
       if Task.isCancelled { return [] }
@@ -171,27 +224,58 @@ struct TypoRepair: Sendable {
           for route in priorRepairs { repaired[end].append(extend(route, word)) }
         }
       }
-      exact[start].removeAll()
+      exact[start] = Array(prefixes.prefix(2))
       repaired[start].removeAll()
       guard !prefixes.isEmpty, count - start >= 3 else { continue }
       for end in (start + 3)...min(count, start + longest + 1) where reachable[end] {
-        let raw = String(decoding: bytes[start..<end], as: UTF8.self)
-        for (replacement, penalty) in alternatives(raw, table: table) {
-          let change = Change(start: start, raw: raw, replacement: replacement, penalty: penalty)
-          for word in (table[replacement] ?? []).prefix(5) {
-            for route in prefixes.prefix(2) {
-              repaired[end].append(extend(route, word, change: change))
-            }
-          }
-        }
+        corrections(from: start, to: end, prefixes: prefixes, into: &repaired[end])
       }
     }
     let bestExact = exact[count].map(\.score).max()
+    var candidates = repaired[count]
+    // A digit sequence can still form a spurious single-edit sentence.
+    // Compare both in that case, but keep the letter path fast when unambiguous.
+    if (18...96).contains(count), number || candidates.isEmpty {
+      var twice = [[Route]](repeating: [], count: count + 1)
+      // Reuse the exact prefixes and suffixes. The middle must contain
+      // at least one unchanged word, so we never edit one word twice.
+      var middle = [[Route]](repeating: [], count: count + 1)
+      for start in 0..<count {
+        if Task.isCancelled { return [] }
+        let bridge = prune(middle[start])
+        let finished = prune(twice[start])
+        for word in edges[start] {
+          let end = start + word.spelling.utf8.count
+          if reachable[end] {
+            for route in finished { twice[end].append(extend(route, word)) }
+          }
+          if count - end >= 2 {
+            for route in bridge { middle[end].append(extend(route, word)) }
+          }
+        }
+        middle[start].removeAll()
+        twice[start].removeAll()
+        guard count - start >= 2 else { continue }
+        let ready = bridge.filter { ($0.edits.first?.end ?? start) < start }
+        guard !exact[start].isEmpty || !ready.isEmpty else { continue }
+        for end in (start + 2)...min(count, start + longest + 1) {
+          if reachable[end] && !ready.isEmpty {
+            corrections(from: start, to: end, prefixes: ready, into: &twice[end])
+          }
+          if !exact[start].isEmpty, count - end >= 3, !edges[end].isEmpty {
+            corrections(from: start, to: end, prefixes: exact[start], into: &middle[end])
+          }
+        }
+      }
+      for var route in twice[count] {
+        route.score -= 5
+        candidates.append(route)
+      }
+    }
     var results = [RepairSuggestion]()
     var unique = Set<String>()
-    for route in repaired[count].sorted(by: { $0.score > $1.score }) where route.words.count > 1 {
+    for route in candidates.sorted(by: { $0.score > $1.score }) where route.words.count > 1 {
       if let bestExact, route.score < bestExact + 4 { break }
-      guard let edit = route.change else { continue }
       // A numeric edit can turn 明天 into 明晚 before an existing time of day.
       // Suppress incompatible adjacent periods instead of suggesting both.
       let invalidTime = zip(route.words, route.words.dropFirst()).contains { current, next in
@@ -199,21 +283,18 @@ struct TypoRepair: Sendable {
           && (current.tag == "period" || ["今晚", "明晚", "昨晚", "明早", "今早"].contains(current.text))
       }
       if invalidTime { continue }
-      let fixed =
-        String(query.raw.prefix(edit.start)) + edit.replacement
-        + query.raw.dropFirst(edit.start + edit.raw.count)
-      guard fixed.count <= Pinyin.maxInput, !results.contains(where: { $0.corrected == fixed })
-      else { continue }
       var offset = 0
       let parts = route.words.map { word in
         defer { offset += word.spelling.count }
         return SentencePart(id: offset, spelling: word.spelling, text: word.text)
       }
       let path = SentencePath(parts: parts)
-      guard unique.insert(path.text).inserted else { continue }
-      results.append(
-        RepairSuggestion(
-          query: query, corrected: fixed, oldKeys: edit.raw, newKeys: edit.replacement, path: path))
+      guard
+        let item = RepairSuggestion(query: query, edits: route.edits, path: path, number: number),
+        !results.contains(where: { $0.corrected == item.corrected }),
+        unique.insert(path.text).inserted
+      else { continue }
+      results.append(item)
       if results.count == 3 { break }
     }
     return results

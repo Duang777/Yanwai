@@ -26,7 +26,7 @@ struct TypingOptions: View {
               .frame(minHeight: 38).disabled(typing.habitCount == 0)
           }
           row("26 键滑行输入", "连滑拼音或英文，松手预览，点候选或按空格确认。", $typing.glideEnabled)
-          row("长句纠错", "停顿时检查一处漏键、多键、按反或邻键错误。", $typing.repairEnabled)
+          row("长句纠错", "停顿时检查漏键、多键、按反或邻键错误。较长的全拼可同时检查两处。", $typing.repairEnabled)
           row("智能联想", "根据前半句推荐后续内容。输入两个字母或数字后，可点顶栏接上整段。", $typing.predictionsEnabled)
           if typing.predictionsEnabled {
             row("常用搭配优先", "同一开头点选两次相同联想词后优先显示。只在本机记词表位置和次数，关闭即清除。", $typing.rememberPairs)

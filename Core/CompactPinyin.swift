@@ -95,7 +95,7 @@ extension Conversation {
       ("晚点 稍后 回头 马上", "联系 回复 打电话 给 给你 回电话"),
       ("周末 明天 今天 后天 晚上 我们", "一起 一起去"),
       ("上午 早上", "九点 八点 十点"),
-      ("几点", "下班 上班 到 开会 出发 见面 回来"),
+      ("几点", "下班 上班 到 到公司 到家 开会 出发 见面 回来"),
       ("明天 今天 你", "几点 什么时候 有空"),
       ("下午", "三点 两点 四点"),
       ("七点 六点 八点", "起床 出门 出发"),
@@ -162,7 +162,54 @@ extension Conversation {
   // possible next word can then reuse a small noncapturing scoring function.
   typealias PhraseBonus = @Sendable (Word) -> Int
 
+  private static let completedEvents: Set<String> = [
+    "开完会", "散会", "下班", "下课", "放学", "上完课", "忙完", "到家", "到公司",
+    "吃完饭", "吃完早饭", "吃完午饭", "吃完晚饭",
+  ]
+
+  private static func contactAction(_ word: Word) -> Int {
+    switch word.text {
+    case "回电话", "回消息", "打电话", "发消息", "发邮件": return 14
+    default: return 0
+    }
+  }
+
   func phraseBonus(after prior: Word, before: Word?) -> PhraseBonus? {
+    // Keep the time boundary alive before a short 再 / 给 is swallowed by
+    // a longer word such as 之后. These rules only rescore matching paths.
+    if Self.completedEvents.contains(prior.text), before?.tag == "who" {
+      let spelled = before?.text == "我" && before?.spelling == "wo"
+      return { word in
+        if word.text == "再" { return spelled ? 24 : 12 }
+        if word.text == "后" { return 3 }
+        return 0
+      }
+    }
+    if prior.text == "再", let before,
+      Self.completedEvents.contains(before.text)
+        || ["后", "之后", "以后"].contains(before.text) || before.tag == "place" || before.tag == "city"
+    {
+      return { word in
+        if word.tag == "send" || (word.text == "给" && before.tag != "place" && before.tag != "city")
+        {
+          return 13
+        }
+        return before.tag == "place" && ["go", "arrive", "work"].contains(word.tag) ? 12 : 0
+      }
+    }
+    if before?.tag == "who" && ["不会", "不能"].contains(prior.text) {
+      return { $0.text == "给" ? 12 : 0 }
+    }
+    if prior.text == "给" && ["再", "不会", "不能"].contains(before?.text ?? "") {
+      return { $0.tag == "who" ? 9 : 0 }
+    }
+    if before?.text == "给", prior.tag == "who" { return { Self.contactAction($0) } }
+    if prior.tag == "send" && ["联系", "回复"].contains(prior.text) && before?.text == "再" {
+      return { $0.tag == "who" ? 10 : 0 }
+    }
+    if before?.text == "到" && ["place", "city"].contains(prior.tag) {
+      return { $0.text == "再" ? 8 : ($0.text == "门口" ? 10 : 0) }
+    }
     switch prior.text {
     case "在", "到", "去", "先去", "想去":
       if prior.text == "先去" { return { $0.tag == "place" ? 8 : 0 } }
@@ -196,7 +243,6 @@ extension Conversation {
     case "等会", "等会儿": return { $0.tag == "together" ? 8 : 0 }
     case "先" where before?.tag == "ask": return { $0.tag == "ask" ? 19 : 0 }
     case "我", "你":
-      if before?.text == "给" { return { $0.text == "打电话" ? 13 : 0 } }
       if prior.spelling == primaryReading[prior.text] {
         return { $0.tag == "day" && ["昨天", "前天"].contains($0.text) ? 6 : 0 }
       }
@@ -206,8 +252,6 @@ extension Conversation {
       if before?.tag == "place" { return { $0.tag == "wait" ? 8 : 0 } }
     case "晚点", "稍后":
       if before?.tag == "meal" { return { $0.tag == "send" ? 11 : 0 } }
-    case "再" where before?.tag == "place":
-      return { ["go", "arrive", "work"].contains($0.tag) ? 12 : 0 }
     case "后" where before?.tag == "work": return { ["可以", "能", "想去"].contains($0.text) ? 11 : 0 }
     default: break
     }
@@ -219,7 +263,8 @@ extension Conversation {
     case ("who", "work"): return { $0.text == "后" ? 3 : 0 }
     case ("ask", "prep") where prior.text == "把": return { $0.tag == "object" ? 8 : 0 }
     case ("prep", "object") where before?.text == "把": return { $0.tag == "send" ? 6 : 0 }
-    case ("who", "period"): return { $0.tag == "where" ? 9 : 0 }
+    case ("who", "period"):
+      return { $0.tag == "where" ? 9 : ($0.tag == "clock" ? 8 : 0) }
     default: return nil
     }
   }
@@ -260,6 +305,11 @@ extension Conversation {
         && ["今天", "昨天", "前天"].contains(word.text) && prior.spelling == primaryReading[prior.text]
       {
         return 11
+      }
+      if before?.text.isEmpty == true, ["你", "你们", "您"].contains(prior.text),
+        ["上午", "下午", "早上", "晚上"].contains(word.text)
+      {
+        return 3
       }
       if prior.text == "我们" && word.tag == "doing" { return 7 }
       if before?.tag == "send" && word.tag == "state" { return -5 }
@@ -323,7 +373,17 @@ extension Conversation {
     if prior.tag == "city" && ["出差", "旅行", "旅游"].contains(word.text) { return 9 }
     if prior.tag == "soon" && word.tag == "send" { return 6 }
     if prior.text == "我" && word.text == "在路上" { return 10 }
-    if prior.tag == "period" && word.tag == "clock" { return 5 }
+    if prior.tag == "period" && word.tag == "clock" {
+      // A short clock may share digits with a very different hour.
+      // Keep unusual combinations selectable, and leave full spellings alone.
+      if word.spelling == initials[word.text] {
+        let hour = word.text.first
+        if prior.text == "下午", let hour, "七八九十".contains(hour) { return -3 }
+        if ["早上", "上午"].contains(prior.text), let hour, "一两三".contains(hour) { return -3 }
+        if prior.text == "晚上", let hour, "一两三四五".contains(hour) { return -3 }
+      }
+      return 5
+    }
     if prior.tag == "period" && word.text == "就" { return -6 }
     if prior.tag == "clock" && word.tag == "place" { return 7 }
     if prior.tag == "place" && word.tag == "travel" { return 7 }
@@ -399,5 +459,59 @@ extension Conversation {
     for word in entries { offer(word.text) }
     return result.filter { isRelatedChoice(part.text, $0.text) }
       + result.filter { !isRelatedChoice(part.text, $0.text) }
+  }
+}
+
+/// Bounded search shared by compact sentence grammars. Every word must
+/// consume actual keys and respect all letter and word locks.
+final class CompactMatcher {
+  private let input, code: String
+  private let model: Conversation
+  private let pinned: [Int: Conversation.Word]
+
+  init(_ input: String, in model: Conversation, pinned: [Int: Conversation.Word]) {
+    self.input = input
+    self.code = KeypadIndex.code(input)
+    self.model = model
+    self.pinned = pinned
+  }
+
+  private(set) var matches = [SentencePath]()
+  private var parts = [SentencePart]()
+  private var seen = Set<String>()
+  private var budget = 160
+
+  func offer(_ offset: Int) {
+    guard offset == input.utf8.count, matches.count < 4 else { return }
+    let path = SentencePath(parts: parts)
+    if seen.insert(path.text).inserted { matches.append(path) }
+  }
+
+  func walk(_ words: ArraySlice<String>, from offset: Int, then next: (Int) -> Void) {
+    guard let word = words.first else {
+      next(offset)
+      return
+    }
+    guard budget > 0, offset < input.utf8.count, matches.count < 4 else { return }
+    for form in [model.initials[word], model.primaryReading[word]].compactMap({ $0 }) {
+      guard budget > 0 else { return }
+      let end = offset + form.utf8.count
+      guard end <= input.utf8.count,
+        code.dropFirst(offset).hasPrefix(KeypadIndex.code(form)),
+        NineKey.matches(form, mask: String(input.dropFirst(offset).prefix(form.count))),
+        !pinned.contains(where: { start, fixed in
+          start < end && offset < start + fixed.spelling.count
+            && (start != offset || fixed.text != word || fixed.spelling != form)
+        })
+      else { continue }
+      budget -= 1
+      parts.append(SentencePart(id: offset, spelling: form, text: word))
+      walk(words.dropFirst(), from: end, then: next)
+      parts.removeLast()
+    }
+  }
+
+  func word(_ word: String, _ offset: Int, _ next: (Int) -> Void) {
+    walk([word], from: offset, then: next)
   }
 }

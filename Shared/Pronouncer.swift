@@ -146,6 +146,7 @@ struct PronunciationGuide: View {
   @Environment(\.appLook) private var look
   let lesson: Lesson
   let language: Language
+  var suspended = false
   @State private var player = Pronouncer()
 
   var body: some View {
@@ -166,6 +167,7 @@ struct PronunciationGuide: View {
       }
       Text(lesson.teachingNote(language)).font(.body).foregroundStyle(Color.muted).lineSpacing(4)
     }
+    .onChange(of: suspended) { _, active in if active { player.stop() } }
     .onChange(of: lesson.id) { player.stop() }
     .onChange(of: language) { player.stop() }
     .onDisappear { player.stop() }

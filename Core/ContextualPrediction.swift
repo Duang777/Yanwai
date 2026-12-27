@@ -16,6 +16,11 @@ extension Conversation {
     case request = 1_000_009
     case call = 1_000_010
     case outdoors = 1_000_011
+    case followUp = 1_000_012
+    case fairWeather = 1_000_013
+    case poorWeather = 1_000_014
+    case onTheWay = 1_000_015
+    case delayLength = 1_000_016
 
     var options: [String] {
       switch self {
@@ -30,14 +35,25 @@ extension Conversation {
       case .afterWork: ["一起吃饭吧", "一起回家", "一起去散步", "再联系"]
       case .request: ["看一下吗", "查一下吗", "发个文件吗", "确认一下吗"]
       case .call: ["接电话吗", "说话吗", "过来吗"]
+      case .followUp: ["再给你回电话", "再给你回消息", "再联系你", "再给你发邮件"]
+      case .fairWeather: ["我们就一起去公园散步", "我们就一起去爬山", "我们就去跑步", "我们就去骑车"]
+      case .poorWeather: ["我们就不去爬山了", "我们就不去了", "我们就去看电影", "我们就改天吧"]
+      case .onTheWay: ["可能会晚到十分钟", "可能会晚到五分钟", "可能会晚到十五分钟", "可能会晚到二十分钟", "十分钟后到", "五分钟后到"]
+      case .delayLength: ["十分钟", "五分钟", "十五分钟", "二十分钟", "半小时"]
       case .outdoors: ["一起去公园", "一起去爬山", "一起看电影", "一起吃饭吧"]
       }
     }
   }
 
+  // Match the entire active sentence before splitting at a comma.
+  func sentenceSituation(_ text: String) -> Situation? {
+    ArrivalPlan.continuation(text) ?? WeatherPlan.continuation(text)
+  }
+
   // Only parse the tail of the last clause. Consume whole words, so a stray
   // subject elsewhere in the sentence cannot select the wrong continuation.
   func situation(in clause: String) -> Situation? {
+    if let scene = sentenceSituation(clause) { return scene }
     guard clause.count >= 3, clause.last.map(MixedInput.isHan) == true else { return nil }
     var rest = String(clause.suffix(24))
     func take(_ choices: [String]) -> String? {
@@ -45,6 +61,7 @@ extension Conversation {
       rest.removeLast(match.count)
       return match
     }
+    if FollowUp.canContinue(clause) { return .followUp }
     let end = previousWord(rest)
     if classes[end] == "object"
       && ["文件", "邮件", "地址", "资料", "照片", "链接", "定位", "附件", "文档"].contains(end)

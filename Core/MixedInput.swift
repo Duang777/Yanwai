@@ -194,3 +194,10 @@ extension PinyinSuggestions {
     }
   }
 }
+
+extension String {
+  var isSingleLineInput: Bool {
+    !isEmpty && count <= 650 && self == trimmingCharacters(in: .whitespacesAndNewlines)
+      && !unicodeScalars.contains { CharacterSet.controlCharacters.union(.newlines).contains($0) }
+  }
+}

@@ -1052,4 +1052,52 @@ struct NineKeyTests {
       }
     }
   }
+
+  @MainActor @Test func chooseACompactPronounWithoutRetypingTheEnding() throws {
+    try withSession { typing, _ in
+      let raw = "takwhzgwhdh"
+      typing.type(raw, composing: true)
+      let original = try #require(typing.choices.first)
+      #expect(original.text == "他开完会再给我回电话")
+      let swap = try #require(typing.compactShortcuts.first { $0.text == "她" })
+      typing.replaceCompact(swap, at: typing.revision)
+      #expect(typing.choices.first?.text == "她开完会再给我回电话")
+      #expect(typing.pinyin == raw && typing.recent.isEmpty)
+      typing.undoCompactChange(at: typing.revision)
+      #expect(typing.choices.first == original)
+      typing.clear()
+      let digits = KeypadIndex.code("woxiabanhzgnhdh")
+      typing.type(digits, composing: true)
+      typing.toggleCompact()
+      let singular = try #require(typing.compactLeads.first { $0.text == "我" })
+      let plural = try #require(typing.compactLeads.first { $0.text == "我们" })
+      typing.chooseCompactLead(singular, at: typing.revision)
+      #expect(typing.choices.first?.text == "我下班后再给你回电话")
+      typing.chooseCompactLead(plural, at: typing.revision)
+      #expect(typing.choices.first?.text == "我们下班后再给你回电话")
+      #expect(typing.recent.isEmpty && typing.pinyin == digits)
+    }
+  }
+
+  @Test func openingVariantsCoverOnlyTheSameKeysAndNeverOverrideLocks() throws {
+    let model = Conversation(
+      tsv: String(decoding: Self.resource("Keyboard/Context.tsv"), as: UTF8.self)
+    ).compactModel()
+    let path = SentencePath(parts: [
+      SentencePart(id: 0, spelling: "wm", text: "我们"),
+      SentencePart(id: 2, spelling: "mt", text: "明天"),
+      SentencePart(id: 4, spelling: "jm", text: "见面"),
+    ])
+    let code = KeypadIndex.code("wmmtjm")
+    let results = model.diversifyCompact([path], mask: code, pinned: [:])
+    #expect(results.first?.text == path.text)
+    #expect(results.contains { $0.text == "我明天见面" && $0.consumed == code.count })
+    for mask in ["wmmtjm", "wm" + String(code.dropFirst(2))] {
+      #expect(
+        !model.diversifyCompact([path], mask: mask, pinned: [:]).contains { $0.text == "我明天见面" })
+    }
+    let locked = model.diversifyCompact(
+      [path], mask: code, pinned: [0: .init(text: "我们", spelling: "wm", tag: "who")])
+    #expect(!locked.contains { $0.text == "我明天见面" })
+  }
 }

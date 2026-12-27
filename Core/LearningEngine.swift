@@ -83,7 +83,7 @@ actor LearningEngine {
     "the", "but", "this", "just", "that", "would", "could", "there", "you", "and", "are", "was",
     "have", "has", "our", "their", "for", "not", "can", "with", "will", "from", "your", "what",
     "when", "them", "want", "going", "they", "about", "these", "我们", "他们", "你们", "这个", "那个", "一个",
-    "想要", "可以", "就是", "还是", "一下", "所以", "已经", "一起", "时候", "怎么",
+    "想要", "可以", "就是", "还是", "一下", "所以", "已经", "一起", "时候", "怎么", "然后", "或者", "但是", "因为", "如果", "再说",
   ]
   init(url: URL? = Bundle.main.url(forResource: "Words", withExtension: "sqlite")) {
     lexicon = Lexicon(url: url)
@@ -111,9 +111,28 @@ actor LearningEngine {
   }
 
   /// Find vocabulary actually present in the input. Never concatenate glosses into a sentence.
-  func local(_ request: LearningRequest) -> [Lesson] {
+  func local(_ input: LearningRequest, deferVocabulary: Bool = false) async -> [Lesson] {
+    guard !Task.isCancelled, !input.text.isEmpty, input.text.count <= 300,
+      input.target != input.source
+    else { return [] }
+    let request: LearningRequest
+    if input.source == .zh, input.target == .en {
+      guard !LearningRequest.containsSensitiveTerm(input.text),
+        !input.text.contains("@"), !input.text.contains("://")
+      else { return [] }
+      request = input.lastSentence
+    } else {
+      request = input
+    }
     let text = request.text
-    guard !text.isEmpty, text.count <= 300, request.target != request.source else { return [] }
+    if let expression = EnglishPattern.match(request),
+      let span = FocusText(expression.sentence, language: .en).firstSpan(for: expression.focus),
+      let lesson = build(
+        request, translation: expression.sentence, kind: .pattern, focus: span,
+        meaning: expression.meaning, tip: expression.tip)
+    {
+      return [lesson]
+    }
     if request.source == .zh, request.target == .en,
       let fragment = [
         "我想": "I want…", "我想去": "I want to go to…", "我在": "I’m at…",
@@ -128,30 +147,30 @@ actor LearningEngine {
     if let pattern = EverydaySentence.match(request) {
       return make(request, translation: pattern.sentence, kind: .pattern, preferred: pattern.focus)
     }
-    guard request.target == request.source.other, let lexicon else { return [] }
+    if let fragment = EverydaySentence.timeFragment(request) {
+      let part = PersonalLesson(
+        original: fragment.term, translated: fragment.english,
+        focus: fragment.english, meaning: fragment.term, reading: englishReading(fragment.english),
+        kind: .word)
+      return [Lesson(personal: part, from: .zh, to: .en)]
+    }
+    // A complete, reviewed action is already useful when it is committed.
+    // Debounce ordinary dictionary lookups, including unfinished actions.
     let cleaned = text.trimmingCharacters(in: .punctuationCharacters)
-    var entries: [Entry] = []
+    let ready =
+      request.source == .zh && request.target == .en
+      && FollowUp.expressions.keys.contains(where: cleaned.hasSuffix)
+    if deferVocabulary && !ready {
+      do { try await Task.sleep(for: .milliseconds(350)) } catch { return [] }
+    }
+    guard !Task.isCancelled, request.target == request.source.other else { return [] }
+    if request.source == .zh {
+      return chineseVocabulary(in: cleaned)
+    }
+    guard let lexicon else { return [] }
+    let entries: [Entry]
     if let exact = lexicon.lookup(cleaned), valid(exact, from: request.source) {
       entries = [exact]
-    } else if request.source == .zh {
-      let chars = Array(cleaned)
-      var start = 0
-      while start + 1 < chars.count && entries.count < 10 && !Task.isCancelled {
-        var length = 1
-        for end in (start + 2...min(chars.count, start + 6)).reversed() {
-          let candidate = String(chars[start..<end])
-          guard candidate != "我想", !Self.skip.contains(candidate),
-            let match = lexicon.lookup(candidate),
-            valid(match, from: .zh)
-          else {
-            continue
-          }
-          length = end - start
-          entries.append(match)
-          break
-        }
-        start += length
-      }
     } else {
       entries = text.split { !$0.isLetter }.compactMap {
         let key = String($0).lowercased()
@@ -162,12 +181,85 @@ actor LearningEngine {
     }
     var seen = Set<String>()
     return entries.reversed().filter { seen.insert($0.word).inserted }.prefix(6).map { item in
-      let reading = request.target == .zh ? pinyin(item.gloss) : ipa(item.sound)
+      let reading = pinyin(item.gloss)
       let pair = PersonalLesson(
         original: item.word, translated: item.gloss, focus: item.gloss,
         meaning: nil, reading: reading, kind: .word)
       return Lesson(personal: pair, from: request.source, to: request.target)
     }
+  }
+
+  // Match reviewed expressions first so 电话 cannot hide 回电话. The
+  // dictionary can then fill the gaps without crossing a protected span.
+  private func chineseVocabulary(in text: String) -> [Lesson] {
+    let chars = Array(text)
+    var occupied = Set<Int>()
+    var hits = [(end: Int, item: PersonalLesson)]()
+    var seen = Set<String>()
+    func add(
+      _ term: String, _ gloss: String, _ reading: @autoclosure () -> String?, endingAt end: Int
+    ) {
+      guard seen.insert(term).inserted else { return }
+      hits.append(
+        (
+          end,
+          PersonalLesson(
+            original: term, translated: gloss, focus: gloss,
+            meaning: nil, reading: reading(), kind: .word)
+        ))
+    }
+
+    var end = chars.count
+    while end >= 2 && !Task.isCancelled {
+      let length = min(end, FollowUp.longestExpression)
+      var start = end - 1
+      for i in (end - length)...(end - 2) {
+        let term = String(chars[i..<end])
+        guard let phrase = FollowUp.expressions[term] else { continue }
+        occupied.formUnion(i..<end)
+        add(term, phrase, englishReading(phrase), endingAt: end)
+        start = i
+        break
+      }
+      end = start
+    }
+
+    if let lexicon {
+      if hits.isEmpty, let exact = lexicon.lookup(text), valid(exact, from: .zh) {
+        add(text, exact.gloss, ipa(exact.sound), endingAt: chars.count)
+      } else {
+        end = chars.count
+        var remaining = 6
+        while end >= 2 && remaining > 0 && !Task.isCancelled {
+          let last = end
+          end -= 1
+          guard !occupied.contains(end), MixedInput.isHan(chars[end]) else { continue }
+          var lower = end
+          while lower > max(0, last - 6), !occupied.contains(lower - 1),
+            MixedInput.isHan(chars[lower - 1])
+          { lower -= 1 }
+          guard last - lower >= 2 else { continue }
+          for i in lower...(last - 2) {
+            let term = String(chars[i..<last])
+            guard !Self.skip.contains(term), term != "我想",
+              let entry = lexicon.lookup(term), valid(entry, from: .zh), !entry.sound.isEmpty
+            else { continue }
+            if !seen.contains(term) {
+              add(term, entry.gloss, ipa(entry.sound), endingAt: last)
+              remaining -= 1
+            }
+            end = i
+            break
+          }
+        }
+      }
+    }
+    guard !Task.isCancelled else { return [] }
+    var translations = Set<String>()
+    return hits.sorted { $0.end > $1.end }
+      .filter { translations.insert($0.item.translated).inserted }.prefix(6).map {
+        Lesson(personal: $0.item, from: .zh, to: .en)
+      }
   }
 
   func make(
@@ -233,7 +325,7 @@ actor LearningEngine {
 
   private func build(
     _ request: LearningRequest, translation: String, kind: PersonalLesson.Kind,
-    focus: FocusSpan
+    focus: FocusSpan, meaning: String? = nil, tip: String? = nil
   ) -> Lesson? {
     let entry = (request.target == .en || request.target == .zh) ? lexicon?.lookup(focus.text) : nil
     let reading: String?
@@ -245,7 +337,8 @@ actor LearningEngine {
     }
     let pair = PersonalLesson(
       original: request.text, translated: translation, focus: focus.text,
-      meaning: entry?.gloss, reading: reading, kind: kind, focusOffset: focus.start)
+      meaning: meaning ?? entry?.gloss, reading: reading, kind: kind, focusOffset: focus.start,
+      usageTip: tip)
     guard pair.valid else { return nil }
     return Lesson(personal: pair, from: request.source, to: request.target)
   }
@@ -256,7 +349,9 @@ actor LearningEngine {
     var sounds = [String]()
     for token in tokens {
       let word = token.text.lowercased()
-      let pronunciation = ["i": "aɪ", "a": "ə"][word] ?? lexicon?.lookup(word)?.sound
+      let pronunciation =
+        ["i": "aɪ", "a": "ə", "are": "ɑɹ", "won’t": "woʊnt", "won't": "woʊnt"][word]
+        ?? lexicon?.lookup(word)?.sound
       guard let pronunciation, !pronunciation.isEmpty else { return nil }
       sounds.append(pronunciation)
     }

@@ -1,0 +1,10 @@
+LIBRARY Yanwai
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE
+    yw_create
+    yw_destroy
+    yw_clear
+    yw_lookup
+    yw_teach
+    yw_copy
