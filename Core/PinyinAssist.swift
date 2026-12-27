@@ -201,7 +201,15 @@ struct CandidateMemory {
       picks.insert(Pick(row: row, column: column, repeated: previous?.column == column), at: 0)
     }
     if picks.count > 128 { picks.removeLast() }
-    defaults.set(try? JSONEncoder().encode(picks), forKey: Self.key)
+    persist()
+  }
+
+  func persist() {
+    if picks.isEmpty {
+      defaults.removeObject(forKey: Self.key)
+    } else {
+      defaults.set(try? JSONEncoder().encode(picks), forKey: Self.key)
+    }
   }
 
   mutating func clear() {

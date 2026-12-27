@@ -6,7 +6,12 @@ import Observation
 final class InputSession {
   private let dictionary: () -> Pinyin
   private let defaults: UserDefaults
-  private(set) var revision = 0
+  private(set) var revision = 0 {
+    didSet { if review != nil { review = nil } }
+  }
+  private(set) var review: CommitReview?
+  var endContextLength: () -> Int? = { nil }
+  private(set) var applyingReview = false
   private(set) var recent = ""
   private(set) var pinyin = ""
   private let shortcutsDictionary: Pinyin?
@@ -162,12 +167,16 @@ final class InputSession {
   var canUndoCompactChange: Bool { compactMode && !compactEdits.isEmpty }
   var compactChanges: [CompactChange] {
     guard compactMode, containsDigits, caret == pinyin.count else { return [] }
-    return CompactChange.options(compactPaths).filter { change in
+    let options = CompactChange.options(compactPaths).filter { change in
       guard let first = change.replacement.first, let last = change.replacement.last else {
         return false
       }
       let length = last.id + last.spelling.count - first.id
       return pinyin.utf8.dropFirst(first.id).prefix(length).allSatisfy { (50...57).contains($0) }
+    }
+    return options.sorted {
+      CommitReview.distance(from: $0.original, to: $0.text)
+        < CommitReview.distance(from: $1.original, to: $1.text)
     }
   }
 
@@ -237,6 +246,7 @@ final class InputSession {
       compactPaths.insert(preview, at: 0)
       if compactPaths.count > 8 { compactPaths.removeLast() }
     }
+    compactPaths = model.diversifyCompact(compactPaths, mask: pinyin, pinned: pinned)
     suggestions = PinyinSuggestions()
     var seen = Set<String>()
     if let compactLead {
@@ -608,11 +618,13 @@ final class InputSession {
   var rememberChoices: Bool {
     didSet {
       defaults.set(rememberChoices, forKey: "rememberChoices")
+      revision += 1
       if !rememberChoices { memory.clear() }
       refreshChoices()
     }
   }
   func resetRanking() {
+    revision += 1
     memory.clear()
     refreshChoices()
   }
@@ -803,8 +815,90 @@ final class InputSession {
     }
   }
 
+  private func reviewForSelection(_ choice: Candidate, explicit: Bool) -> CommitReview? {
+    guard !disabled, !truncated, choice.consumed == pinyin.count,
+      CommitReview.eligible(choice.text),
+      !personalizedTexts.contains(where: choice.text.contains), let length = endContextLength()
+    else { return nil }
+    let separator =
+      mixedInput && mixedSpacing && MixedInput.separated(recent.last, choice.text.first)
+    let inserted = (separator ? " " : "") + choice.text
+    guard recent.count + inserted.count <= 80 else { return nil }
+    let other = Array(
+      choices.lazy.filter { item in
+        item != choice && item.consumed == choice.consumed && CommitReview.eligible(item.text)
+          && self.hints[item]?.needsConfirmation != true && self.hints[item] != .personal
+          && !self.personalizedTexts.contains(where: item.text.contains)
+      }.prefix(12)
+    ).sorted {
+      CommitReview.distance(from: choice.text, to: $0.text)
+        < CommitReview.distance(from: choice.text, to: $1.text)
+    }
+    let readings = Dictionary(
+      uniqueKeysWithValues: other.map { ($0, spellings[$0] ?? pinyin.lowercased()) })
+    return CommitReview(
+      revision: revision, hostLength: length, previous: recent, inserted: inserted, raw: pinyin,
+      caret: caret,
+      compact: compactMode, alternatives: other, spellings: readings,
+      previousHabits: explicit && acceptsHabits ? habits : nil,
+      previousMemory: explicit && rememberChoices && !compactMode ? memory : nil)
+  }
+
+  func expireReview(at version: Int) {
+    if review?.revision == version { review = nil }
+  }
+
+  @discardableResult
+  func revise(_ candidate: Candidate?, at version: Int) -> SuffixEdit.Result {
+    guard let receipt = review, revision == version, version == receipt.revision,
+      ContinuousClock.now < receipt.expires,
+      !disabled, pinyin.isEmpty, recent == receipt.expected, !applyingReview,
+      let edit = receipt.edit(replacingWith: candidate)
+    else { return .stale }
+    applyingReview = true
+    defer { applyingReview = false }
+    let result = edit.apply(
+      matches: { expected in
+        let expectedLength =
+          receipt.hostLength - receipt.previous.utf16.count + expected.utf16.count
+        return self.revision == version && self.endContextLength() == expectedLength
+          && (expected.isEmpty || self.matchesHost(expected))
+      }, delete: delete, insert: insert)
+    guard result == .applied else {
+      clear()
+      return result
+    }
+    if let prior = receipt.previousHabits, learnNineKeys {
+      habits = prior
+      habits.save(defaults)
+    }
+    if let prior = receipt.previousMemory, rememberChoices {
+      memory = prior
+      memory.persist()
+    }
+    recent = edit.keep + edit.append
+    revision += 1
+    if let candidate {
+      if learnNineKeys && receipt.raw.utf8.allSatisfy({ (50...57).contains($0) })
+        && receipt.raw.count >= 2
+      {
+        habits.record(
+          receipt.raw, compact: receipt.compact, choice: candidate.text, filteredPath: nil,
+          defaults: defaults)
+      }
+      if rememberChoices, !receipt.compact, let spelling = receipt.spellings[candidate] {
+        memory.record(candidate, input: spelling, dictionary: dictionary())
+      }
+    } else {
+      compactMode = receipt.compact && abbreviations
+      compose(receipt.raw, caret: receipt.caret)
+    }
+    return .applied
+  }
+
   func select(_ choice: Candidate, explicit: Bool = true) {
     guard choices.contains(choice) else { return }
+    let receipt = reviewForSelection(choice, explicit: explicit)
     if explicit, compactBackup == nil, acceptsHabits, canLearn(choice) {
       let filteredPath = compactLead == nil ? nil : compactPaths.first { $0.text == choice.text }
       habits.record(
@@ -822,6 +916,12 @@ final class InputSession {
     }
     compose(String(pinyin.dropFirst(choice.consumed)), edit: 0..<choice.consumed)
     commit(choice.text, separating: true)
+    if var receipt, receipt.expected == recent,
+      endContextLength() == receipt.hostLength + receipt.inserted.utf16.count, matchesHost(recent)
+    {
+      receipt.revision = revision
+      review = receipt
+    }
     if !pinyin.isEmpty { refreshChoices() }
   }
 

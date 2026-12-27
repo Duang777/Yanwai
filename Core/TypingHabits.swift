@@ -90,7 +90,7 @@ struct TypingHabits {
     defaults.removeObject(forKey: Self.key)
   }
 
-  private func save(_ defaults: UserDefaults) {
+  func save(_ defaults: UserDefaults) {
     if picks.isEmpty {
       defaults.removeObject(forKey: Self.key)
     } else if let data = try? JSONEncoder().encode(picks) {

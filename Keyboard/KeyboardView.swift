@@ -2,7 +2,7 @@ import SwiftUI
 
 private enum Panel {
   case keys, languages, cards, note, style, ai, focus, tutor, tools, expanded, typingOptions,
-    sentence, chain, repair
+    sentence, chain, repair, reselect
 }
 private struct Request: Equatable {
   let revision: Int
@@ -20,6 +20,7 @@ struct KeyboardView: View {
   @State private var speaker = Pronouncer()
   @State private var quiz: RecallQuiz?
   private var colors: KeyColors { wardrobe.colors }
+  @State private var reviewError: String?
   @State private var shift = false
   @State private var capsLock = false
   @State private var lastShift = Date.distantPast
@@ -94,7 +95,14 @@ struct KeyboardView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      if panel == .repair {
+      if panel == .reselect, let receipt = typing.review {
+        ReselectPanel(receipt: receipt, colors: colors, cancel: { panel = .keys }) { choice in
+          let result = typing.revise(choice, at: receipt.revision)
+          if result == .stale { reviewError = "输入位置已变，未替换" }
+          if result == .interrupted { reviewError = "输入框更新中断，请检查原文" }
+          panel = .keys
+        }
+      } else if panel == .repair {
         RepairPanel(options: repairs, colors: colors, cancel: { panel = .keys }) { option in
           typing.applyRepair(option)
           panel = .keys
@@ -345,6 +353,17 @@ struct KeyboardView: View {
       confirmSave = false
       speaker.stop()
     }
+    .task(id: typing.review?.revision) {
+      guard let receipt = typing.review else { return }
+      do { try await Task.sleep(until: receipt.expires, clock: .continuous) } catch { return }
+      typing.expireReview(at: receipt.revision)
+      if panel == .reselect { panel = .keys }
+    }
+    .task(id: reviewError) {
+      guard reviewError != nil else { return }
+      do { try await Task.sleep(for: .seconds(2)) } catch { return }
+      reviewError = nil
+    }
     .task(id: token) { await refresh() }
     .task(id: typing.revision) {
       guard let query = typing.repairQuery() else { return }
@@ -378,7 +397,9 @@ struct KeyboardView: View {
           .frame(height: 30).foregroundStyle(colors.inverse)
           .background(colors.accent, in: Capsule()).frame(height: 48)
       }.accessibilityLabel("学习语言，\(source.name)到\(target.name)")
-      if gliding {
+      if let reviewError, typing.pinyin.isEmpty && panel == .keys {
+        Text(reviewError).font(.footnote).frame(maxWidth: .infinity)
+      } else if gliding {
         Label(glideHint, systemImage: "scribble")
           .font(.subheadline.weight(.medium)).lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 12)
@@ -542,7 +563,14 @@ struct KeyboardView: View {
             .frame(width: 36, height: 44)
         }.accessibilityLabel("切换到九宫格")
       }
-      if panel == .keys && nine && typing.canUndoCompactChange {
+      if panel == .keys && typing.review != nil && chinese && !symbols && !gliding {
+        Button {
+          panel = .reselect
+        } label: {
+          Text("重选").font(.subheadline.bold()).frame(width: 49, height: 31)
+            .background(colors.cap, in: Capsule()).frame(width: 54, height: 44)
+        }.accessibilityLabel("重选刚刚上屏的文字")
+      } else if panel == .keys && nine && typing.canUndoCompactChange {
         let revision = typing.revision
         Button {
           typing.undoCompactChange(at: revision)

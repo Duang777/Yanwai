@@ -741,4 +741,155 @@ struct NineKeyTests {
       }
     }
   }
+
+  @MainActor @Test func sameCodeAlternativesKeepWordBoundariesAndExplicitLetters() throws {
+    try withSession { typing, _ in
+      let code = KeypadIndex.code("nkybwfgyjm")
+      typing.type(code, composing: true)
+      typing.toggleCompact()
+      #expect(typing.choices.prefix(3).contains { $0.text == "你可以帮我发个邮件吗" })
+      let swap = try #require(typing.compactChanges.first { $0.text == "邮件" })
+      typing.replaceCompact(swap, at: typing.revision)
+      #expect(typing.choices.first?.text == "你可以帮我发个邮件吗")
+      #expect(!typing.choices.contains { $0.text.contains("文件") })
+      typing.clear()
+      typing.type(String(code.dropLast(3)) + "wj" + "6", composing: true)
+      typing.toggleCompact()
+      #expect(!typing.choices.contains { $0.text.contains("邮件") })
+    }
+  }
+
+  @MainActor @Test func replaceJustTheChangedSuffixAndUndoIncorrectLearning() throws {
+    try withSession { typing, defaults in
+      var host = "前文🙂"
+      var deletes = 0
+      typing.endContextLength = { host.utf16.count }
+      typing.matchesHost = { host.hasSuffix($0) }
+      typing.insert = { host += $0 }
+      typing.delete = {
+        deletes += 1
+        host.removeLast()
+      }
+      typing.learnNineKeys = true
+      let raw = "676745945"
+      for _ in 0..<2 {
+        typing.clear()
+        typing.type(raw, composing: true)
+        typing.toggleCompact()
+        typing.select(try #require(typing.choices.first))
+        let receipt = try #require(typing.review)
+        let choice = try #require(receipt.alternatives.first { $0.text == "你什么时候可以回来" })
+        #expect(
+          typing.revise(Candidate(text: "伪造", consumed: raw.count), at: receipt.revision) == .stale)
+        #expect(typing.revise(choice, at: receipt.revision - 1) == .stale)
+        #expect(typing.revise(choice, at: receipt.revision) == .applied)
+        #expect(typing.revise(choice, at: receipt.revision) == .stale)
+        #expect(typing.recent == "你什么时候可以回来")
+      }
+      #expect(host == "前文🙂你什么时候可以回来你什么时候可以回来" && deletes == 2)
+      #expect(TypingHabits(defaults: defaults).count == 1)
+      typing.clear()
+      typing.type(raw, composing: true)
+      typing.toggleCompact()
+      #expect(typing.preferredNineKey?.text == "你什么时候可以回来")
+    }
+  }
+
+  @MainActor @Test func withdrawRestoresCompactCaretAndPriorRanking() throws {
+    try withSession { typing, defaults in
+      var host = ""
+      typing.insert = { host += $0 }
+      typing.delete = { host.removeLast() }
+      typing.endContextLength = { host.utf16.count }
+      typing.matchesHost = { host.hasSuffix($0) }
+      typing.learnNineKeys = true
+      typing.type("hello", composing: false)
+      typing.type("966894754", composing: true)
+      typing.toggleCompact()
+      typing.moveInComposition(by: -2)
+      typing.select(try #require(typing.choices.first))
+      #expect(host == "hello 我们明天在公司开会" && typing.habitCount == 1)
+      #expect(typing.revise(nil, at: typing.revision) == .applied)
+      #expect(host == "hello" && typing.recent == "hello")
+      #expect(typing.compactMode && typing.caret == 7 && typing.pinyin == "966894754")
+      #expect(typing.habitCount == 0 && defaults.data(forKey: TypingHabits.key) == nil)
+    }
+  }
+
+  @MainActor @Test func reviewRejectsForeignAndExpiredHostEdits() throws {
+    try withSession { typing, _ in
+      var host = ""
+      var atEnd = true
+      typing.insert = { host += $0 }
+      typing.endContextLength = { atEnd ? host.utf16.count : nil }
+      typing.matchesHost = { host.hasSuffix($0) }
+      typing.delete = { Issue.record("Unexpected deletion") }
+      for scenario in 0..<7 {
+        typing.clear()
+        atEnd = true
+        host = ""
+        typing.type("nihao", composing: true)
+        typing.space()
+        let review = try #require(typing.review)
+        switch scenario {
+        case 0: host = "别处你好"
+        case 1: host = "别处"
+        case 2: atEnd = false
+        case 3: typing.expireReview(at: review.revision)
+        case 4: typing.clear(restricted: true)
+        case 5: typing.type("a", composing: true)
+        default: typing.paused = true
+        }
+        #expect(typing.revise(nil, at: review.revision) == .stale)
+        #expect(typing.review == nil)
+        typing.paused = false
+        typing.clear(restricted: false)
+      }
+    }
+  }
+
+  @MainActor @Test func interruptedHostStopsBeforeSecondDeletion() throws {
+    try withSession { typing, _ in
+      var host = ""
+      var count = 0
+      typing.insert = { host += $0 }
+      typing.endContextLength = { host.utf16.count }
+      typing.matchesHost = { host.hasSuffix($0) }
+      typing.delete = {
+        count += 1
+        host = "另一个输入框"
+      }
+      typing.type("mingtian", composing: true)
+      typing.space()
+      #expect(typing.revise(nil, at: typing.revision) == .interrupted)
+      #expect(count == 1 && host == "另一个输入框" && typing.review == nil)
+    }
+  }
+
+  @MainActor @Test func onlyCompleteNonPrivateChineseCandidatesCanBeReviewed() throws {
+    try withSession { typing, _ in
+      var host = ""
+      typing.insert = { host += $0 }
+      typing.endContextLength = { host.utf16.count }
+      typing.matchesHost = { host.hasSuffix($0) }
+      var book = PersonalDictionary()
+      try book.save(
+        PersonalTerm(text: "星河书屋", spelling: "xingheshuwu", shortcut: "xhsw", kind: .place))
+      typing.reloadTerms(book)
+      typing.type("9479", composing: true)
+      typing.space()
+      #expect(typing.review == nil)
+      typing.type("64426", composing: true)
+      typing.select(try #require(typing.choices.first { $0.text == "你" }))
+      #expect(typing.review == nil)
+      typing.clear()
+      typing.type("hello", composing: true)
+      typing.select(try #require(typing.choices.first { $0.text == "hello" }))
+      #expect(typing.review == nil)
+      typing.paused = true
+      typing.type("nihao", composing: true)
+      typing.space()
+      #expect(typing.review == nil)
+    }
+  }
 }

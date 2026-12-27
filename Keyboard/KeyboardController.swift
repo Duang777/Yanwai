@@ -49,6 +49,15 @@ final class KeyboardController: UIInputViewController {
       else { return false }
       return self.textDocumentProxy.documentContextBeforeInput?.hasSuffix(suffix) == true
     }
+    typing.endContextLength = { [weak self] in
+      guard let self else { return nil }
+      let proxy = self.textDocumentProxy
+      guard self.fieldID == proxy.documentIdentifier, proxy.selectedText?.isEmpty != false,
+        proxy.documentContextAfterInput?.isEmpty != false, proxy.isSecureTextEntry != true
+      else { return nil }
+      if let before = proxy.documentContextBeforeInput { return before.utf16.count }
+      return proxy.hasText ? nil : 0
+    }
     typing.move = { [weak self] offset in
       self?.textDocumentProxy.adjustTextPosition(byCharacterOffset: offset)
     }
@@ -115,6 +124,7 @@ final class KeyboardController: UIInputViewController {
   }
 
   private func reconcileField() {
+    guard !typing.applyingReview else { return }
     // Only match a suffix typed by this keyboard. Never import surrounding chat.
     if fieldID != textDocumentProxy.documentIdentifier
       || (!typing.recent.isEmpty

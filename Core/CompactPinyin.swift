@@ -41,7 +41,14 @@ extension Conversation {
       ("请 麻烦 麻烦你 帮我", "把 发给我 发个"),
       ("把", "地址 文件 资料 邮件 照片 链接 会议"),
       ("地址 文件 资料 邮件 照片 链接", "发给我 发给 发 发给你"),
-      ("正在", "开会 上班 忙 吃饭 工作 学习"),
+      ("正在 在忙", "开会 上班 忙 吃饭 工作 学习 做 看书 聊天"),
+      ("做 弄 干", "什么"),
+      ("到 赶到 去", "北京 上海 杭州 广州 机场 公司 医院"),
+      ("下午 上午 晚上 早上", "在哪里 在哪 哪儿"),
+      ("在哪里 在哪 哪儿", "见面 集合 碰面 吃饭 等我"),
+      ("公司 办公室 酒店 学校", "楼下 楼上 附近 门口"),
+      ("公园 图书馆 书店 自习室", "看书 学习"),
+      ("晚点 稍后", "回复 联系 给 发"),
       ("下班 放学 开会 开完会 吃完饭", "后 之后 以后"),
       ("后 之后 以后", "一起 一起去 再 先"),
       ("麻烦 麻烦你 麻烦您 请", "帮我 帮忙 问一下"),
@@ -138,18 +145,30 @@ extension Conversation {
         return 7
       }
     case "ask":
-      if word.tag == "ask" { return 6 }
+      if word.tag == "ask" { return word.text == "帮我" ? 8 : 6 }
       if word.tag == "who" && before?.tag == "ask" { return -4 }
       if word.text == "为" { return -6 }
       if word.text == "能否" { return -5 }
     case "soon":
       if word.tag == "send" && word.text.count >= 3 { return 12 }
     case "work" where word.text == "后": return 8
+    case "work" where word.tag == "soon": return 6
+    case "doing" where word.tag == "do": return 10
+    case "do" where word.tag == "what": return 10
+    case "clock" where word.text == "见面": return 10
+    case "period" where word.text.hasPrefix("在哪"): return 11
+    case "where" where word.text == "见面": return 10
+    case "at" where word.tag == "city": return 9
+    case "place" where word.tag == "near" && before?.tag == "at": return 8
+    case "can" where word.text == "到" && before?.tag == "when": return 8
+    case "go" where word.text == "医院": return 7
     case "send" where word.tag == "object" && prior.text == "发个": return 8
     case "now" where word.tag == "where": return 14
     case "object" where word.text == "给": return 9
     default: break
     }
+    if ["上午", "下午"].contains(prior.text) && word.text == "去" { return 8 }
+    if before?.tag == "period" && prior.tag == "clock" && word.tag == "meet" { return 8 }
     if prior.text == "后" && word.tag == "together" { return 8 }
     if prior.text == "博物馆" && word.text == "看展" { return 12 }
     // Prefer the longer known continuation over an unrelated same-code word.

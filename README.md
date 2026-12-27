@@ -2,11 +2,13 @@
 
 输入自己想说的话，挑出一个词，听它怎么读，再试着把它放回句子。可直接在 iPhone 的第三方键盘中使用，学习和答题不会替换正在编辑的原文。
 
-**0.18.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
+**0.19.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
 
-<img src="docs/screens/v18/offer.png" width="30%" alt="九宫格顶栏直接选择回来"> <img src="docs/screens/v18/precise.png" width="30%" alt="上滑 5 键指定字母"> <img src="docs/screens/v18/commit.png" width="30%" alt="继续打吃饭并确认上屏">
+<img src="docs/screens/v19/sentmail.png" width="30%" alt="上屏后点重选"> <img src="docs/screens/v19/finalMail.png" width="30%" alt="查看文件和邮件的差异"> <img src="docs/screens/v19/finalChange.png" width="30%" alt="换成邮件后学习栏显示 mail">
 
 iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启完全访问，没有发送消息。
+
+[上屏前换词](docs/screens/v19/mail2.png) · [上屏后重选](docs/screens/v19/finalPanel.png) · [撤回到拼音](docs/screens/v19/reopened.png)
 
 [点按换词](docs/screens/v18/replaced.png) · [撤销](docs/screens/v18/restored.png) · [上滑追加](docs/screens/v18/four.png) · [固定字母](docs/screens/v18/letter.png) · [继续输入](docs/screens/v18/longer.png)
 
@@ -64,6 +66,12 @@ iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启�
 个人词库最多 500 条，仅保存在本机共享钥匙串中。全拼不超过 20 键的纯汉字词条还会参与长句组词。简拼中可用 `wmtqxhsw` 或 `96879479` 输入「我明天去星河书屋」。按九宫格数字搜索可查看同码词，编辑短码时会提示冲突。敏感输入框及学习暂停时不使用个人词库。不会自动收录聊天记录。请避免保存敏感信息。
 
 把 `mingtianshangwujiudianzaigongsikaihui` 中的 `mingtian` 漏打成 `mingtan`。如果看见[纠错按钮](docs/screens/v13/typo.png)，点开[对照建议](docs/screens/v13/repair.png)，选一项[修正组词区](docs/screens/v13/repaired.png)。点回转箭头可撤销本次修正，确认候选后才写入当前 App。支持一处漏按、多按、相邻按键换序或邻键误触。默认开启，可在「输入偏好」关闭。建议仅来自本机日常词表，不能覆盖所有人名、混输、简拼或多处错误。
+
+## 上屏后重选
+
+- 在输入框末尾点选完整的中文候选或按空格上屏后，30 秒内可以点右上角「重选」。点开和取消都会保留输入框的内容。选另一条会直接替换刚上屏的结果，学习栏跟着刷新。
+- 想重打其中几个字，点「撤回到拼音」。这会移除刚上屏的文字，把原始按键、拼音光标和简拼模式放回键盘。试试九宫格 `966894754`，点「1 简拼」，按空格确认后再重选。
+- 只处理最近一次、最多 24 个汉字的完整候选。继续输入、移动光标、切换输入框、暂停学习或超时后失效。个人词条、部分上屏、含英文的候选和无法核对上下文的输入框不提供重选。宿主若在修改中途改变内容，键盘会停止并提示检查原文。
 
 ## 九宫格少返工
 
