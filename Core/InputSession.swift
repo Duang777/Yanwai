@@ -126,6 +126,7 @@ final class InputSession {
   func reloadTerms(_ terms: PersonalDictionary) {
     guard personalDictionary != terms else { return }
     lockedWords = lockedWords.filter { !personalizedTexts.contains($0.value.text) }
+    compactEdits = CompactEdits()
     compactModel = nil
     compactDecoder = SentenceDecoder(compact: true)
     compactLead = nil
@@ -157,6 +158,35 @@ final class InputSession {
   private(set) var compactPaths = [SentencePath]()
   private(set) var compactLeads = [SentencePart]()
   private(set) var compactLead: SentencePart?
+  private var compactEdits = CompactEdits()
+  var canUndoCompactChange: Bool { compactMode && !compactEdits.isEmpty }
+  var compactChanges: [CompactChange] {
+    guard compactMode, containsDigits, caret == pinyin.count else { return [] }
+    return CompactChange.options(compactPaths).filter { change in
+      guard let first = change.replacement.first, let last = change.replacement.last else {
+        return false
+      }
+      let length = last.id + last.spelling.count - first.id
+      return pinyin.utf8.dropFirst(first.id).prefix(length).allSatisfy { (50...57).contains($0) }
+    }
+  }
+
+  func replaceCompact(_ change: CompactChange, at version: Int) {
+    guard revision == version, compactChanges.contains(change),
+      let path = compactPaths.first(where: { $0.text == change.target })
+    else { return }
+    compactEdits.apply(change, path: path)
+    refreshChoices()
+    revision += 1
+  }
+
+  func undoCompactChange(at version: Int) {
+    guard version == revision, canUndoCompactChange else { return }
+    compactEdits.undo()
+    refreshChoices()
+    revision += 1
+  }
+
   private var compactBackup: CompactExpansion?
   var canRestoreCompact: Bool { compactBackup != nil }
   func canExpandCompact(_ candidate: Candidate) -> Bool {
@@ -184,6 +214,7 @@ final class InputSession {
   func chooseCompactLead(_ lead: SentencePart, at version: Int) {
     guard compactMode, version == revision, compactLeads.contains(lead) else { return }
     compactLead = compactLead == lead ? nil : lead
+    compactEdits.changeLead(length: compactLead?.spelling.count ?? 0)
     refreshChoices()
     revision += 1
   }
@@ -193,7 +224,7 @@ final class InputSession {
       compactModel = personalDictionary.augmentCompact(conversation.compactModel())
     }
     guard let model = compactModel else { return }
-    var pinned = [Int: Conversation.Word]()
+    var pinned = compactEdits.pins(in: model)
     if let lead = compactLead {
       pinned[0] = .init(
         text: lead.text, spelling: lead.spelling, tag: model.classes[lead.text] ?? "")
@@ -201,6 +232,11 @@ final class InputSession {
     compactPaths = compactDecoder.paths(
       input: pinyin, context: context, model: model, dictionary: dictionary(),
       index: keypadIndex ?? .shared, pinned: pinned)
+    if let preview = compactEdits.preview {
+      compactPaths.removeAll { $0.text == preview.text }
+      compactPaths.insert(preview, at: 0)
+      if compactPaths.count > 8 { compactPaths.removeLast() }
+    }
     suggestions = PinyinSuggestions()
     var seen = Set<String>()
     if let compactLead {
@@ -246,7 +282,7 @@ final class InputSession {
     }
     guard raw.count <= Pinyin.maxInput else { return }
     compactBackup = CompactExpansion(
-      input: pinyin, caret: caret, lead: compactLead, leads: compactLeads,
+      input: pinyin, caret: caret, lead: compactLead, leads: compactLeads, edits: compactEdits,
       alternatives: alternatives, candidates: Set(compactPaths.map(\.text)))
     compactMode = false
     compactLead = nil
@@ -265,6 +301,7 @@ final class InputSession {
     caret = backup.caret
     compactMode = true
     compactLeads = backup.leads
+    compactEdits = backup.edits
     compactLead = backup.lead
     refreshChoices()
     revision += 1
@@ -521,6 +558,7 @@ final class InputSession {
 
   private func applyHabits(paths: [SentencePath]) {
     guard acceptsHabits, chosenReading == nil, fixedReading == nil, compactLead == nil,
+      compactEdits.isEmpty,
       lockedWords.isEmpty, choices.first.flatMap({ hints[$0] }) != .personal,
       let match = habits.preferred(pinyin, compact: compactMode, among: choices, paths: paths),
       canLearn(match)
@@ -706,6 +744,36 @@ final class InputSession {
     return Lesson.find(String(last), from: language)
   }
 
+  struct LetterChoice: Equatable {
+    let digit: Int
+    let revision: Int
+    let position: Int
+    let canReplace: Bool
+    var letters: String { KeypadIndex.groups[digit] }
+  }
+
+  func letterChoice(for digit: Int) -> LetterChoice? {
+    guard (2...9).contains(digit) else { return nil }
+    let prior = pinyin.prefix(caret).last
+    let replace = prior.map { KeypadIndex.code(String($0)) == String(digit) } ?? false
+    return LetterChoice(digit: digit, revision: revision, position: caret, canReplace: replace)
+  }
+
+  func specifyLetter(_ letter: String, choice: LetterChoice, replacing: Bool) {
+    guard letterChoice(for: choice.digit) == choice, letter.count == 1,
+      choice.letters.contains(letter)
+    else { return }
+    if !replacing {
+      type(letter, composing: true)
+      return
+    }
+    guard choice.canReplace else { return }
+    let start = caret - 1
+    compose(
+      String(pinyin.prefix(start)) + letter + pinyin.dropFirst(caret), caret: caret,
+      edit: start..<caret)
+  }
+
   func type(_ character: String, composing: Bool) {
     if composing {
       guard pinyin.count < Pinyin.maxInput else { return }
@@ -831,6 +899,7 @@ final class InputSession {
       fixedReading = chosenReading
     }
     if let fixedReading, (edit?.lowerBound ?? 0) < fixedReading.count { self.fixedReading = nil }
+    if !compactEdits.isEmpty { compactEdits.edit(edit, delta: newValue.count - pinyin.count) }
     if let lead = compactLead, (edit?.lowerBound ?? 0) < lead.spelling.count {
       compactLead = nil
     }
@@ -910,6 +979,7 @@ final class InputSession {
     }
     compactPaths = []
     if !compactMode {
+      if !compactEdits.isEmpty { compactEdits = CompactEdits() }
       if !compactLeads.isEmpty { compactLeads = [] }
       compactLead = nil
       if pinyin.isEmpty { compactDecoder = SentenceDecoder(compact: true) }

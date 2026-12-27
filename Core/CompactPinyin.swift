@@ -42,6 +42,14 @@ extension Conversation {
       ("把", "地址 文件 资料 邮件 照片 链接 会议"),
       ("地址 文件 资料 邮件 照片 链接", "发给我 发给 发 发给你"),
       ("正在", "开会 上班 忙 吃饭 工作 学习"),
+      ("下班 放学 开会 开完会 吃完饭", "后 之后 以后"),
+      ("后 之后 以后", "一起 一起去 再 先"),
+      ("麻烦 麻烦你 麻烦您 请", "帮我 帮忙 问一下"),
+      ("帮我 请你 请您", "查一下 确认一下 问一下 看一下 发个"),
+      ("晚点 一会儿 稍后 下班", "回复你 联系你 联系我 回电话"),
+      ("发个 发一份", "邮件 消息 定位 链接"),
+      ("文件 邮件 消息 照片 地址", "给"),
+      ("现在 你现在", "在哪里 在哪 在哪儿"),
       ("马上", "就 到 到家 过去 回来 出发"),
       ("就", "到 到了 来 回来 回家"),
       ("联系 告诉 回复 等 见 找 给 发给", "我 你 您 他 她"),
@@ -98,7 +106,7 @@ extension Conversation {
     var cost = 12 + min(3, rank / 4) - (Self.common[word.text] ?? 0)
     if full {
       cost -= min(word.spelling.count, 8)
-      if single { cost += 7 }
+      if single { cost += word.tag == "who" && atStart ? 4 : 7 }
     }
     if single && !full { cost += 2 }
     if atStart {
@@ -111,11 +119,39 @@ extension Conversation {
   func compactBonus(from prior: Word, to word: Word, before: Word?) -> Int {
     guard !prior.text.isEmpty else { return 0 }
     if prior.text == word.text { return -10 }
-    if ["今天", "明天", "后天", "昨天"].contains(prior.text) && word.tag == "period" && word.text.count > 1
-    {
-      return 7
+    // 晚点 is indexed as both a time of day and a relative delay.
+    if before?.tag == "work" && word.text == "可以" && ["晚点", "稍后"].contains(prior.text) {
+      return -5
     }
-    if before?.tag == "who" && prior.tag == "day" && word.tag == "who" { return -8 }
+    // Resolve ambiguous initials by the role the word plays in the clause.
+    switch prior.tag {
+    case "who":
+      if before?.tag == "send" && word.tag == "state" { return -5 }
+      if prior.text == "我们" && word.tag == "work" { return 5 }
+      if prior.text == "我们" && word.tag == "period" { return 6 }
+    case "day":
+      if word.tag == "who" && prior.text == "周末" { return -3 }
+      if word.tag == "who" && before?.tag == "who" { return -8 }
+      if word.tag == "period" && word.text.count > 1
+        && ["今天", "明天", "后天", "昨天"].contains(prior.text)
+      {
+        return 7
+      }
+    case "ask":
+      if word.tag == "ask" { return 6 }
+      if word.tag == "who" && before?.tag == "ask" { return -4 }
+      if word.text == "为" { return -6 }
+      if word.text == "能否" { return -5 }
+    case "soon":
+      if word.tag == "send" && word.text.count >= 3 { return 12 }
+    case "work" where word.text == "后": return 8
+    case "send" where word.tag == "object" && prior.text == "发个": return 8
+    case "now" where word.tag == "where": return 14
+    case "object" where word.text == "给": return 9
+    default: break
+    }
+    if prior.text == "后" && word.tag == "together" { return 8 }
+    if prior.text == "博物馆" && word.text == "看展" { return 12 }
     // Prefer the longer known continuation over an unrelated same-code word.
     if let before, before.tag == "who",
       continuations[before.text + prior.text]?.contains(word.text) == true
@@ -132,13 +168,14 @@ extension Conversation {
     if prior.tag == "place" && word.tag == "travel" { return 7 }
     if prior.tag == "who" && (word.tag == "who" || word.tag == "end") { return -7 }
     if prior.tag == "city" && word.tag == "end" { return -3 }
+    if prior.tag == "place" && word.text == "吧" && before?.tag == "go" { return -2 }
     if prior.tag == "place" && word.tag == "work" && ["公园", "博物馆", "电影院"].contains(prior.text) {
       return -7
     }
     if prior.tag == "who" && word.spelling.count >= 4 && word.spelling == primaryReading[word.text]
       && prior.spelling == primaryReading[prior.text]
     {
-      return 6
+      return word.tag == "want" ? 10 : 6
     }
     if Self.collocations[prior.text]?.contains(word.text) == true { return 6 }
     if ["end", "link"].contains(prior.tag) && ["了", "吧", "吗", "呢"].contains(prior.text)
@@ -167,6 +204,7 @@ struct CompactExpansion {
   let caret: Int
   let lead: SentencePart?
   let leads: [SentencePart]
+  let edits: CompactEdits
   let alternatives: [Int: [Conversation.Word]]
   let candidates: Set<String>
 }

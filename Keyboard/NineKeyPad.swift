@@ -7,6 +7,7 @@ struct NineKeyPad<DeleteKey: View>: View {
   let latin: () -> Void
   @ViewBuilder let delete: () -> DeleteKey
 
+  @State private var precise: InputSession.LetterChoice?
   private var colors: KeyColors { wardrobe.colors }
   private func style(_ role: KeyboardKeyStyle.Role) -> KeyboardKeyStyle {
     KeyboardKeyStyle(design: wardrobe.design, role: role, colors: colors, custom: wardrobe.custom)
@@ -45,6 +46,15 @@ struct NineKeyPad<DeleteKey: View>: View {
               }.buttonStyle(
                 style(compactKey ? (typing.compactMode ? .action : .function) : .letter)
               ).accessibilityLabel("\(digit) \(caption)")
+                .highPriorityGesture(
+                  DragGesture(minimumDistance: 22, coordinateSpace: .global).onEnded { value in
+                    guard -value.translation.height > abs(value.translation.width) else { return }
+                    precise = typing.letterChoice(for: digit)
+                  }, including: digit == 1 ? .subviews : .all
+                )
+                .accessibilityActions {
+                  if digit > 1 { Button("指定字母") { precise = typing.letterChoice(for: digit) } }
+                }
             }
           }
         }
@@ -67,6 +77,43 @@ struct NineKeyPad<DeleteKey: View>: View {
           .accessibilityLabel("切换到全键盘")
       }.frame(width: 60)
     }
+    .allowsHitTesting(precise == nil)
+    .accessibilityHidden(precise != nil)
+    .overlay {
+      if let precise { letterPanel(precise) }
+    }
+    .onChange(of: typing.revision) { _, _ in precise = nil }
+    .onChange(of: typing.caret) { _, _ in precise = nil }
+  }
+
+  private func letterPanel(_ choice: InputSession.LetterChoice) -> some View {
+    VStack(spacing: 0) {
+      HStack {
+        Text("指定字母 · \(choice.digit)").font(.headline)
+        Spacer()
+        Button("取消") { precise = nil }.frame(minWidth: 58, minHeight: 40)
+      }.padding(.horizontal, 12).frame(height: 42)
+      if choice.canReplace { letterRow(choice, replacing: true) }
+      letterRow(choice, replacing: false)
+      if !choice.canReplace {
+        Text("选中的字母会加入拼音，选词后才上屏。")
+          .font(.caption).opacity(0.75).frame(height: 35)
+      }
+    }.padding(.horizontal, 6).padding(.bottom, 4).frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(colors.base)
+  }
+
+  private func letterRow(_ choice: InputSession.LetterChoice, replacing: Bool) -> some View {
+    HStack(spacing: 0) {
+      Text(replacing ? "替换前一键" : "追加字母").font(.subheadline.weight(.medium)).frame(width: 78)
+      ForEach(Array(choice.letters), id: \.self) { letter in
+        Button(String(letter).uppercased()) {
+          typing.specifyLetter(String(letter), choice: choice, replacing: replacing)
+          precise = nil
+        }.buttonStyle(style(replacing ? .action : .letter))
+          .accessibilityLabel(replacing ? "替换为 \(String(letter))" : "追加 \(String(letter))")
+      }
+    }.disabled(!replacing && typing.pinyin.count >= Pinyin.maxInput)
   }
 
   @ViewBuilder private var rail: some View {

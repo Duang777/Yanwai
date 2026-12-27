@@ -606,4 +606,139 @@ struct NineKeyTests {
       #expect(Set(expected.map(\.text)).isSubset(of: shown))
     }
   }
+
+  @MainActor @Test func quickChangeOnlyReplacesItsSpanAndCanBeUndone() throws {
+    try withSession { typing, _ in
+      var host = ""
+      typing.insert = { host += $0 }
+      let raw = "676745945"
+      typing.type(raw, composing: true)
+      typing.toggleCompact()
+      let change = try #require(typing.compactChanges.first { $0.text == "回来" })
+      let version = typing.revision
+      typing.replaceCompact(change, at: version - 1)
+      #expect(typing.choices.first?.text == "你什么时候可以回家")
+      let forged = CompactChange(original: change.original, replacement: [], target: change.target)
+      typing.replaceCompact(forged, at: version)
+      #expect(!typing.canUndoCompactChange)
+      typing.replaceCompact(change, at: version)
+      #expect(typing.pinyin == raw && host.isEmpty && typing.bestReading.hasSuffix("hl"))
+      #expect(typing.choices.first?.text == "你什么时候可以回来")
+      typing.undoCompactChange(at: version)
+      #expect(typing.canUndoCompactChange)
+      typing.undoCompactChange(at: typing.revision)
+      #expect(!typing.canUndoCompactChange && typing.choices.first?.text == "你什么时候可以回家")
+      typing.replaceCompact(change, at: typing.revision)
+      typing.type("23", composing: true)
+      #expect(typing.choices.first?.text == "你什么时候可以回来吃饭")
+      let next = try #require(typing.compactChanges.first { $0.text == "出发" })
+      typing.replaceCompact(next, at: typing.revision)
+      #expect(typing.choices.first?.text == "你什么时候可以回来出发")
+      typing.undoCompactChange(at: typing.revision)
+      #expect(typing.canUndoCompactChange && host.isEmpty)
+      typing.space()
+      #expect(host == "你什么时候可以回来吃饭" && !typing.canUndoCompactChange)
+    }
+  }
+
+  @MainActor @Test func keepAndReleaseQuickChangesAcrossDraftEdits() throws {
+    try withSession { typing, _ in
+      typing.type("676745945", composing: true)
+      typing.toggleCompact()
+      let fix = try #require(typing.compactChanges.first { $0.text == "回来" })
+      typing.replaceCompact(fix, at: typing.revision)
+      let top = try #require(typing.choices.first)
+      typing.expandCompact(top, at: typing.revision)
+      typing.restoreCompact()
+      #expect(typing.choices.first == top && typing.canUndoCompactChange)
+      typing.moveInComposition(by: -typing.caret)
+      typing.type("9", composing: true)
+      typing.backspace()
+      #expect(typing.canUndoCompactChange)
+      typing.moveInComposition(by: typing.pinyin.count)
+      #expect(typing.choices.first == top)
+      typing.backspace()
+      #expect(!typing.canUndoCompactChange)
+      typing.type("5", composing: true)
+      typing.replaceCompact(fix, at: typing.revision)
+      typing.clear(restricted: true)
+      #expect(typing.compactChanges.isEmpty && !typing.canUndoCompactChange)
+    }
+  }
+
+  @MainActor @Test func literalLettersReplaceOrAppendOnlyOnMatchingKey() throws {
+    try withSession { typing, _ in
+      var host = ""
+      typing.insert = { host += $0 }
+      typing.type("676745945", composing: true)
+      typing.toggleCompact()
+      #expect(typing.letterChoice(for: 1) == nil && typing.letterChoice(for: 10) == nil)
+      let choice = try #require(typing.letterChoice(for: 5))
+      #expect(choice.canReplace)
+      for invalid in ["m", "l\n", "jk", "5", ""] {
+        typing.specifyLetter(invalid, choice: choice, replacing: true)
+        #expect(typing.pinyin == "676745945")
+      }
+      typing.moveInComposition(by: -1)
+      typing.specifyLetter("l", choice: choice, replacing: true)
+      #expect(typing.pinyin == "676745945")
+      typing.moveInComposition(by: 1)
+      typing.specifyLetter("l", choice: choice, replacing: true)
+      #expect(typing.pinyin == "67674594l" && typing.caret == 9)
+      #expect(!typing.compactChanges.contains { $0.original == "回来" })
+      #expect(typing.choices.first?.text == "你什么时候可以回来")
+      #expect(!typing.choices.contains { $0.text.hasSuffix("回家") })
+      typing.specifyLetter("j", choice: choice, replacing: true)
+      #expect(typing.pinyin == "67674594l" && host.isEmpty)
+      typing.clear()
+      typing.type("6", composing: true)
+      let key = try #require(typing.letterChoice(for: 4))
+      #expect(!key.canReplace)
+      typing.specifyLetter("i", choice: key, replacing: true)
+      #expect(typing.pinyin == "6")
+      typing.specifyLetter("i", choice: key, replacing: false)
+      #expect(typing.pinyin == "6i" && typing.choices.first?.text == "你")
+      #expect(host.isEmpty)
+    }
+  }
+
+  @MainActor @Test func literalReplacementIsAllowedAtTheInputLimit() throws {
+    try withSession { typing, _ in
+      typing.type(String(repeating: "64426", count: 32), composing: true)
+      let last = try #require(typing.letterChoice(for: 6))
+      typing.specifyLetter("o", choice: last, replacing: false)
+      #expect(typing.pinyin.count == 160 && typing.pinyin.last == "6")
+      typing.specifyLetter("o", choice: last, replacing: true)
+      #expect(typing.pinyin.last == "o" && typing.caret == 160)
+    }
+  }
+
+  @Test func quickChangesAllowResegmentationWithAStablePrefix() throws {
+    let who = SentencePart(id: 0, spelling: "n", text: "你")
+    let one = SentencePath(parts: [who, .init(id: 1, spelling: "znl", text: "在哪里")])
+    let two = SentencePath(parts: [
+      who, .init(id: 1, spelling: "z", text: "在"), .init(id: 2, spelling: "mk", text: "门口"),
+    ])
+    let options = CompactChange.options([one, two])
+    #expect(options.first?.original == "在哪里" && options.first?.text == "在门口")
+    #expect(CompactChange.options([one, one]).isEmpty)
+    #expect(CompactChange.options([one, SentencePath(parts: [who])]).isEmpty)
+  }
+
+  @MainActor @Test func rankCompactQuestionsAndWorkPlans() throws {
+    try withSession { typing, _ in
+      for (roman, expected) in [
+        ("nxzznl", "你现在在哪里"), ("wzzkhwdlxn", "我正在开会晚点联系你"), ("wmzmyqkdy", "我们周末一起看电影"),
+      ] {
+        for mask in [roman, KeypadIndex.code(roman)] {
+          typing.clear()
+          for c in mask {
+            typing.type(String(c), composing: true)
+            if typing.pinyin.count == 4 { typing.toggleCompact() }
+          }
+          #expect(typing.choices.first?.text == expected, "\(mask) \(typing.choices.prefix(2))")
+        }
+      }
+    }
+  }
 }

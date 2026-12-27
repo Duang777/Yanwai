@@ -364,7 +364,8 @@ struct KeyboardView: View {
   }
 
   private var strip: some View {
-    HStack(spacing: 0) {
+    let replacements = nine && panel == .keys ? typing.compactChanges : []
+    return HStack(spacing: 0) {
       Button {
         panel = panel == .languages ? .keys : .languages
       } label: {
@@ -381,6 +382,25 @@ struct KeyboardView: View {
         Label(glideHint, systemImage: "scribble")
           .font(.subheadline.weight(.medium)).lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 12)
+      } else if let change = replacements.first {
+        let revision = typing.revision
+        Button {
+          typing.replaceCompact(change, at: revision)
+        } label: {
+          VStack(spacing: 1) {
+            HStack(spacing: 6) {
+              Text(change.original).foregroundStyle(colors.ink.opacity(0.76))
+              Image(systemName: "arrow.right").font(.caption2.bold())
+              Text(change.text).fontWeight(.semibold).padding(.horizontal, 9).frame(height: 27)
+                .background(colors.cap, in: Capsule())
+            }.lineLimit(1).minimumScaleFactor(0.7).font(.subheadline)
+            Text(typing.compositionLabel.uppercased()).font(.caption2.monospacedDigit()).opacity(
+              0.74
+            )
+            .lineLimit(1).truncationMode(.middle)
+          }.frame(maxWidth: .infinity, minHeight: 46).contentShape(Rectangle())
+        }.padding(.horizontal, 5).accessibilityLabel("将" + change.original + "换成" + change.text)
+          .accessibilityHint("只修改简拼草稿")
       } else if panel == .keys && !typing.wordSwitches.isEmpty
         && typing.caret == typing.pinyin.count
       {
@@ -417,7 +437,10 @@ struct KeyboardView: View {
               VStack(alignment: .leading, spacing: 1) {
                 Text(typing.bestReading.isEmpty ? "简拼 · 继续输入" : typing.bestReading)
                   .font(.subheadline.bold()).lineLimit(1).truncationMode(.head)
-                Text(typing.compositionLabel).font(.caption.monospacedDigit()).lineLimit(1)
+                Text(
+                  typing.containsDigits
+                    ? typing.compositionLabel.uppercased() : typing.compositionLabel
+                ).font(.caption.monospacedDigit()).lineLimit(1)
                   .truncationMode(.middle).opacity(0.76)
               }
             } else if panel == .keys, let sentence = typing.sentence,
@@ -436,7 +459,10 @@ struct KeyboardView: View {
                   typing.chosenReading ?? (typing.bestReading.isEmpty ? "选择候选" : typing.bestReading)
                 )
                 .font(.headline).lineLimit(1)
-                Text(typing.compositionLabel).font(.caption.monospacedDigit()).opacity(0.77)
+                Text(
+                  typing.containsDigits
+                    ? typing.compositionLabel.uppercased() : typing.compositionLabel
+                ).font(.caption.monospacedDigit()).opacity(0.77)
                   .lineLimit(1).truncationMode(.middle)
               }
             } else if !typing.pinyin.isEmpty
@@ -516,7 +542,15 @@ struct KeyboardView: View {
             .frame(width: 36, height: 44)
         }.accessibilityLabel("切换到九宫格")
       }
-      if panel == .keys && typing.canRestoreCompact {
+      if panel == .keys && nine && typing.canUndoCompactChange {
+        let revision = typing.revision
+        Button {
+          typing.undoCompactChange(at: revision)
+        } label: {
+          Image(systemName: "arrow.uturn.backward.circle.fill").font(.title2).frame(
+            width: 44, height: 44)
+        }.accessibilityLabel("撤销简拼换词")
+      } else if panel == .keys && typing.canRestoreCompact {
         Button("还原") { typing.restoreCompact() }.font(.subheadline.bold()).frame(
           width: 47, height: 44
         ).accessibilityLabel("还原简拼")

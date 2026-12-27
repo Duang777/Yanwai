@@ -37,7 +37,7 @@ struct TypingOptions: View {
           }
           row("中英文混输", "输入 woyongiphone 可选「我用 iPhone」。", $typing.mixedInput)
           if typing.mixedInput { row("中英文间加空格", "只在新输入的中文和英文交界处加空格。", $typing.mixedSpacing) }
-          row("简拼与混拼", "输入 4 键后点「简拼」，逐字首字母和整词全拼可连打。九宫格按 966894754 试试。", $typing.abbreviations)
+          row("简拼与混拼", "输入 4 键后点「简拼」，九宫格顶栏有箭头时，点一下换掉不同的词。", $typing.abbreviations)
           row("模糊音", "开头 z / zh、c / ch、s / sh、n / l，末尾前后鼻音", $typing.fuzzy)
           row("记住常选词", "连续两次点选同一个全拼备选词后优先显示。仅存本机词典位置，关闭即清除。", $typing.rememberChoices)
           if typing.rememberChoices {

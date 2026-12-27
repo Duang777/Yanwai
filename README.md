@@ -2,13 +2,15 @@
 
 输入自己想说的话，挑出一个词，听它怎么读，再试着把它放回句子。可直接在 iPhone 的第三方键盘中使用，学习和答题不会替换正在编辑的原文。
 
-**0.17.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
+**0.18.0 开发预览** · iPhone · iOS 18+ · SwiftUI + UIKit · 可选设备端 AI 或自定义模型服务
 
-<img src="docs/screens/v17/finalAfter.png" width="30%" alt="九宫格输入我想去自习室"> <img src="docs/screens/v17/persist.png" width="30%" alt="重开键盘后仍优先显示常选的米"> <img src="docs/screens/v17/personal.png" width="30%" alt="个人短码用于整句">
+<img src="docs/screens/v18/offer.png" width="30%" alt="九宫格顶栏直接选择回来"> <img src="docs/screens/v18/precise.png" width="30%" alt="上滑 5 键指定字母"> <img src="docs/screens/v18/commit.png" width="30%" alt="继续打吃饭并确认上屏">
 
 iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启完全访问，没有发送消息。
 
-[旧版首选](docs/screens/v17/before.png) · [九宫格学习设置](docs/screens/v17/empty.png) · [忘记一组偏好](docs/screens/v17/forgetNow.png) · [按数字找个人词条](docs/screens/v17/search.png)
+[点按换词](docs/screens/v18/replaced.png) · [撤销](docs/screens/v18/restored.png) · [上滑追加](docs/screens/v18/four.png) · [固定字母](docs/screens/v18/letter.png) · [继续输入](docs/screens/v18/longer.png)
+
+[词库扩充](docs/screens/v17/finalAfter.png) · [常选词](docs/screens/v17/persist.png) · [个人短码组句](docs/screens/v17/personal.png) · [旧版首选](docs/screens/v17/before.png) · [九宫格学习设置](docs/screens/v17/empty.png) · [忘记一组偏好](docs/screens/v17/forgetNow.png) · [按数字找个人词条](docs/screens/v17/search.png)
 
 [九宫格简拼](docs/screens/v16/newQuick.png) · [换开头](docs/screens/v16/newLead.png) · [上屏学发音](docs/screens/v16/commit.png) · [简拼前后](docs/Engineering.md) · [全键盘混拼](docs/screens/v16/mixedReady.png) · [逐句改词](docs/screens/v16/list.png) · [普通模式固定读音](docs/screens/v16/rain.png)
 
@@ -62,6 +64,11 @@ iPhone 17 Pro 模拟器（iOS 26.5）「信息」搜索框实测。没有开启�
 个人词库最多 500 条，仅保存在本机共享钥匙串中。全拼不超过 20 键的纯汉字词条还会参与长句组词。简拼中可用 `wmtqxhsw` 或 `96879479` 输入「我明天去星河书屋」。按九宫格数字搜索可查看同码词，编辑短码时会提示冲突。敏感输入框及学习暂停时不使用个人词库。不会自动收录聊天记录。请避免保存敏感信息。
 
 把 `mingtianshangwujiudianzaigongsikaihui` 中的 `mingtian` 漏打成 `mingtan`。如果看见[纠错按钮](docs/screens/v13/typo.png)，点开[对照建议](docs/screens/v13/repair.png)，选一项[修正组词区](docs/screens/v13/repaired.png)。点回转箭头可撤销本次修正，确认候选后才写入当前 App。支持一处漏按、多按、相邻按键换序或邻键误触。默认开启，可在「输入偏好」关闭。建议仅来自本机日常词表，不能覆盖所有人名、混输、简拼或多处错误。
+
+## 九宫格少返工
+
+- 按 `676745945` 后点「1 简拼」。如果首选是「你什么时候可以回家」，点顶栏「回家 → 回来」即可换词。继续按 `23` 追加「吃饭」，按空格选首句。点回转箭头可以逐次撤销换词。左栏负责开头，更多候选仍可以展开查看。
+- 要明确指定拼音字母，可以在 2 至 9 键上向上滑。若光标前一键也在这一组，第一排可替换，第二排可追加。比如上滑 5 选「替换前一键」的 L，就能区分 `hl`（回来）和 `hj`（回家）。替换只影响光标左边一键。点取消不改变草稿。
 
 ## 九宫格按习惯排词
 

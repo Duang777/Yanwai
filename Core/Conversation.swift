@@ -317,7 +317,7 @@ struct SentenceDecoder {
     pinned: [Int: Conversation.Word] = [:]
   ) -> [SentencePath] {
     guard !input.isEmpty, input.utf8.count <= Pinyin.maxInput, !model.readings.isEmpty else {
-      self = Self()
+      self = Self(compact: compact)
       return []
     }
     let chars = Array(input.utf8)
