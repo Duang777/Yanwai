@@ -11,6 +11,7 @@ struct CommitReview {
   let compact: Bool
   let alternatives: [Candidate]
   let spellings: [Candidate: String]
+  let wordPreferences: [String: TypingHabits.WordPreference]
   let previousHabits: TypingHabits?
   let previousMemory: CandidateMemory?
   var expected: String { previous + inserted }

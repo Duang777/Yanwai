@@ -38,6 +38,16 @@ extension Conversation {
       ("想去 要去", "博物馆 公园 学校 上海 北京 广州 深圳"),
       ("等会 等会儿 明天 现在", "在 到 去"),
       ("公司", "见面 门口 开会 等你"),
+      ("机场 地铁站 酒店 医院 学校 车站 火车站", "等你 等我 接我 接你"),
+      ("已经 刚刚 刚", "到 赶到 到达 到了 到家 到公司 下班"),
+      ("你 我 我们 他 她", "昨天 前天 周末 这周 下周"),
+      ("几点 什么时候", "有空 方便 出发 下班 上班 开始 结束"),
+      ("中午 下午 晚上 上午 早上", "一起 一起去 在 有空 方便"),
+      ("打算 想 准备", "去 出发 什么时候"),
+      ("现在 已经", "在 到 还在 还没"),
+      ("等会 一会儿 晚上 早上", "回家 回来 去公司"),
+      ("帮我 帮忙 请你", "问 查 看 取 订 买 拿"),
+      ("问 查 看 试", "一下 看看"),
       ("请 麻烦 麻烦你 帮我", "把 发给我 发个"),
       ("把", "地址 文件 资料 邮件 照片 链接 会议"),
       ("地址 文件 资料 邮件 照片 链接", "发给我 发给 发 发给你"),
@@ -130,13 +140,38 @@ extension Conversation {
     if before?.tag == "work" && word.text == "可以" && ["晚点", "稍后"].contains(prior.text) {
       return -5
     }
+    // A time or place often bridges a subject and an action. Check the
+    // bridge before the pair rules below, especially for ambiguous 在 / 到.
+    switch (before?.tag, prior.tag, word.tag) {
+    case (_, "who", "at") where before?.text == word.text: return -14
+    case ("who", "want", "who") where prior.text == "想": return -4
+    case ("ask", _, _) where prior.text == "问" && word.text == "一下": return 12
+    case ("day", "period", _) where ["在", "一起", "一起去"].contains(word.text): return 8
+    case ("at", "place", "wait"): return 12
+    case ("already", "at", "place") where prior.text == "到": return 12
+    case ("who", "already", "at") where before?.text == "我": return 15
+    case ("who", "doing", _)
+    where before?.text == "我" && word.spelling == primaryReading[word.text]: return 12
+    case ("who", "day", "need") where before?.text == "我" && prior.text == "今天": return 10
+    case ("day", "need", "at") where word.text == "在": return 0
+    case (_, "place", _) where before?.text == "到" && word.text == "了": return 11
+    default: break
+    }
     // Resolve ambiguous initials by the role the word plays in the clause.
     switch prior.tag {
     case "who":
+      if prior.text == "我" && word.tag == "day" && word.spelling == primaryReading[word.text]
+        && ["今天", "昨天", "前天"].contains(word.text) && prior.spelling == primaryReading[prior.text]
+      {
+        return 11
+      }
+      if prior.text == "我们" && word.tag == "doing" { return 7 }
       if before?.tag == "send" && word.tag == "state" { return -5 }
       if prior.text == "我们" && word.tag == "work" { return 5 }
       if prior.text == "我们" && word.tag == "period" { return 6 }
     case "day":
+      if word.text == "打算" { return 7 }
+      if word.text == "先" { return 6 }
       if word.tag == "who" && prior.text == "周末" { return -3 }
       if word.tag == "who" && before?.tag == "who" { return -8 }
       if word.tag == "period" && word.text.count > 1
@@ -145,12 +180,23 @@ extension Conversation {
         return 7
       }
     case "ask":
+      if word.text == "问" { return 14 }
       if word.tag == "ask" { return word.text == "帮我" ? 8 : 6 }
       if word.tag == "who" && before?.tag == "ask" { return -4 }
       if word.text == "为" { return -6 }
       if word.text == "能否" { return -5 }
     case "soon":
       if word.tag == "send" && word.text.count >= 3 { return 12 }
+    case "place" where ["等你", "等我"].contains(word.text): return 9
+    case "period" where word.text == "回家": return prior.text == "晚上" ? 11 : 7
+    case "period" where word.tag == "need": return 9
+    case "go" where prior.text == "去" && word.text == "公园": return 8
+    case "at" where prior.text == "在" && ["地铁站", "家"].contains(word.text): return 9
+    case "already" where prior.text == "已经" && ["到", "到了", "到家", "到公司"].contains(word.text):
+      return 10
+    case "clock" where prior.text == "几点" && ["有空", "方便"].contains(word.text): return 13
+    case "clock" where word.text == "再见": return 0
+    case "can" where word.text == "帮我": return 10
     case "work" where word.text == "后": return 8
     case "work" where word.tag == "soon": return 6
     case "doing" where word.tag == "do": return 10
@@ -226,6 +272,8 @@ struct CompactExpansion {
   let edits: CompactEdits
   let alternatives: [Int: [Conversation.Word]]
   let candidates: Set<String>
+  let focus: Set<Int>
+  let wordPreferences: [String: TypingHabits.WordPreference]
 }
 
 extension Conversation {
@@ -246,8 +294,10 @@ extension Conversation {
         offer(other.text)
       }
     }
+    // Keep same-topic choices in the first screenful, even for crowded digits.
     for word in entries where word.tag == classes[part.text] { offer(word.text) }
     for word in entries { offer(word.text) }
-    return result
+    return result.filter { isRelatedChoice(part.text, $0.text) }
+      + result.filter { !isRelatedChoice(part.text, $0.text) }
   }
 }

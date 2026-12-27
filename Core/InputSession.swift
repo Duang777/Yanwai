@@ -180,6 +180,28 @@ final class InputSession {
     }
   }
 
+  /// Prefer two independently actionable ambiguities. An alternate affecting
+  /// the same range belongs in the editor, not a second shortcut.
+  var compactShortcuts: [CompactChange] {
+    let options = compactChanges
+    var picked = [CompactChange]()
+    for change in options
+    where change.replacement.count == 1
+      && conversation.isRelatedChoice(change.original, change.text)
+    {
+      guard !picked.contains(where: { $0.replacement.first?.id == change.replacement.first?.id })
+      else { continue }
+      picked.append(change)
+      if picked.count == 2 { break }
+    }
+    guard !picked.isEmpty else { return Array(options.prefix(1)) }
+    return picked.sorted { $0.replacement[0].id < $1.replacement[0].id }
+  }
+
+  var ambiguousPositions: Set<Int> {
+    Set(wordSwitches.map(\.id)).union(compactBackup?.focus ?? [])
+  }
+
   func replaceCompact(_ change: CompactChange, at version: Int) {
     guard revision == version, compactChanges.contains(change),
       let path = compactPaths.first(where: { $0.text == change.target })
@@ -247,6 +269,10 @@ final class InputSession {
       if compactPaths.count > 8 { compactPaths.removeLast() }
     }
     compactPaths = model.diversifyCompact(compactPaths, mask: pinyin, pinned: pinned)
+    publishCompactPaths()
+  }
+
+  private func publishCompactPaths() {
     suggestions = PinyinSuggestions()
     var seen = Set<String>()
     if let compactLead {
@@ -278,6 +304,7 @@ final class InputSession {
     else { return }
     var raw = ""
     var alternatives = [Int: [Conversation.Word]]()
+    var focus = Set<Int>()
     var locks = [Int: Conversation.Word]()
     for part in path.parts {
       guard let spelling = compactModel?.primaryReading[part.text], spelling.count <= 20 else {
@@ -286,6 +313,13 @@ final class InputSession {
       let original = pinyin.dropFirst(part.id).prefix(part.spelling.count)
       alternatives[raw.count] = compactModel?.compactAlternatives(
         for: part, mask: String(original), paths: compactPaths)
+      if original.contains(where: \.isNumber),
+        alternatives[raw.count]?.contains(where: {
+          conversation.isRelatedChoice(part.text, $0.text)
+        }) == true
+      {
+        focus.insert(raw.count)
+      }
       locks[raw.count] = .init(
         text: part.text, spelling: spelling, tag: activeModel.classes[part.text] ?? "")
       raw += original.allSatisfy(\.isNumber) ? KeypadIndex.code(spelling) : spelling
@@ -293,7 +327,8 @@ final class InputSession {
     guard raw.count <= Pinyin.maxInput else { return }
     compactBackup = CompactExpansion(
       input: pinyin, caret: caret, lead: compactLead, leads: compactLeads, edits: compactEdits,
-      alternatives: alternatives, candidates: Set(compactPaths.map(\.text)))
+      alternatives: alternatives, candidates: Set(compactPaths.map(\.text)), focus: focus,
+      wordPreferences: corrections(from: path))
     compactMode = false
     compactLead = nil
     pinyin = raw
@@ -481,7 +516,8 @@ final class InputSession {
           backup.candidates.contains(value)
         {
           habits.record(
-            backup.input, compact: true, choice: value, filteredPath: nil, defaults: defaults)
+            backup.input, compact: true, choice: value, filteredPath: nil,
+            word: backup.wordPreferences[value], defaults: defaults)
         }
       } else if choices.contains(Candidate(text: value, consumed: pinyin.count)) {
         habits.record(pinyin, compact: false, choice: value, filteredPath: nil, defaults: defaults)
@@ -531,6 +567,27 @@ final class InputSession {
   }
 
   private var habits: TypingHabits
+  private var appliedWord: TypingHabits.WordPreference?
+
+  private func corrections(from original: SentencePath?) -> [String: TypingHabits.WordPreference] {
+    guard acceptsHabits, compactMode, let original else { return [:] }
+    var result = [String: TypingHabits.WordPreference]()
+    for path in compactPaths {
+      result[path.text] = TypingHabits.WordPreference.correction(from: original, to: path)
+    }
+    return result
+  }
+
+  private func confirmedWord(for choice: Candidate) -> TypingHabits.WordPreference? {
+    guard compactMode, let top = compactPaths.first,
+      let path = compactPaths.first(where: { $0.text == choice.text })
+    else { return nil }
+    if let selected = compactEdits.lastWord, let index = path.parts.firstIndex(of: selected) {
+      return .word(index, in: path)
+    }
+    return .correction(from: top, to: path)
+  }
+
   private(set) var preferredNineKey: Candidate?
   var habitCount: Int { habits.count }
   var learnNineKeys: Bool {
@@ -550,7 +607,8 @@ final class InputSession {
 
   func forgetCurrentCode(at version: Int) {
     guard revision == version, preferredNineKey != nil else { return }
-    habits.forget(pinyin, compact: compactMode, path: compactPaths.first, defaults: defaults)
+    habits.forget(
+      pinyin, compact: compactMode, path: compactPaths.first, word: appliedWord, defaults: defaults)
     refreshChoices()
     revision += 1
   }
@@ -577,16 +635,22 @@ final class InputSession {
       readings.remove(at: position)
       readings.insert(reading, at: 0)
     }
-    suggestions.choices.removeAll { $0 == match }
-    suggestions.choices.insert(match, at: 0)
     preferredNineKey = match
     if compactMode {
-      if let index = compactPaths.firstIndex(where: { $0.text == match.text }) {
-        let path = compactPaths.remove(at: index)
-        compactPaths.insert(path, at: 0)
-        bestReading = path.parts.map(\.spelling).joined(separator: " ")
-      }
+      guard let model = compactModel,
+        let index = compactPaths.firstIndex(where: { $0.text == match.text }), index > 0
+      else { return }
+      appliedWord = .correction(from: compactPaths[0], to: compactPaths[index])
+      let path = compactPaths.remove(at: index)
+      compactPaths.insert(path, at: 0)
+      // Other variants must agree with the personalized winner everywhere
+      // except the requested span. No manual locks are active in this branch.
+      compactPaths = Array(
+        model.diversifyCompact(compactPaths, mask: pinyin, pinned: [:]).prefix(10))
+      publishCompactPaths()
     } else {
+      suggestions.choices.removeAll { $0 == match }
+      suggestions.choices.insert(match, at: 0)
       sentence = paths.first(where: {
         $0.text == match.text && $0.consumed == pinyin.count && $0.parts.count > 1
       })
@@ -840,6 +904,7 @@ final class InputSession {
       revision: revision, hostLength: length, previous: recent, inserted: inserted, raw: pinyin,
       caret: caret,
       compact: compactMode, alternatives: other, spellings: readings,
+      wordPreferences: corrections(from: compactPaths.first { $0.text == choice.text }),
       previousHabits: explicit && acceptsHabits ? habits : nil,
       previousMemory: explicit && rememberChoices && !compactMode ? memory : nil)
   }
@@ -884,6 +949,7 @@ final class InputSession {
       {
         habits.record(
           receipt.raw, compact: receipt.compact, choice: candidate.text, filteredPath: nil,
+          word: receipt.wordPreferences[candidate.text],
           defaults: defaults)
       }
       if rememberChoices, !receipt.compact, let spelling = receipt.spellings[candidate] {
@@ -903,6 +969,7 @@ final class InputSession {
       let filteredPath = compactLead == nil ? nil : compactPaths.first { $0.text == choice.text }
       habits.record(
         pinyin, compact: compactMode, choice: choice.text, filteredPath: filteredPath,
+        word: confirmedWord(for: choice),
         defaults: defaults)
     }
     if explicit, !compactMode, rememberChoices, !disabled, hints[choice] != .personal,
@@ -1068,6 +1135,7 @@ final class InputSession {
 
   private func refreshChoices() {
     preferredNineKey = nil
+    appliedWord = nil
     sentence = nil
     wordSwitches = []
     readings = []

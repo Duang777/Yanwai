@@ -19,7 +19,8 @@ struct TypingOptions: View {
             Text("26 键全拼").tag(false)
             Text("九宫格").tag(true)
           }.pickerStyle(.segmented)
-          row("学习九宫格选词", "同码连续点选两次后优先显示。简拼也会记住手选的开头搭配。只存本机，关闭即清除。", $typing.learnNineKeys)
+          row(
+            "学习九宫格选词", "同码连续点选两次后优先显示。简拼会记住手选开头和部分改词搭配，如「发个邮件」。只存本机，关闭即清除。", $typing.learnNineKeys)
           if typing.learnNineKeys {
             Button("清除九宫格偏好（\(typing.habitCount)）") { typing.clearHabits() }
               .frame(minHeight: 38).disabled(typing.habitCount == 0)

@@ -892,4 +892,140 @@ struct NineKeyTests {
       #expect(typing.review == nil)
     }
   }
+
+  @MainActor @Test func learnAnInteriorChoiceAcrossDifferentSentencesAndForgetIt() throws {
+    try withSession { typing, defaults in
+      typing.learnNineKeys = true
+      @MainActor func begin(_ spelling: String) {
+        typing.clear()
+        typing.type(KeypadIndex.code(spelling), composing: true)
+        typing.toggleCompact()
+      }
+      for _ in 0..<2 {
+        begin("qnfgyjgt")
+        #expect(typing.preferredNineKey == nil)
+        begin("nkybwfgyjm")
+        let word = try #require(typing.compactShortcuts.first { $0.text == "邮件" })
+        typing.replaceCompact(word, at: typing.revision)
+        #expect(typing.choices.first?.text == "你可以帮我发个邮件吗")
+        typing.select(try #require(typing.choices.first))
+      }
+      let saved = String(
+        decoding: try #require(defaults.data(forKey: TypingHabits.key)), as: UTF8.self)
+      #expect(!saved.contains("邮件") && !saved.contains("发个"))
+      begin("qnfgyjgt")
+      #expect(typing.preferredNineKey?.text == "请你发个邮件给他")
+      #expect(typing.compactPaths.first?.text == typing.preferredNineKey?.text)
+      #expect(typing.compactShortcuts.map(\.text) == ["文件", "她"])
+      #expect(typing.compactPaths.map(\.text) == typing.choices.map(\.text))
+      let original = typing.revision
+      typing.forgetCurrentCode(at: original - 1)
+      #expect(typing.preferredNineKey != nil)
+      typing.forgetCurrentCode(at: original)
+      #expect(typing.preferredNineKey == nil)
+      #expect(typing.choices.first?.text == "请你发个文件给他")
+      begin("nkybwfgyjm")
+      #expect(typing.preferredNineKey?.text == "你可以帮我发个邮件吗")
+      typing.learnNineKeys = false
+      #expect(typing.habitCount == 0)
+    }
+  }
+
+  @MainActor @Test func automaticSelectionDoesNotTeachAnInteriorChange() throws {
+    try withSession { typing, _ in
+      typing.learnNineKeys = true
+      for _ in 0..<2 {
+        typing.clear()
+        typing.type("6592934956", composing: true)
+        typing.toggleCompact()
+        let change = try #require(typing.compactChanges.first { $0.text == "邮件" })
+        typing.replaceCompact(change, at: typing.revision)
+        typing.space()
+      }
+      #expect(typing.habitCount == 0)
+    }
+  }
+
+  @MainActor @Test func reselectRollsBackLocalCorrections() throws {
+    try withSession { typing, _ in
+      var host = ""
+      typing.insert = { host += $0 }
+      typing.delete = { host.removeLast() }
+      typing.endContextLength = { host.utf16.count }
+      typing.matchesHost = { host.hasSuffix($0) }
+      typing.learnNineKeys = true
+      typing.type("6592934956", composing: true)
+      typing.toggleCompact()
+      let alternate = try #require(typing.choices.first { $0.text == "你可以帮我发个邮件吗" })
+      typing.select(alternate)
+      #expect(typing.habitCount == 2)
+      #expect(typing.revise(nil, at: typing.revision) == .applied)
+      #expect(typing.habitCount == 0 && typing.compactMode && host.isEmpty)
+      typing.space()
+      #expect(typing.habitCount == 0)
+      #expect(typing.revise(alternate, at: typing.revision) == .applied)
+      #expect(typing.habitCount == 2 && host == alternate.text)
+    }
+  }
+
+  @Test func localPreferencesRequireTheSameContextAndNeverTransferPeopleOrTimes() throws {
+    typealias Preference = TypingHabits.WordPreference
+    func pair(_ left: String, _ word: String, _ key: String) -> SentencePath {
+      .init(parts: [
+        .init(id: 0, spelling: "fg", text: left), .init(id: 2, spelling: key, text: word),
+      ])
+    }
+    let a = pair("发个", "文件", "wj")
+    let b = pair("发个", "邮件", "yj")
+    let learned = try #require(Preference.correction(from: a, to: b))
+    #expect(learned != Preference.word(1, in: pair("查看", "邮件", "yj")))
+    #expect(Preference.correction(from: pair("可以", "回家", "hj"), to: pair("可以", "回来", "hl")) == nil)
+    #expect(Preference.correction(from: a, to: pair("查看", "邮件", "yj")) == nil)
+    #expect(Preference.correction(from: pair("发给", "他", "t"), to: pair("发给", "她", "t")) == nil)
+    #expect(Preference.correction(from: pair("下午", "三点", "sd"), to: pair("下午", "四点", "sd")) == nil)
+    #expect(Preference.correction(from: pair("今天", "早上", "zs"), to: pair("今天", "晚上", "ws")) == nil)
+  }
+
+  @MainActor @Test func independentShortcutsFollowSentenceOrderAndUndoSeparately() throws {
+    try withSession { typing, _ in
+      typing.type("76349548", composing: true)
+      typing.toggleCompact()
+      #expect(typing.compactShortcuts.map(\.original) == ["文件", "他"])
+      let old = typing.revision
+      let file = try #require(typing.compactShortcuts.first)
+      typing.replaceCompact(file, at: old)
+      #expect(typing.choices.first?.text == "请你发个邮件给他")
+      let recipient = try #require(typing.compactShortcuts.first { $0.text == "她" })
+      typing.replaceCompact(recipient, at: old)
+      #expect(typing.choices.first?.text == "请你发个邮件给他")
+      typing.replaceCompact(recipient, at: typing.revision)
+      #expect(typing.choices.first?.text == "请你发个邮件给她")
+      typing.undoCompactChange(at: typing.revision)
+      #expect(typing.choices.first?.text == "请你发个邮件给他")
+      typing.undoCompactChange(at: typing.revision)
+      #expect(typing.choices.first?.text == "请你发个文件给他")
+      #expect(typing.recent.isEmpty)
+      typing.expandCompact(try #require(typing.choices.first), at: typing.revision)
+      let focus = typing.sentence?.parts.filter { typing.ambiguousPositions.contains($0.id) }
+      #expect(focus?.map(\.text) == ["文件", "他"])
+      typing.restoreCompact()
+      #expect(typing.pinyin == "76349548")
+    }
+  }
+
+  @MainActor @Test func placeAndTimeBoundariesSurviveIncrementalCompactTyping() throws {
+    try withSession { typing, _ in
+      for (key, expected) in [
+        ("wmmtxwzgsjm", "我们明天下午在公司见面"), ("wozaijichangdn", "我在机场等你"),
+        ("nmtshangwujdyk", "你明天上午几点有空"),
+      ] {
+        typing.clear()
+        for digit in KeypadIndex.code(key) {
+          typing.type(String(digit), composing: true)
+          if typing.pinyin.count == 4 { typing.toggleCompact() }
+        }
+        #expect(typing.choices.first?.text == expected, "\(key) \(typing.choices.prefix(2))")
+      }
+    }
+  }
 }

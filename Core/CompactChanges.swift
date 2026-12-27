@@ -34,25 +34,33 @@ struct CompactChange: Equatable, Identifiable {
 
 struct CompactEdits {
   // A multi-word choice is removed as one unit on undo or an overlapping edit.
-  private var groups = [[SentencePart]]()
-  private var previews = [SentencePath]()
-  var preview: SentencePath? { previews.last }
+  private struct Group {
+    let original: String
+    var parts: [SentencePart]
+    var preview: SentencePath?
+  }
+  private var groups = [Group]()
+  var preview: SentencePath? { groups.last?.preview }
   var isEmpty: Bool { groups.isEmpty }
 
-  mutating func apply(_ change: CompactChange, path: SentencePath) {
-    groups.append(change.replacement)
-    previews.append(path)
+  var lastWord: SentencePart? {
+    guard let last = groups.last, last.parts.count == 1,
+      let group = Conversation.habitGroup(last.original),
+      Conversation.habitGroup(last.parts[0].text) == group
+    else { return nil }
+    return last.parts[0]
   }
 
-  mutating func undo() {
-    if !groups.isEmpty { groups.removeLast() }
-    _ = previews.popLast()
+  mutating func apply(_ change: CompactChange, path: SentencePath) {
+    groups.append(Group(original: change.original, parts: change.replacement, preview: path))
   }
+
+  mutating func undo() { _ = groups.popLast() }
 
   func pins(in model: Conversation) -> [Int: Conversation.Word] {
     var result = [Int: Conversation.Word]()
     for group in groups {
-      for part in group {
+      for part in group.parts {
         result[part.id] = .init(
           text: part.text, spelling: part.spelling, tag: model.classes[part.text] ?? "")
       }
@@ -61,21 +69,26 @@ struct CompactEdits {
   }
 
   mutating func changeLead(length: Int) {
-    previews.removeAll()
-    groups.removeAll { ($0.first?.id ?? 0) < length }
+    edit(0..<length, delta: 0)
   }
 
   mutating func edit(_ range: Range<Int>?, delta: Int) {
-    previews.removeAll()
     guard let range else {
-      groups = []
+      groups.removeAll()
       return
     }
     groups = groups.compactMap { group in
-      guard let first = group.first, let last = group.last else { return nil }
-      if last.id + last.spelling.count <= range.lowerBound { return group }
+      guard let first = group.parts.first, let last = group.parts.last else { return nil }
+      var retained = group
+      retained.preview = nil
+      if last.id + last.spelling.count <= range.lowerBound { return retained }
       guard first.id >= range.upperBound else { return nil }
-      return group.map { SentencePart(id: $0.id + delta, spelling: $0.spelling, text: $0.text) }
+      if delta != 0 {
+        retained.parts = group.parts.map {
+          SentencePart(id: $0.id + delta, spelling: $0.spelling, text: $0.text)
+        }
+      }
+      return retained
     }
   }
 }
@@ -83,22 +96,39 @@ struct CompactEdits {
 extension Conversation {
   /// Keep plausible same-code substitutions reachable even when several
   /// unrelated parses crowd them out of the beam. Never change the winner.
-  private static let exchangeGroups: [String: Int] = {
+  private static let exchangeGroups: [String: String] = {
+    // Stable names are part of the on-device preference identifier.
     let groups = [
-      "邮件 文件 资料 附件 照片 链接 文档",
-      "开会 见面 集合 碰面",
-      "回家 回来 过来 回去 到家",
-      "早饭 晚饭 午饭 早餐 午餐 晚餐",
-      "吃早饭 吃晚饭 吃午饭 吃完饭",
-      "下午 下雨 上午 早上 晚上 中午",
-      "散步 跑步 旅行 露营",
+      ("document", "邮件 文件 资料 附件 照片 链接 文档"),
+      ("meeting", "开会 见面 集合 碰面"),
+      ("direction", "回家 回来 过来 回去 到家"),
+      ("meal", "早饭 晚饭 午饭 早餐 午餐 晚餐"),
+      ("dining", "吃早饭 吃晚饭 吃午饭 吃完饭"),
+      ("period", "下午 下雨 上午 早上 晚上 中午"),
+      ("activity", "散步 跑步 旅行 露营"),
+      ("recipient", "他 她 它"),
+      ("intent", "先 想 要"),
     ]
-    var membership = [String: Int]()
-    for (index, group) in groups.enumerated() {
-      for text in group.split(separator: " ") { membership[String(text)] = index }
+    var membership = [String: String]()
+    for (key, group) in groups {
+      for text in group.split(separator: " ") { membership[String(text)] = key }
     }
     return membership
   }()
+
+  /// A new set of alternatives never opts into cross-sentence learning implicitly.
+  static func habitGroup(_ text: String) -> String? {
+    guard let group = exchangeGroups[text],
+      ["document", "meeting", "meal", "dining", "activity"].contains(group)
+    else { return nil }
+    return group
+  }
+
+  func isRelatedChoice(_ current: String, _ other: String) -> Bool {
+    if classes[current] == "clock" { return classes[other] == "clock" }
+    guard let group = Self.exchangeGroups[current] else { return false }
+    return group == Self.exchangeGroups[other]
+  }
 
   func diversifyCompact(_ paths: [SentencePath], mask: String, pinned: [Int: Word])
     -> [SentencePath]

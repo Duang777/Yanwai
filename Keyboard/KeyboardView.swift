@@ -383,7 +383,7 @@ struct KeyboardView: View {
   }
 
   private var strip: some View {
-    let replacements = nine && panel == .keys ? typing.compactChanges : []
+    let replacements = nine && panel == .keys ? typing.compactShortcuts : []
     return HStack(spacing: 0) {
       Button {
         panel = panel == .languages ? .keys : .languages
@@ -403,25 +403,34 @@ struct KeyboardView: View {
         Label(glideHint, systemImage: "scribble")
           .font(.subheadline.weight(.medium)).lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 12)
-      } else if let change = replacements.first {
+      } else if !replacements.isEmpty {
         let revision = typing.revision
-        Button {
-          typing.replaceCompact(change, at: revision)
-        } label: {
-          VStack(spacing: 1) {
-            HStack(spacing: 6) {
-              Text(change.original).foregroundStyle(colors.ink.opacity(0.76))
-              Image(systemName: "arrow.right").font(.caption2.bold())
-              Text(change.text).fontWeight(.semibold).padding(.horizontal, 9).frame(height: 27)
+        let dual = replacements.count > 1
+        HStack(spacing: 4) {
+          ForEach(replacements) { change in
+            Button {
+              typing.replaceCompact(change, at: revision)
+            } label: {
+              HStack(spacing: dual ? 2 : 6) {
+                Text(change.original).foregroundStyle(colors.ink.opacity(0.8))
+                Image(systemName: "arrow.right").font(.system(size: dual ? 10 : 12, weight: .bold))
+                Text(change.text).fontWeight(.semibold).padding(.horizontal, dual ? 5 : 9).frame(
+                  height: 27
+                )
                 .background(colors.cap, in: Capsule())
-            }.lineLimit(1).minimumScaleFactor(0.7).font(.subheadline)
+              }.font(dual ? .footnote : .subheadline).lineLimit(1).minimumScaleFactor(0.72)
+                .padding(.bottom, 14).frame(maxWidth: .infinity, minHeight: 46).contentShape(
+                  Rectangle())
+            }.accessibilityLabel("将" + change.original + "换成" + change.text)
+              .accessibilityHint("只修改简拼草稿")
+          }
+        }.padding(.horizontal, 5)
+          .overlay(alignment: .bottom) {
             Text(typing.compositionLabel.uppercased()).font(.caption2.monospacedDigit()).opacity(
               0.74
             )
-            .lineLimit(1).truncationMode(.middle)
-          }.frame(maxWidth: .infinity, minHeight: 46).contentShape(Rectangle())
-        }.padding(.horizontal, 5).accessibilityLabel("将" + change.original + "换成" + change.text)
-          .accessibilityHint("只修改简拼草稿")
+            .lineLimit(1).truncationMode(.middle).padding(.bottom, 2).allowsHitTesting(false)
+          }
       } else if panel == .keys && !typing.wordSwitches.isEmpty
         && typing.caret == typing.pinyin.count
       {

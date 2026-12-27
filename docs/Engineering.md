@@ -36,6 +36,20 @@ swift test
 
 主词库有约 4.4 万条拼音与字词的对应关系，另有 200,376 个去重后的扩展词。精确拼音索引和动态规划结合，优先分词数更少的组合，再列出可部分上屏的前缀。每次最多处理 160 个拼音按键。整句按离线词类和搭配重排，自动转写有多音字误差。请用实际输入任务衡量候选质量，不能用词条数推算首选命中率。
 
+## 0.20.0 九宫格长句与选词验收
+
+iPhone 17 Pro 模拟器，iOS 26.5，「信息」搜索框内运行键盘扩展。以下均为模拟器截图，使用合成例句。构建 19 与 20 使用相同的键盘皮肤。没有开启完全访问，没有发送消息，验收结束时已清空搜索框并关闭选词学习。
+
+| 操作 | 起点 | 结果 |
+| --- | --- | --- |
+| 输入 96689994756 并切简拼 | [构建 19 出现「在我在」](screens/v20/before.png) | [构建 20 首选「我们明天下午在公司见面」](screens/v20/finalTime.png) |
+| 输入 76349548 并切简拼 | [两处可换](screens/v20/defaultFinal.png) | [换成邮件](screens/v20/firstChange.png) → [再换为她](screens/v20/secondChange.png) → [撤销一步保留邮件](screens/v20/oneUndo.png) |
+| 打开改词 | [先选中文件](screens/v20/editBefore.png) | [跳至下一处](screens/v20/editNext.png) → [保留两处修改继续输入](screens/v20/twiceConfirm.png) |
+| 开启九宫格学习，改词后点整句两次 | [你可以帮我发个邮件吗](screens/v20/trained1.png) | [另一句优先选邮件，仍可切换他和她](screens/v20/learned.png) |
+| 清理测试偏好 | [忘记这组偏好](screens/v20/forgetFinal.png) | [恢复文件](screens/v20/defaultFinal.png) → [关闭学习](screens/v20/reset.png) |
+
+复用 KeyboardView 的顶栏、SentenceEditor 的 WordFlow 和现有键盘皮肤。单元测试覆盖增量输入、逐处撤销、换句排序、不同语境隔离、空格不计次及重选回滚。严格格式检查、6 项 XCTest、155 项 Swift Testing、未签名 iOS Release 构建和扩展资源检查通过。尚未实测真机、窄屏或其他宿主。
+
 ## 0.19.0 重选与撤回验收
 
 iOS 26.5、iPhone 17 Pro 模拟器，使用「信息」搜索框和合成例句。以下是键盘扩展截图。未开启完全访问，未发送消息。最后清空搜索框。
